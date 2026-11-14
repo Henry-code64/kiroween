@@ -1,0 +1,27 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1530; font-family: system-ui, sans-serif; }
+
+.pet {
+  position: absolute; width: 80px; height: 90px;
+  background: #f4f1ff; border-radius: 40px 40px 12px 12px;
+  cursor: grab; touch-action: none; user-select: none;
+  transition: transform .2s;
+}
+.pet.dragging { cursor: grabbing; transform: scale(1.1) rotate(-6deg); }
+.pet.happy { animation: hop .4s ease 2; }
+.pet.walking { animation: bob .5s ease-in-out infinite; }
+.pet.flip { scale: -1 1; }
+
+.eyes { position: absolute; top: 30px; left: 18px; right: 18px; display: flex; justify-content: space-between; }
+.eyes span { width: 10px; height: 14px; background: #1b1530; border-radius: 50%; transition: height .15s; }
+.pet.sleeping .eyes span { height: 2px; }
+
+.bubble {
+  position: absolute; bottom: 100%; left: 50%; translate: -50% -8px;
+  background: #fff; padding: 4px 10px; border-radius: 10px; white-space: nowrap;
+  font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none;
+}
+.bubble.show { opacity: 1; }
+.pet.flip .bubble { scale: -1 1; }
+
+@keyframes hop { 50% { transform: translateY(-25px); } }
+@keyframes bob { 50% { transform: translateY(-4px); } }
