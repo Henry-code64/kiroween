@@ -1,52 +1,35 @@
-body {
-  font-family: system-ui, sans-serif;
-  margin: 0;
-  background: #14121b;
-  color: #f2eef8;
-}
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1530; font-family: system-ui, sans-serif; }
 
-main {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 24px 16px;
-  text-align: center;
+.pet {
+  position: absolute;
+  background: url(sprites/pet.png) no-repeat;
+  image-rendering: pixelated;
+  cursor: grab; touch-action: none; user-select: none;
 }
+.pet:active { cursor: grabbing; }
+.pet.flip { scale: -1 1; }
 
-button {
-  font: inherit;
-  padding: 10px 20px;
-  border: 0;
-  border-radius: 8px;
-  background: #ff8a3d;
-  color: #14121b;
-  cursor: pointer;
+.bubble {
+  position: absolute; bottom: 100%; left: 50%; translate: -50% -8px;
+  background: #fff; padding: 4px 10px; border-radius: 10px; white-space: nowrap;
+  font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none;
 }
+.bubble.show { opacity: 1; }
+.pet.flip .bubble { scale: -1 1; }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
+.app { position: fixed; inset: 0; }
 
-button:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
+.timer {
+  position: absolute; top: 8px; left: 8px; z-index: 2;
+  background: #2a2245; color: #f4f1ff; padding: 8px 10px; border-radius: 10px;
+  display: grid; gap: 6px; font-size: 13px;
 }
+.timer .time { font-size: 28px; font-variant-numeric: tabular-nums; text-align: center; }
+.timer .row { display: flex; gap: 6px; }
+.timer input { width: 48px; }
+.timer button, .popout { flex: 1; cursor: pointer; }
+.timer.done .time { color: #ffb347; }
+.cam-status { font-size: 12px; opacity: .8; max-width: 140px; }
+.cam-status:empty { display: none; }
 
-#canvas-wrap {
-  margin: 16px 0;
-}
-
-canvas {
-  max-width: 100%;
-  border-radius: 12px;
-  background: #000;
-}
-
-#top-label {
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-#label-container div {
-  padding: 4px 0;
-}
+.popout { position: fixed; top: 8px; right: 8px; z-index: 3; }
