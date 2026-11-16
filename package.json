@@ -1,0 +1,12 @@
+{
+  "name": "study-slime-pomodoro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Study Slime Pomodoro: a static web app with a pose-aware slime companion.",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "fast-check": "^3.23.1"
+  }
+}
