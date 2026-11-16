@@ -163,7 +163,7 @@ const CAMERA_LOST_TEXT = "Camera lost. Reconnect your camera. Distraction tracki
 const TICK_INTERVAL_MS = 250;
 const RECOVERY_POLL_MS = 1000;
 
-// Initial state: slime idle (idle_smile.gif), detectedClass null.
+// Initial state: slime idle, detectedClass null.
 // The saved collection is loaded at startup; corrupt or missing data gives [] (Req 8.4, 8.5).
 function loadCollection() {
   try {
@@ -173,7 +173,28 @@ function loadCollection() {
   }
 }
 
-let state = L.createState(L.DEFAULT_DURATION_MIN, loadCollection());
+// Saved break lengths; missing or corrupt data gives the defaults.
+function loadBreaks() {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(L.BREAKS_STORAGE_KEY));
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveBreaks() {
+  try {
+    window.localStorage.setItem(
+      L.BREAKS_STORAGE_KEY,
+      JSON.stringify({ shortBreakMin: state.shortBreakMin, longBreakMin: state.longBreakMin })
+    );
+  } catch (e) {
+    console.error(e); // settings still apply for this visit
+  }
+}
+
+let state = L.createState(L.DEFAULT_DURATION_MIN, loadCollection(), loadBreaks());
 
 function setState(next) {
   if (next === state) return;
@@ -310,7 +331,9 @@ function runTick() {
   const now = performance.now();
   const dtMs = now - lastTickAt;
   lastTickAt = now;
+  const wasBreak = L.isBreak(state);
   setState(L.tick(state, dtMs));
+  if (wasBreak && !L.isBreak(state)) showToast("Break over. Press Start to focus again.", REWARD_TOAST_MS);
 }
 
 function startTicker() {
@@ -320,24 +343,24 @@ function startTicker() {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Rendering (minimal: timer, End button, class label; slime in task 5.3)
+// 7. Rendering: timer, End button, class label, layered slime
 // ---------------------------------------------------------------------------
 
 const slimeEl = document.getElementById("slime");
-const accessoryLayerEl = document.getElementById("accessory-layer");
 const accessoryCountEl = document.getElementById("accessory-count");
 const toastEl = document.getElementById("toast");
 
-// Real durations of the one-shot GIFs, measured from the frame delays in the
-// files (14 frames, 6450 ms total for both). GIFs expose no end event.
-const ONE_SHOT_DURATIONS_MS = { sad: 6450, reward: 6450 };
+const FRAME_MS = 1000; // frames 1 and 2 alternate every second
+// How long the one-shot expressions play before the slime returns to idle.
+const ONE_SHOT_DURATIONS_MS = { sad: 6000, reward: 6000 };
+// Idle eyes switch between neutral and closed-happy at a random time in this range.
+const IDLE_EYE_MIN_MS = 2 * 60000;
+const IDLE_EYE_MAX_MS = 4 * 60000;
 const ERROR_TOAST_MS = 5000;
 const REWARD_TOAST_MS = 5000; // reward messages must stay visible >= 3 s (Req 7.5, 7.6, 8.6)
 
-// Slime animation paths whose last preload failed (Req 9.7).
-const failedAnimations = new Set();
-// Accessory image paths whose last preload failed.
-const failedAccessories = new Set();
+// Image paths that failed to load; these layers are skipped.
+const failedImages = new Set();
 
 let toastTimer = null;
 function showToast(text, ms) {
@@ -353,10 +376,11 @@ function showImageError(path) {
   showToast(`Error: could not load image "${path}".`, ERROR_TOAST_MS);
 }
 
-let cacheBustCounter = 0;
-function cacheBustedUrl(path) {
-  cacheBustCounter += 1;
-  return `${assetUrl(path)}?t=${Date.now()}-${cacheBustCounter}`;
+function markImageFailed(path) {
+  if (failedImages.has(path)) return;
+  failedImages.add(path);
+  showImageError(path);
+  drawSlime();
 }
 
 // Loads `url` in a detached Image. Rejects on a network `error` event or a
@@ -375,35 +399,27 @@ function loadImage(url) {
   });
 }
 
-// Preload every slime and accessory image once at startup (Req 1.7, 1.8).
+// Preload and decode every slime part and accessory at startup so frame
+// swaps don't flicker (Req 1.7, 1.8).
 function preloadAll() {
-  const jobs = [];
-  Object.keys(L.SLIME_ANIM).forEach((key) => {
-    const path = L.SLIME_ANIM[key];
-    jobs.push(
-      loadImage(assetUrl(path)).catch(() => {
-        failedAnimations.add(path);
-        showImageError(path);
-      })
-    );
-  });
-  L.ACCESSORIES.forEach((a) => {
-    jobs.push(
-      loadImage(assetUrl(a.src)).catch(() => {
-        failedAccessories.add(a.src);
-        showImageError(a.src);
-        renderAccessories();
-      })
-    );
-  });
-  return Promise.all(jobs);
+  return Promise.all(
+    L.allSlimeAssetPaths().map((path) => loadImage(assetUrl(path)).catch(() => markImageFailed(path)))
+  );
 }
 
 // --- Slime animation -------------------------------------------------------
 
-let requestedSlime = null; // slime state most recently requested for display
-let slimeRequestId = 0; // invalidates stale preloads when the state changes
+let frame = 1; // 1 or 2; every layer uses this number
+let variant = { idleEye: "neutral", angryMouth: "down", giftMouth: "smile" };
+let shownSlime = null; // expression currently on screen
+let frameTimer = null;
 let oneShotTimer = null;
+let idleEyeTimer = null;
+const layerEls = [];
+
+function randomOf(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
 
 function scheduleOneShotFinish(slime, delayMs) {
   clearTimeout(oneShotTimer);
@@ -413,72 +429,89 @@ function scheduleOneShotFinish(slime, delayMs) {
   }, delayMs);
 }
 
-// Preload the GIF for `slime`, then swap src only on success. On failure the
-// previous frame stays and the state is kept (Req 9.6). Returns the promise.
-function showSlime(slime) {
-  const path = L.slimeAnimationFor(slime);
-  const id = ++slimeRequestId;
-  clearTimeout(oneShotTimer);
-  oneShotTimer = null;
-  const wasFailed = failedAnimations.has(path); // retry: re-run the preload (Req 9.7)
-  const url = cacheBustedUrl(path);
-  return loadImage(url).then(
-    () => {
-      if (id !== slimeRequestId) return;
-      if (wasFailed) failedAnimations.delete(path);
-      slimeEl.src = url; // cached by URL; new ?t= restarts the GIF at frame 1
-      if (ONE_SHOT_DURATIONS_MS[slime]) scheduleOneShotFinish(slime, ONE_SHOT_DURATIONS_MS[slime]);
-    },
-    () => {
-      failedAnimations.add(path);
-      showImageError(path);
-      if (id !== slimeRequestId) return;
-      // A one-shot with no animation to play still ends, so the slime returns
-      // to idle (Req 6.8).
-      if (ONE_SHOT_DURATIONS_MS[slime]) scheduleOneShotFinish(slime, 0);
-    }
-  );
+function startFrameTimer() {
+  clearInterval(frameTimer);
+  frameTimer = setInterval(() => {
+    frame = L.otherFrame(frame);
+    drawSlime();
+  }, FRAME_MS);
 }
 
-function renderSlime() {
-  if (state.slime === requestedSlime) return;
-  requestedSlime = state.slime;
-  showSlime(state.slime);
+function scheduleIdleEyeChange() {
+  clearTimeout(idleEyeTimer);
+  const delay = IDLE_EYE_MIN_MS + Math.random() * (IDLE_EYE_MAX_MS - IDLE_EYE_MIN_MS);
+  idleEyeTimer = setTimeout(() => {
+    variant.idleEye = variant.idleEye === "neutral" ? "closed happy" : "neutral";
+    drawSlime();
+    scheduleIdleEyeChange();
+  }, delay);
 }
 
-// --- Accessories -----------------------------------------------------------
-
-let renderedAccessoryKey = null;
-
-function renderAccessories() {
-  accessoryCountEl.textContent = L.counterText(state.collection);
-  const visible = state.collection.filter((id) => {
-    const a = L.ACCESSORIES.find((x) => x.id === id);
-    return a && !failedAccessories.has(a.src);
-  });
-  const key = visible.join(",");
-  if (key === renderedAccessoryKey) return;
-  renderedAccessoryKey = key;
-  accessoryLayerEl.textContent = "";
-  visible.forEach((id) => {
-    const a = L.ACCESSORIES.find((x) => x.id === id);
+function layerEl(i) {
+  while (layerEls.length <= i) {
     const img = document.createElement("img");
-    img.className = "accessory";
-    img.alt = a.name;
-    img.src = assetUrl(a.src);
-    accessoryLayerEl.appendChild(img);
-  });
+    img.className = "slime-layer";
+    img.alt = "";
+    img.addEventListener("error", () => {
+      const path = img.dataset.path;
+      if (path) markImageFailed(path);
+    });
+    slimeEl.appendChild(img);
+    layerEls.push(img);
+  }
+  return layerEls[i];
 }
+
+// Draw the current expression at the current frame. Only changed layers get a new src.
+function drawSlime() {
+  const paths = L.slimeLayers(state.slime, frame, variant, state.collection).filter(
+    (p) => !failedImages.has(p)
+  );
+  paths.forEach((path, i) => {
+    const img = layerEl(i);
+    if (img.dataset.path !== path) {
+      img.dataset.path = path;
+      img.src = assetUrl(path);
+    }
+    img.hidden = false;
+  });
+  for (let i = paths.length; i < layerEls.length; i++) layerEls[i].hidden = true;
+}
+
+// On an expression change, the new expression starts on the other frame number
+// (e.g. angry on frame 1 -> idle starts on frame 2) and the 1 s cycle restarts.
+function renderSlime() {
+  if (state.slime !== shownSlime) {
+    const first = shownSlime === null;
+    shownSlime = state.slime;
+    if (!first) frame = L.otherFrame(frame);
+    if (state.slime === "angry") variant.angryMouth = randomOf(L.ANGRY_MOUTHS);
+    if (state.slime === "reward") variant.giftMouth = randomOf(L.GIFT_MOUTHS);
+    startFrameTimer();
+    clearTimeout(oneShotTimer);
+    oneShotTimer = null;
+    if (ONE_SHOT_DURATIONS_MS[state.slime]) {
+      scheduleOneShotFinish(state.slime, ONE_SHOT_DURATIONS_MS[state.slime]);
+    }
+  }
+  drawSlime();
+}
+
+const MODE_LABELS = { focus: "Focus", shortBreak: "Short break", longBreak: "Long break" };
 
 function render() {
   const seconds = Math.ceil(state.remainingMs / 1000);
   timeDisplayEl.textContent = L.formatTime(seconds);
+  const onBreak = L.isBreak(state);
   const active = state.status === "running" || state.status === "confirming";
+  modeLabelEl.textContent = MODE_LABELS[state.mode] || MODE_LABELS.focus;
+  timerPanelEl.classList.toggle("on-break", onBreak);
   endBtn.hidden = !active;
-  durationInput.disabled = active;
+  endBtn.textContent = onBreak ? "Skip break" : "End";
+  durationInput.disabled = active && !onBreak; // the next focus length can be set during a break
   showClassLabel();
-  renderSlime();
-  renderAccessories();
+  accessoryCountEl.textContent = L.counterText(state.collection);
+  renderSlime(); // accessories are layers of the slime
   renderDialog();
 }
 
@@ -503,6 +536,10 @@ function renderDialog() {
 }
 
 function onEndClick() {
+  if (L.isBreak(state)) {
+    setState(L.endBreak(state)); // skip the break; no confirmation, no sad slime
+    return;
+  }
   setState(L.requestEnd(state)); // ignored unless running (Req 6.7)
 }
 
@@ -517,6 +554,11 @@ function onCancelEnd() {
 // Called once when a session completes. The reward animation and the frozen
 // distraction time are already in state; a failed save leaves them applied.
 function handleCompletion() {
+  grantReward();
+  setState(L.startBreak(state)); // short break, or long break after every 4th session
+}
+
+function grantReward() {
   const id = L.pickReward(state.collection);
   if (id === null) {
     showToast("All accessories unlocked!", REWARD_TOAST_MS);
@@ -543,13 +585,60 @@ window.SlimeShell = {
   render,
   loadImage,
   preloadAll,
-  showSlime,
+  drawSlime,
   showToast,
   handleCompletion,
-  failedAnimations,
-  failedAccessories,
+  failedImages,
+  getFrame: () => frame,
+  getVariant: () => Object.assign({}, variant),
   ONE_SHOT_DURATIONS_MS,
+  FRAME_MS,
 };
+
+// ---------------------------------------------------------------------------
+// Timer / Breaks tabs and break settings
+// ---------------------------------------------------------------------------
+
+const timerPanelEl = document.getElementById("timer-panel");
+const modeLabelEl = document.getElementById("mode-label");
+const tabs = [
+  { tab: document.getElementById("tab-timer"), panel: document.getElementById("panel-timer") },
+  { tab: document.getElementById("tab-breaks"), panel: document.getElementById("panel-breaks") },
+];
+const shortBreakInput = document.getElementById("short-break-input");
+const longBreakInput = document.getElementById("long-break-input");
+const breaksErrorEl = document.getElementById("breaks-error");
+
+function selectTab(index, focus) {
+  tabs.forEach((t, i) => {
+    const on = i === index;
+    t.tab.setAttribute("aria-selected", String(on));
+    t.tab.tabIndex = on ? 0 : -1;
+    t.panel.hidden = !on;
+  });
+  if (focus) tabs[index].tab.focus();
+}
+
+function onTabKeydown(e) {
+  const current = tabs.findIndex((t) => t.tab === e.currentTarget);
+  let next = null;
+  if (e.key === "ArrowRight") next = (current + 1) % tabs.length;
+  else if (e.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+  else if (e.key === "Home") next = 0;
+  else if (e.key === "End") next = tabs.length - 1;
+  if (next === null) return;
+  e.preventDefault();
+  selectTab(next, true);
+}
+
+function applyBreakInputs() {
+  const res = L.setBreakDurations(state, shortBreakInput.value, longBreakInput.value);
+  breaksErrorEl.textContent = res.error || "";
+  breaksErrorEl.hidden = !res.error;
+  if (res.error) return;
+  setState(res.state);
+  saveBreaks();
+}
 
 // ---------------------------------------------------------------------------
 // Session start and duration input (Req 3.2, 3.4, 3.7, 3.8)
@@ -591,7 +680,7 @@ function beginSession(cameraLive) {
 const isFileProtocol = location.protocol === "file:";
 
 async function onStartClick() {
-  // Ignore Start while a session is active (Req 3.4).
+  // Ignore Start while a session or break is active (Req 3.4).
   if (state.status === "running" || state.status === "confirming") return;
   if (!applyDurationInput()) return;
   startBtn.disabled = true;
@@ -618,8 +707,17 @@ function boot() {
     );
   }
   durationInput.addEventListener("input", () => {
-    if (state.status === "running" || state.status === "confirming") return;
+    const focusActive = (state.status === "running" || state.status === "confirming") && !L.isBreak(state);
+    if (focusActive) return;
     applyDurationInput();
+  });
+  shortBreakInput.value = String(state.shortBreakMin);
+  longBreakInput.value = String(state.longBreakMin);
+  shortBreakInput.addEventListener("input", applyBreakInputs);
+  longBreakInput.addEventListener("input", applyBreakInputs);
+  tabs.forEach((t, i) => {
+    t.tab.addEventListener("click", () => selectTab(i, false));
+    t.tab.addEventListener("keydown", onTabKeydown);
   });
   startBtn.addEventListener("click", onStartClick);
   endBtn.addEventListener("click", onEndClick);
@@ -630,7 +728,8 @@ function boot() {
     e.preventDefault();
     onCancelEnd();
   });
-  render(); // shows 25:00, idle_smile.gif, and "no class detected" at startup
+  render(); // shows 25:00, the idle slime, and "no class detected" at startup
+  scheduleIdleEyeChange();
   preloadAll();
 }
 

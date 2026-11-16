@@ -8,18 +8,31 @@
   const MIN_DURATION_MIN = 1;
   const MAX_DURATION_MIN = 120;
   const DISTRACTED_CLASS = "distracted";
+  // Pomodoro breaks. Every LONG_BREAK_EVERY-th completed focus session is
+  // followed by a long break; the others by a short break.
+  const DEFAULT_SHORT_BREAK_MIN = 5;
+  const DEFAULT_LONG_BREAK_MIN = 15;
+  const MIN_BREAK_MIN = 1;
+  const MAX_BREAK_MIN = 60;
+  const LONG_BREAK_EVERY = 4;
+  const BREAKS_STORAGE_KEY = "studySlime.breaks.v1";
   const STUDY_CLASSES = ["study 1", "thinking", "thinking 2", "study left hand", "think left hand"];
-  const SLIME_ANIM = {
-    idle: "slime animation copy/idle_smile.gif",
-    angry: "slime animation copy/smile_to_angry.gif",
-    sad: "slime animation copy/smile_to_angry_frown.gif",
-    reward: "slime animation copy/smile_to_happy_closed.gif",
-  };
+  // Layered PNGs in "slime asset/". Every part has frame 1 and frame 2; all
+  // layers drawn together always use the same frame number.
+  const ASSET_DIR = "slime asset/";
+  const FRAMES = [1, 2];
+  const IDLE_EYES = ["neutral", "closed happy"];
+  const ANGRY_MOUTHS = ["down", "closed"];
+  const GIFT_MOUTHS = ["smile", "closed"];
+  const SLIME_STATES = ["idle", "angry", "sad", "reward"];
+  // Accessories are drawn in this order (headphone under hat under sprout).
   const ACCESSORIES = [
-    { id: "headphone", name: "Headphones", src: "Slime customisation/Headphone.png" },
-    { id: "hat", name: "Hat", src: "Slime customisation/hat.png" },
-    { id: "love", name: "Love", src: "Slime customisation/love.png" },
+    { id: "headphone", name: "Headphones", file: "headphone" },
+    { id: "hat", name: "Hat", file: "hat" },
+    { id: "sprout", name: "Sprout", file: "sprout" },
   ];
+  // Ids saved by earlier versions, mapped to their current id.
+  const LEGACY_IDS = { love: "sprout" };
   const STORAGE_KEY = "studySlime.accessories.v1";
 
   /** Seconds -> zero-padded "MM:SS". */
@@ -61,19 +74,98 @@
     return prev;
   }
 
-  function slimeAnimationFor(slimeState) {
-    return SLIME_ANIM[slimeState];
+  function otherFrame(frame) {
+    return frame === 1 ? 2 : 1;
+  }
+
+  function partPath(part, frame) {
+    const f = frame === 2 ? 2 : 1;
+    // body and hold are .png; every other part is .PNG.
+    const ext = part === "body" || part === "hold" ? ".png" : ".PNG";
+    return ASSET_DIR + part + " " + f + ext;
+  }
+
+  function accessoryPath(id, frame) {
+    const a = ACCESSORIES.find((x) => x.id === id);
+    if (!a) return null;
+    return ASSET_DIR + "accessories/" + a.file + " " + (frame === 2 ? 2 : 1) + ".PNG";
+  }
+
+  /**
+   * Image paths to stack, bottom to top, for one frame of an expression.
+   * variant: { idleEye: "neutral"|"closed happy", angryMouth: "down"|"closed",
+   *            giftMouth: "smile"|"closed" }.
+   * Order: body/hold, eye, eyebrow, mouth, accessories, gift (gift always over hold).
+   */
+  function slimeLayers(slimeState, frame, variant, collection) {
+    const v = variant || {};
+    const pick = (value, allowed) => (allowed.indexOf(value) !== -1 ? value : allowed[0]);
+    let parts;
+    if (slimeState === "angry") {
+      parts = ["body", "eye neutral", "eyebrow frown", "mouth " + pick(v.angryMouth, ANGRY_MOUTHS)];
+    } else if (slimeState === "sad") {
+      parts = ["body", "eye cry", "mouth down"];
+    } else if (slimeState === "reward") {
+      parts = ["hold", "eye closed happy", "mouth " + pick(v.giftMouth, GIFT_MOUTHS)];
+    } else {
+      parts = ["body", "eye " + pick(v.idleEye, IDLE_EYES), "mouth smile"];
+    }
+    const layers = parts.map((part) => partPath(part, frame));
+    const owned = Array.isArray(collection) ? collection : [];
+    ACCESSORIES.forEach((a) => {
+      if (owned.indexOf(a.id) !== -1) layers.push(accessoryPath(a.id, frame));
+    });
+    if (slimeState === "reward") layers.push(partPath("gift", frame));
+    return layers;
+  }
+
+  /** Every image path the slime can use, for preloading. */
+  function allSlimeAssetPaths() {
+    const parts = [
+      "body", "hold", "gift",
+      "eye neutral", "eye closed happy", "eye cry", "eyebrow frown",
+      "mouth smile", "mouth down", "mouth closed",
+    ];
+    const paths = [];
+    FRAMES.forEach((f) => {
+      parts.forEach((part) => paths.push(partPath(part, f)));
+      ACCESSORIES.forEach((a) => paths.push(accessoryPath(a.id, f)));
+    });
+    return paths;
   }
 
   function counterText(collection) {
     return collection.length + " / " + ACCESSORIES.length;
   }
 
-  function createState(durationMin, collection) {
+  /** Accepts only whole numbers 1..60 for a break length, as a number or a digit string. */
+  function validateBreak(raw) {
+    const error = "Enter a whole number of minutes from " + MIN_BREAK_MIN + " to " + MAX_BREAK_MIN;
+    let n;
+    if (typeof raw === "number") {
+      n = raw;
+    } else if (typeof raw === "string" && /^\d+$/.test(raw.trim())) {
+      n = Number(raw.trim());
+    } else {
+      return { ok: false, error };
+    }
+    if (!Number.isInteger(n) || n < MIN_BREAK_MIN || n > MAX_BREAK_MIN) return { ok: false, error };
+    return { ok: true, minutes: n };
+  }
+
+  /** breaks: optional { shortBreakMin, longBreakMin }; invalid values fall back to defaults. */
+  function createState(durationMin, collection, breaks) {
     const v = validateDuration(durationMin);
     const minutes = v.ok ? v.minutes : DEFAULT_DURATION_MIN;
+    const b = breaks || {};
+    const sb = validateBreak(b.shortBreakMin);
+    const lb = validateBreak(b.longBreakMin);
     return {
       durationMin: minutes,
+      shortBreakMin: sb.ok ? sb.minutes : DEFAULT_SHORT_BREAK_MIN,
+      longBreakMin: lb.ok ? lb.minutes : DEFAULT_LONG_BREAK_MIN,
+      mode: "focus", // "focus" | "shortBreak" | "longBreak"
+      completedFocus: 0, // focus sessions completed so far (drives the long break)
       status: "idle",
       remainingMs: minutes * 60000,
       sessionDurationMin: minutes,
@@ -92,6 +184,7 @@
     }
     return Object.assign({}, state, {
       status: "running",
+      mode: "focus",
       remainingMs: state.durationMin * 60000,
       sessionDurationMin: state.durationMin,
       distractionMs: 0,
@@ -101,7 +194,49 @@
 
   /** Completes the session: remaining 0, reward slime, distractionMs frozen. */
   function completeSession(state) {
-    return Object.assign({}, state, { status: "completed", remainingMs: 0, slime: "reward" });
+    return Object.assign({}, state, {
+      status: "completed",
+      remainingMs: 0,
+      slime: "reward",
+      completedFocus: (state.completedFocus || 0) + 1,
+    });
+  }
+
+  function isBreak(state) {
+    return state.mode === "shortBreak" || state.mode === "longBreak";
+  }
+
+  /** Which break follows the focus sessions completed so far. */
+  function nextBreakMode(completedFocus) {
+    return completedFocus > 0 && completedFocus % LONG_BREAK_EVERY === 0 ? "longBreak" : "shortBreak";
+  }
+
+  /** Starts the break after a completed focus session. Ignored in any other situation. */
+  function startBreak(state) {
+    if (state.status !== "completed" || isBreak(state)) return state;
+    const mode = nextBreakMode(state.completedFocus);
+    const min = mode === "longBreak" ? state.longBreakMin : state.shortBreakMin;
+    return Object.assign({}, state, { status: "running", mode, remainingMs: min * 60000 });
+  }
+
+  /** Ends a break (timed out or skipped): ready for the next focus session. */
+  function endBreak(state) {
+    if (!isBreak(state)) return state;
+    return Object.assign({}, state, {
+      status: "idle",
+      mode: "focus",
+      remainingMs: state.durationMin * 60000,
+      sessionDurationMin: state.durationMin,
+    });
+  }
+
+  /** Sets both break lengths for the next break. A break in progress is unaffected. */
+  function setBreakDurations(state, rawShort, rawLong) {
+    const sb = validateBreak(rawShort);
+    const lb = validateBreak(rawLong);
+    const error = !sb.ok ? "Short break: " + sb.error : !lb.ok ? "Long break: " + lb.error : null;
+    if (error) return { state, error };
+    return { state: Object.assign({}, state, { shortBreakMin: sb.minutes, longBreakMin: lb.minutes }) };
   }
 
   /** Advances a running session by dtMs. No-op in any other status. */
@@ -109,6 +244,12 @@
     if (state.status !== "running") return state;
     const dt = Number(dtMs);
     if (!(dt > 0) || !isFinite(dt)) return state;
+    if (isBreak(state)) {
+      // Breaks only count down: no distraction tracking, no anger.
+      const left = Math.max(0, state.remainingMs - dt);
+      const next = Object.assign({}, state, { remainingMs: left });
+      return left <= 0 ? endBreak(next) : next;
+    }
     const elapsed = Math.min(dt, state.remainingMs);
     const remainingMs = state.remainingMs - elapsed;
     const accumulate = state.cameraLive && state.detectedClass === DISTRACTED_CLASS;
@@ -123,7 +264,7 @@
   function setDetectedClass(state, cls) {
     const detectedClass = cls === undefined || cls === null ? null : String(cls).trim();
     const next = Object.assign({}, state, { detectedClass });
-    if (state.status === "running" && STUDY_CLASSES.indexOf(detectedClass) !== -1) {
+    if (state.status === "running" && !isBreak(state) && STUDY_CLASSES.indexOf(detectedClass) !== -1) {
       next.distractionMs = 0;
       if (state.slime === "angry" || state.slime === "idle") next.slime = "idle";
     }
@@ -140,7 +281,7 @@
     const v = validateDuration(raw);
     if (!v.ok) return { state, error: v.error };
     const next = Object.assign({}, state, { durationMin: v.minutes });
-    if (state.status === "idle" || state.status === "ended") {
+    if ((state.status === "idle" || state.status === "ended") && !isBreak(state)) {
       next.remainingMs = v.minutes * 60000;
       next.sessionDurationMin = v.minutes;
     }
@@ -149,7 +290,7 @@
 
   /** Opens the end-session confirmation. Valid only while running. */
   function requestEnd(state) {
-    if (state.status !== "running") return state;
+    if (state.status !== "running" || isBreak(state)) return state;
     return Object.assign({}, state, { status: "confirming" });
   }
 
@@ -201,18 +342,22 @@
   function serializeCollection(collection) {
     return JSON.stringify(Array.isArray(collection) ? collection : []);
   }
-  /** Parses stored JSON; any invalid input (null, bad JSON, non-array, unknown id, duplicate) gives []. */
+  /** Parses stored JSON; any invalid input (null, bad JSON, non-array, unknown id, duplicate) gives [].
+   *  Legacy ids ("love") are mapped to current ids first. */
   function parseCollection(raw) {
     try {
       if (typeof raw !== "string") return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
       const seen = new Set();
-      for (const id of parsed) {
+      const ids = parsed.map((id) =>
+        typeof id === "string" && Object.prototype.hasOwnProperty.call(LEGACY_IDS, id) ? LEGACY_IDS[id] : id
+      );
+      for (const id of ids) {
         if (!isKnownId(id) || seen.has(id)) return [];
         seen.add(id);
       }
-      return parsed.slice();
+      return ids;
     } catch (e) {
       return [];
     }
@@ -225,13 +370,34 @@
     MAX_DURATION_MIN,
     DISTRACTED_CLASS,
     STUDY_CLASSES,
-    SLIME_ANIM,
+    ASSET_DIR,
+    FRAMES,
+    IDLE_EYES,
+    ANGRY_MOUTHS,
+    GIFT_MOUTHS,
+    SLIME_STATES,
     ACCESSORIES,
     STORAGE_KEY,
+    DEFAULT_SHORT_BREAK_MIN,
+    DEFAULT_LONG_BREAK_MIN,
+    MIN_BREAK_MIN,
+    MAX_BREAK_MIN,
+    LONG_BREAK_EVERY,
+    BREAKS_STORAGE_KEY,
+    validateBreak,
+    isBreak,
+    nextBreakMode,
+    startBreak,
+    endBreak,
+    setBreakDurations,
     formatTime,
     validateDuration,
     acceptDetection,
-    slimeAnimationFor,
+    otherFrame,
+    partPath,
+    accessoryPath,
+    slimeLayers,
+    allSlimeAssetPaths,
     counterText,
     createState,
     startSession,
