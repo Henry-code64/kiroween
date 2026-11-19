@@ -1,0 +1,148 @@
+/*
+ * Motion rules: steps() for movement, ease-out only for glows.
+ * The only entrance animation is the Home room intro. No flashing or strobing.
+ */
+
+.room-canvas,
+.room-glow {
+  transition: filter 2s ease-out, opacity 2s ease-out;
+}
+
+/* ---------- Home load moment (play once) ---------- */
+/* 0-600ms lamp glow fades in, then slime drops (360ms) and squashes (240ms). */
+.intro .room-canvas {
+  animation: lights-on 600ms ease-out backwards;
+}
+
+.intro .room-glow {
+  animation: glow-in 600ms ease-out backwards;
+}
+
+.intro .slime {
+  animation: slime-drop 360ms steps(6) 600ms backwards;
+}
+
+.intro .slime__body {
+  animation: slime-squash 1200ms step-end;
+}
+
+@keyframes lights-on {
+  from { filter: brightness(0.2); }
+}
+
+@keyframes glow-in {
+  from { opacity: 0; }
+}
+
+@keyframes slime-drop {
+  from {
+    transform: translate(-50%, calc(-100% - 64px));
+    visibility: hidden;
+  }
+}
+
+@keyframes slime-squash {
+  0%   { transform: scale(1, 1); }
+  80%  { transform: scale(1.3, 0.7); }
+  90%  { transform: scale(1.15, 0.85); }
+  100% { transform: scale(1, 1); }
+}
+
+/* ---------- Focus states (apply to .room-stage) ---------- */
+.dim .room-canvas {
+  filter: brightness(0.7);
+}
+
+.dim .room-glow {
+  opacity: 0.7;
+}
+
+.dim .slime__eye {
+  fill: var(--ember);
+}
+
+.lunge .slime__body {
+  animation: lunge 400ms steps(4);
+}
+
+@keyframes lunge {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- Item card wiggle (hover, 2 frames) ---------- */
+@media (hover: hover) {
+  .card:not(.card--locked):hover .card__art {
+    animation: wiggle 400ms linear infinite;
+  }
+}
+
+@keyframes wiggle {
+  0%, 49.99% { transform: translateX(0); }
+  50%, 100%  { transform: translateX(4px); }
+}
+
+/* ---------- Reusable reward and purchase effects (wired up later) ---------- */
+.stamp--land {
+  animation: stamp-land 300ms steps(3) both;
+}
+
+@keyframes stamp-land {
+  from { transform: translateY(-24px); }
+  to   { transform: translateY(0); }
+}
+
+.stitch-pop {
+  display: inline-block;
+  color: var(--slime);
+  font: 700 16px/1 var(--font-display);
+  animation: stitch-rise 800ms steps(4) forwards, pop-hide 0s linear 800ms forwards;
+}
+
+@keyframes stitch-rise {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-16px); }
+}
+
+@keyframes pop-hide {
+  to { visibility: hidden; }
+}
+
+.tick-down {
+  display: inline-block;
+  animation: tick-down 200ms steps(2);
+}
+
+@keyframes tick-down {
+  from { transform: translateY(-8px); }
+  to   { transform: translateY(0); }
+}
+
+/* ---------- Reduced motion: keep colour changes, drop movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transform: none;
+    transition: border-color var(--press);
+  }
+
+  .room-canvas,
+  .room-glow {
+    transition: none;
+  }
+
+  .intro .room-canvas,
+  .intro .room-glow,
+  .intro .slime,
+  .intro .slime__body,
+  .lunge .slime__body,
+  .card:not(.card--locked):hover .card__art,
+  .stamp--land,
+  .tick-down {
+    animation: none;
+  }
+
+  .stitch-pop {
+    animation: pop-hide 0s linear 800ms forwards;
+  }
+}
