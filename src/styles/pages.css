@@ -11,10 +11,11 @@
 .hero {
   position: relative;
   display: grid;
-  gap: calc(var(--space) * 2);
+  grid-template-rows: auto minmax(196px, 1fr) auto;
+  min-height: calc(100vh - 64px); /* full viewport below the 64px nav */
+  min-height: calc(100svh - 64px);
   background: var(--wall);
-  border: var(--border);
-  box-shadow: var(--shadow);
+  border-bottom: var(--border);
 }
 
 .hero__top,
@@ -36,6 +37,10 @@
 }
 
 @media (min-width: 1024px) {
+  .hero {
+    grid-template-rows: minmax(196px, 1fr);
+  }
+
   .hero__top,
   .hero__bottom {
     position: absolute;
@@ -52,6 +57,11 @@
   .hero__bottom {
     bottom: calc(var(--space) * 2);
   }
+}
+
+.hero__actions {
+  display: flex;
+  gap: var(--space);
 }
 
 .timer-pill {
@@ -110,6 +120,24 @@
   background: var(--night);
 }
 
+.webcam__live {
+  display: grid;
+  gap: var(--space);
+  width: 224px;
+  padding: var(--space);
+  background: var(--night);
+  border: 3px solid var(--slime);
+  box-shadow: var(--shadow);
+}
+
+.webcam__live video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transform: scaleX(-1); /* mirror, like a mirror */
+}
+
 .webcam__actions {
   display: flex;
   flex-wrap: wrap;
@@ -118,17 +146,24 @@
 
 /* ---------- Home: room ---------- */
 .room-fit {
-  width: 100%;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.page--below-hero {
+  padding-top: calc(var(--space) * 6);
 }
 
 .room-stage {
   --pet-body: #3f9f4a;
   --pet-light: #6fd17a;
   --pet-eye: #102010;
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: calc(320px * var(--scale));
   height: calc(180px * var(--scale));
-  margin: 0 auto;
+  margin: auto;
 }
 
 .room-canvas {
@@ -179,8 +214,34 @@
   fill: var(--pet-light);
 }
 
-.slime__eye {
+.slime__eye,
+.slime__mouth {
   fill: var(--pet-eye);
+}
+
+.slime__tear {
+  fill: var(--bone-dim);
+}
+
+/* Shown instead of the slime while it is popped out on the desktop. */
+.room-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--space) * 4);
+  display: grid;
+  gap: var(--space);
+  justify-items: start;
+  width: 280px;
+  max-width: 90%;
+  padding: calc(var(--space) * 2);
+  background: var(--wall);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+}
+
+.room-note__title {
+  font: 700 24px/1.25 var(--font-display);
 }
 
 /* ---------- Home: timer ---------- */
@@ -237,6 +298,10 @@
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
+}
+
+.wheel--disabled .wheel__list {
+  overflow-y: hidden;
 }
 
 .wheel__list::-webkit-scrollbar {

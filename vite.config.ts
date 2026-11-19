@@ -4,5 +4,9 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+  build: {
+    // pet.html is the desktop pet window. The website never loads it.
+    rollupOptions: { input: { main: 'index.html', pet: 'pet.html' } },
+  },
+  test: { include: ['src/**/*.test.ts', 'desktop/src/**/*.test.ts'], environment: 'node' },
 })
