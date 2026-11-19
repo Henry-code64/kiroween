@@ -1,0 +1,8 @@
+/* Layer order decides conflicts, so selectors stay flat and low-specificity. */
+@layer base, components, pages, motion;
+
+@import './tokens.css';
+@import './base.css' layer(base);
+@import './components.css' layer(components);
+@import './pages.css' layer(pages);
+@import './motion.css' layer(motion);

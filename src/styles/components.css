@@ -1,0 +1,259 @@
+/* ---------- Button ---------- */
+.btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 calc(var(--space) * 3);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  font: 700 16px/1.3 var(--font-body);
+  cursor: pointer;
+  transition: transform var(--press), box-shadow var(--press), border-color var(--press);
+}
+
+.btn--primary {
+  background: var(--lamp);
+  border-color: var(--lamp);
+  color: var(--night);
+}
+
+.btn--secondary {
+  background: var(--wall);
+  color: var(--bone);
+}
+
+.btn[aria-pressed='true'] {
+  border-color: var(--lamp);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 4px 6px 0 var(--shadow-hard);
+  }
+
+  .btn--secondary:hover {
+    border-color: var(--lamp);
+  }
+}
+
+.btn:active {
+  transform: translateY(2px);
+  box-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+.btn:disabled {
+  background: var(--wall-light);
+  border-color: var(--wall-light);
+  color: var(--bone-dim);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* ---------- Panel ---------- */
+.panel {
+  padding: calc(var(--space) * 3);
+  background: var(--wall);
+  border: var(--border);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex;
+  gap: var(--space);
+  overflow-x: auto;
+  padding: 0 4px 4px 0; /* room for the hard shadow */
+}
+
+.tab {
+  flex: none;
+  min-height: 48px;
+  padding: 0 calc(var(--space) * 3);
+  background: var(--wall);
+  border: var(--border);
+  font: 700 16px/1 var(--font-display);
+  cursor: pointer;
+}
+
+.tab:hover {
+  border-color: var(--lamp);
+}
+
+.tab[aria-pressed='true'] {
+  background: var(--lamp);
+  border-color: var(--lamp);
+  color: var(--night);
+}
+
+/* ---------- Stitch icon and pill ---------- */
+.stitch-icon {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--slime);
+  shape-rendering: crispEdges;
+}
+
+.stitch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: 48px;
+  padding: 0 calc(var(--space) * 2);
+  background: var(--night);
+  border: 3px solid var(--slime);
+  color: var(--slime);
+  font: 700 16px/1 var(--font-display);
+}
+
+/* ---------- ItemCard ---------- */
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space);
+  width: 100%;
+  padding: calc(var(--space) * 2);
+  background: var(--wall);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover,
+.card[aria-pressed='true'] {
+  border-color: var(--lamp);
+}
+
+.card[aria-pressed='true'] {
+  background: var(--wall-light);
+}
+
+.card__sprite {
+  position: relative;
+  display: block;
+  width: 128px; /* 32px sprite at 4x */
+  height: 128px;
+  margin: 0 auto;
+  background: var(--night);
+}
+
+.card__sprite::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px dashed var(--bone-dim); /* placeholder frame, remove with real art */
+  pointer-events: none;
+}
+
+.card__art {
+  display: block;
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+  color: var(--wall-light);
+}
+
+.card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+}
+
+.card__name {
+  font-weight: 700;
+}
+
+.card__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bone);
+}
+
+.card--unaffordable .card__price,
+.card--locked .card__price {
+  color: var(--bone-dim);
+}
+
+.card--locked {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.card--locked .card__sprite {
+  opacity: 0.4;
+}
+
+.card--locked:hover {
+  border-color: var(--wall-light);
+}
+
+.stamp-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.stamp {
+  padding: 4px 12px;
+  background: var(--slime);
+  border: 3px solid var(--night);
+  color: var(--night);
+  font: 700 16px/1.3 var(--font-display);
+  text-transform: uppercase;
+}
+
+/* ---------- NavBar ---------- */
+.nav {
+  background: var(--wall);
+  border-bottom: var(--border);
+}
+
+.nav__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--page-width);
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 calc(var(--space) * 3);
+}
+
+.nav__brand {
+  font: 700 24px/1 var(--font-display);
+}
+
+.nav__links {
+  display: flex;
+  gap: var(--space);
+}
+
+.nav__link {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(var(--space) * 2);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--lamp);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nav__link[aria-current='page'] {
+  border-bottom-color: var(--lamp);
+}
