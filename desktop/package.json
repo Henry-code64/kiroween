@@ -1,0 +1,27 @@
+{
+  "name": "study-slime-desktop",
+  "productName": "Study Slime",
+  "version": "0.0.0",
+  "description": "Optional desktop wrapper for Study Slime",
+  "author": "Study Slime team",
+  "license": "MIT",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build:ts": "npm run typecheck && node build.mjs",
+    "dev": "npm run build:ts && concurrently -k -n web,app \"npm --prefix .. run dev -- --host 127.0.0.1 --port 5173 --strictPort\" \"wait-on http://127.0.0.1:5173 && cross-env STUDY_SLIME_DEV_URL=http://127.0.0.1:5173 electron .\"",
+    "start": "npm run build:ts && electron .",
+    "dist": "npm run build:ts && electron-builder",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "concurrently": "^10.0.7",
+    "cross-env": "^10.1.0",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "wait-on": "^9.5.1"
+  }
+}

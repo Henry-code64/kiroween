@@ -94,10 +94,15 @@
 .stitch-icon {
   display: inline-block;
   flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--slime);
-  shape-rendering: crispEdges;
+  width: 20px; /* 40px art at half size */
+  height: 20px;
+  background: var(--slime);
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
 }
 
 .stitch-pill {

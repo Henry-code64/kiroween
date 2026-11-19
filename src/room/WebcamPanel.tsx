@@ -4,7 +4,11 @@ import { Panel } from '../components/Panel'
 
 type Status = 'idle' | 'asking' | 'on' | 'off' | 'error'
 
-/** Consent-first webcam box. Video stays in this element; nothing is recorded or sent. */
+/**
+ * Consent-first webcam box. The explanation dialog closes once the player answers.
+ * With the camera on, a small live preview sits in this slot (bottom right of the hero).
+ * Video stays in the <video> element; nothing is recorded or sent.
+ */
 export function WebcamPanel() {
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
@@ -26,13 +30,26 @@ export function WebcamPanel() {
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
       setStatus('on')
+      setOpen(false)
     } catch {
-      setStatus('error')
+      setStatus('error') // keep the dialog open to explain
     }
   }
-  const skip = () => {
+  const turnOff = () => {
     stop()
     setStatus('off')
+    setOpen(false)
+  }
+
+  if (status === 'on') {
+    return (
+      <div className="webcam">
+        <div className="webcam__live" role="group" aria-label="Your camera preview">
+          <video ref={video} autoPlay muted playsInline aria-label="Camera preview, stays on this device" />
+          <Button onClick={turnOff}>Turn off camera</Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -46,22 +63,16 @@ export function WebcamPanel() {
             Study Slime can use your camera to tell if you are focused. Video is analysed on your
             device only. It is never recorded, saved or sent anywhere.
           </p>
-          {status === 'on' && <video ref={video} autoPlay muted playsInline className="webcam__video" />}
           {status === 'error' && (
             <p className="small" role="alert">
               Camera unavailable or blocked. You can still study without it.
             </p>
           )}
-          {status === 'off' && <p className="small">Studying without webcam.</p>}
           <div className="webcam__actions">
-            {status === 'on' ? (
-              <Button onClick={skip}>Turn off camera</Button>
-            ) : (
-              <Button variant="primary" onClick={allow} disabled={status === 'asking'}>
-                Allow camera
-              </Button>
-            )}
-            <Button onClick={skip}>Start without webcam</Button>
+            <Button variant="primary" onClick={allow} disabled={status === 'asking'}>
+              Allow camera
+            </Button>
+            <Button onClick={turnOff}>Start without webcam</Button>
           </div>
         </Panel>
       )}

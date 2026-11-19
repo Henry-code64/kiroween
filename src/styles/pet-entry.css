@@ -1,0 +1,7 @@
+/* Entry styles for pet.html: tokens, the shared slime/motion rules, and the pet layout. */
+@layer base, pages, motion, pet;
+
+@import './tokens.css';
+@import './pages.css' layer(pages);
+@import './motion.css' layer(motion);
+@import './pet.css' layer(pet);

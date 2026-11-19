@@ -4,3 +4,7 @@ dist
 .DS_Store
 npm-debug.log*
 *.tsbuildinfo
+desktop/release
+desktop/node_modules
+desktop/dist
+desktop/web-dist
