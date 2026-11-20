@@ -45,7 +45,7 @@ M2 adds `link.ts` (ws server, auth, schemas use `src/core/desktopLink.ts`). M3 a
 - The room renderer draws a 320x180 frame whose art only fills x 76..244, y 12..168. The miniature canvas is cropped to that art box (`ROOM_ART`) so the 16px dock margin is real.
 - Bubble is a DOM button (crisp Atkinson text), positioned above the slime each frame.
 - Loop: `setTimeout` based. 33ms while animating, 200ms while idle or asleep. A render key (position, facing, face, scale, hop frame, bubble) skips redraws when unchanged.
-- Sprite: `src/room/slimeSprite.ts` holds the placeholder body rows and face pixels. The website's `SlimePlaceholder` (SVG) and the canvas renderer both read it. Palette swaps come from `petPalette.ts`. The placeholder is 22x9 sprite pixels, so at `PIXEL_SCALE` 2 it is 44x18 screen pixels until real 32x32 art arrives.
+- Sprite: `src/room/slimeSprite.ts` holds the placeholder body rows and face pixels. The website's `SlimePlaceholder` (SVG) and the canvas renderer both read it. Palette swaps come from `petPalette.ts`. The placeholder is 22x9 sprite pixels. `SLIME_SCALE` (3) draws it 3 logical pixels per sprite pixel, so 132x54 screen pixels. Change that one constant to resize it.
 
 ## Pure core (`src/core`)
 - `petState.ts` pet states. `rng.ts` seeded generator (mulberry32).

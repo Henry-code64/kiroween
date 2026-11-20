@@ -1,30 +1,34 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { RefObject } from 'react'
 import { clamp } from '../core/math'
-import { MAX_MINUTES as MAX, MIN_MINUTES as MIN } from '../core/timer'
 
 const ROW = 48 // px, matches .wheel__item height
-const VALUES = Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i)
 
 interface Props {
   value: number
+  min: number
+  max: number
+  /** Accessible name, for example "Study minutes". */
+  label: string
   onChange: (minutes: number) => void
   disabled?: boolean
   listRef: RefObject<HTMLDivElement | null>
 }
 
 /** CSS scroll-snap wheel: 3 rows visible, the centred row is the selected value. */
-export function MinutesWheel({ value, onChange, listRef, disabled = false }: Props) {
+export function MinutesWheel({ value, min, max, label, onChange, listRef, disabled = false }: Props) {
+  const values = useMemo(() => Array.from({ length: max - min + 1 }, (_, i) => min + i), [min, max])
+
   // Sync scroll position when the value is set from outside (presets, first render).
   useEffect(() => {
     const el = listRef.current
-    if (el && Math.round(el.scrollTop / ROW) !== value - MIN) el.scrollTop = (value - MIN) * ROW
-  }, [value, listRef])
+    if (el && Math.round(el.scrollTop / ROW) !== value - min) el.scrollTop = (value - min) * ROW
+  }, [value, min, listRef])
 
   const onScroll = () => {
     const el = listRef.current
     if (!el) return
-    onChange(MIN + clamp(Math.round(el.scrollTop / ROW), 0, MAX - MIN))
+    onChange(min + clamp(Math.round(el.scrollTop / ROW), 0, max - min))
   }
 
   return (
@@ -35,11 +39,11 @@ export function MinutesWheel({ value, onChange, listRef, disabled = false }: Pro
         role="listbox"
         tabIndex={disabled ? -1 : 0}
         aria-disabled={disabled}
-        aria-label="Study minutes"
+        aria-label={label}
         aria-activedescendant={`wheel-${value}`}
         onScroll={onScroll}
       >
-        {VALUES.map((n) => (
+        {values.map((n) => (
           <div key={n} id={`wheel-${n}`} role="option" aria-selected={n === value} className="wheel__item">
             {n}
           </div>

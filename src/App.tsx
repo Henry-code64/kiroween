@@ -12,8 +12,8 @@ export function App() {
   const timer = useTimer() // lives here so the countdown keeps running on the Shop page
 
   // Desktop wrapper only (no-op on the web): tooltip while a session runs, empty when it does not.
-  const running = timer.timer.status === 'running'
-  const remaining = timer.timer.remainingSec
+  const running = timer.timer.phase !== 'idle' // a session or break is in progress (paused counts)
+  const remaining = timer.remainingSec
   useEffect(() => {
     setTrayTooltip(running ? formatTrayTooltip(remaining) : '')
   }, [running, remaining])

@@ -77,15 +77,16 @@ export function drawSlime(ctx: CanvasRenderingContext2D, d: DrawSlime): void {
 }
 
 /** A tiny book next to a studying slime. Art colours, not UI colours. */
-export function drawBook(ctx: CanvasRenderingContext2D, feetX: number, feetY: number, facing: 1 | -1): void {
-  const x = Math.round(feetX + facing * 13 - 3)
-  const y = Math.round(feetY - 4)
+export function drawBook(ctx: CanvasRenderingContext2D, feetX: number, feetY: number, facing: 1 | -1, scale = 1): void {
+  const x = Math.round(feetX + facing * 13 * scale - 3 * scale)
+  const y = Math.round(feetY - 4 * scale)
+  const px = (dx: number, dy: number, w: number, h: number) => ctx.fillRect(x + dx * scale, y + dy * scale, w * scale, h * scale)
   ctx.fillStyle = '#6a4220'
-  ctx.fillRect(x, y, 7, 4)
+  px(0, 0, 7, 4)
   ctx.fillStyle = '#eef2fa'
-  ctx.fillRect(x + 1, y + 1, 5, 2)
+  px(1, 1, 5, 2)
   ctx.fillStyle = '#6a4220'
-  ctx.fillRect(x + 3, y + 1, 1, 2)
+  px(3, 1, 1, 2)
 }
 
 /** A small "z" for sleeping. `frame` 0..2 moves it up in steps. */
