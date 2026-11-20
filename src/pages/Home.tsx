@@ -1,12 +1,11 @@
 import { Button } from '../components/Button'
 import { formatTime } from '../core/timer'
 import { RoomCanvas } from '../room/RoomCanvas'
-import type { PetPopout } from '../room/usePetPopout'
 import { WebcamPanel } from '../room/WebcamPanel'
 import { TimerPanel } from './TimerPanel'
 import type { TimerController } from './useTimer'
 
-export function Home({ timer, pet }: { timer: TimerController; pet: PetPopout }) {
+export function Home({ timer }: { timer: TimerController }) {
   const time = formatTime(timer.timer.remainingSec)
   const running = timer.timer.status === 'running'
   return (
@@ -18,11 +17,10 @@ export function Home({ timer, pet }: { timer: TimerController; pet: PetPopout })
             <span aria-hidden="true">{time}</span>
           </div>
           <div className="hero__actions">
-            {pet.available && !pet.out && <Button onClick={pet.popOut}>Pop out</Button>}
             <Button>Edit room</Button>
           </div>
         </div>
-        <RoomCanvas slimeOut={pet.out} onCallBack={pet.callBack} />
+        <RoomCanvas />
         <div className="hero__bottom">
           <div className="tray" role="group" aria-label="Decor tray, empty">
             {Array.from({ length: 6 }, (_, i) => (

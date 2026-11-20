@@ -16,45 +16,26 @@ npm run build    # type-check and build to dist/
 npm run preview  # serve the production build
 ```
 
-## Desktop version (optional)
+## Desktop version (optional, work in progress)
 
-The website needs no install: `npm run dev` (or any hosted build) is the full app. The desktop version is an Electron wrapper around the same web code, in `desktop/`. It adds a tray icon with the time left, keeps the timer and webcam running when the window is hidden, and has the slime "Pop out" (see below).
+The website needs no install. The desktop app is a **companion** to it: the website in your normal browser stays the brain (timer, webcam focus check, rewards, shop, save data) and the desktop app only shows the slime roaming across your desktop, a miniature of your room in the bottom-right corner, and (later) a small timer window. The desktop app never loads the website and never uses the camera. Windows and macOS only.
 
-Run from source (installs dependencies in `desktop/` first):
+Milestone status: **M1 (launch, overlay, roaming slime, tray) is done.** The link to the website (M2), the timer window (M3) and focus reactions, jumpscare and session-end feedback (M4) come next. Until M2, the slime runs on its own and says "Open the website to study with me".
 
-```sh
-npm --prefix desktop install
-npm run desktop:dev     # Vite dev server + Electron on the dev URL
-npm run desktop:web && npm run desktop:start   # run the built app (no dev server)
-```
-
-Build an installer or portable app into `desktop/release/` (not committed):
+Run from source (install once with `npm --prefix desktop install`):
 
 ```sh
-npm run desktop:build
+npm run desktop:dev                # Vite dev server + the companion (overlay and tray)
+npm run desktop:web && npm run desktop:start   # run the built companion
+npm run desktop:dev:standalone     # old mode: an Electron window that loads the website itself
+npm run desktop:build              # installer: NSIS on Windows, dmg on macOS (into desktop/release)
 ```
 
-Platforms: Windows (portable build) and macOS (dmg) are fully supported. Linux (AppImage) is best-effort, see the Pop out limits below. Builds are unsigned, so Windows SmartScreen and macOS Gatekeeper show a security warning the first time you run one. Choose "Run anyway" (Windows) or right-click, Open (macOS).
+Using it: the overlay is click-through everywhere except the slime, the room miniature and speech bubbles. Click the slime for a bubble, click it five times quickly to make it dizzy, drag it and let go to drop it, right-click it for a menu. The tray icon has "Send slime home" and "Bring slime out". Development builds also show a "Demo state" menu in the tray to make the slime study, rest, get angry and so on without the website.
 
-The camera is allowed only for the app's own pages, and the app's own explanation screen still shows before the camera starts. Nothing is recorded or uploaded.
+Launching: installed builds register the `studyslime://` link. Opening `studyslime://launch?token=...` starts only the overlay and the tray. A development build can only register the link on Windows; on macOS only an installed (packaged) app can own it, so start the dev build from the terminal there.
 
-## Pop out (desktop version)
-
-"Pop out" (Home, next to "Edit room") puts the slime alone on your desktop in a small transparent window and hides the main window to the tray. The main window keeps running (timer, webcam focus check, rewards), so the slime only shows what the main window tells it.
-
-- The slime walks along the bottom of the primary screen (above the taskbar or Dock), pauses now and then, and turns at the screen edges. It stands still while you study.
-- Click the slime to see the time left. Click it quickly 5 times and it gets dizzy for 2 seconds (then a short cooldown). Clicking never gives stitches or EXP.
-- Drag it with the mouse. When you let go it falls back to the bottom edge.
-- Right-click for "Return to room" or "Open Study Slime".
-- When a session ends you get a bubble ("Session done. Take a break?"), a system notification and a soft chime. Click the bubble to open the app.
-- The tray tooltip always shows the time left. "Return slime to room" (tray menu, slime menu, or "Call slime back" in the app) brings everything back. Quitting the app closes the slime too.
-
-Limits:
-- The whole 192x192 pet window catches mouse clicks, including its transparent corners.
-- The slime walks on the primary display only.
-- Linux works under X11. Start with `--ozone-platform=x11` (for example `npm --prefix desktop run start -- --ozone-platform=x11`, or `./Study-Slime.AppImage --ozone-platform=x11`). Native Wayland does not let apps position their windows, so the slime cannot walk there. Not tested on Linux.
-- On macOS the Dock icon may flicker briefly when the slime pops out.
-- The jumpscare path (full-screen lunge) is built on the desktop side but nothing in the website triggers it yet, and it never runs in Gentle mode or when the system asks for reduced motion.
+Notes: builds are unsigned, so Windows SmartScreen and macOS Gatekeeper show a warning the first time. Linux is not supported by the companion (use `--standalone`).
 
 ## Layout
 

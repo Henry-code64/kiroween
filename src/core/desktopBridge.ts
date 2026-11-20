@@ -1,11 +1,10 @@
 /**
- * Typed access to the optional desktop wrapper (Electron preload, see /desktop).
+ * Typed access to the standalone desktop window (Electron preload, see /desktop, --standalone).
  * Every function is a no-op on the plain web app, where window.desktop does not exist.
- * This file and petBridge.ts are the only files in src/core that touch `window`, by design;
- * keep rules out of them.
+ * In companion mode the website is not loaded by Electron at all; it talks to the desktop app
+ * through src/core/desktopLink.ts instead. This is the only file in src/core that touches `window`
+ * for the bridge, by design; keep rules out of it.
  */
-import type { PetEvent, PetSnapshot } from './petSnapshot'
-
 export type TrayCommand = 'return-slime'
 
 export interface DesktopBridge {
@@ -14,14 +13,6 @@ export interface DesktopBridge {
   setTrayTooltip(text: string): void
   /** Returns a function that removes the listener. */
   onTrayCommand(callback: (command: TrayCommand) => void): () => void
-  /** Open the pet window and hide the main window to the tray. */
-  popOut(): void
-  /** Close the pet window and show the main window. */
-  returnPet(): void
-  /** Send the current pet snapshot. Call only when something changed. */
-  updatePet(snapshot: PetSnapshot): void
-  /** Events from the pet window (clicked, dropped, ...). Returns a function that removes the listener. */
-  onPetEvent(callback: (event: PetEvent) => void): () => void
 }
 
 declare global {
@@ -44,20 +35,4 @@ export function setTrayTooltip(text: string): void {
 
 export function onTrayCommand(callback: (command: TrayCommand) => void): () => void {
   return bridge()?.onTrayCommand(callback) ?? (() => {})
-}
-
-export function popOut(): void {
-  bridge()?.popOut()
-}
-
-export function returnPet(): void {
-  bridge()?.returnPet()
-}
-
-export function updatePet(snapshot: PetSnapshot): void {
-  bridge()?.updatePet(snapshot)
-}
-
-export function onPetEvent(callback: (event: PetEvent) => void): () => void {
-  return bridge()?.onPetEvent(callback) ?? (() => {})
 }

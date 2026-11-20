@@ -9,7 +9,7 @@ await build({
   entryPoints: {
     main: 'src/main.ts',
     preload: 'src/preload.ts',
-    'pet-preload': 'src/pet-preload.ts',
+    'overlay-preload': 'src/overlay-preload.ts',
   },
   outdir: 'dist',
   bundle: true,

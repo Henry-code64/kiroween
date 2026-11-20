@@ -1,0 +1,352 @@
+import '@fontsource/atkinson-hyperlegible/latin-400.css'
+import '@fontsource/atkinson-hyperlegible/latin-700.css'
+import './overlay.css'
+import { INITIAL_CLICK_STATE, registerClick } from '../core/clickReaction'
+import { hitTest, INITIAL_INTERACTIVE, interactiveStep, SLIME_HIT_MARGIN } from '../core/hitTest'
+import type { HitTarget } from '../core/hitTest'
+import type { OverlayMessage } from '../core/overlayMessages'
+import { logicalSize, PIXEL_SCALE, REST_FEET, ROOM_ART, ROOM_SCALE, roomBoxCss } from '../core/overlayLayout'
+import type { WorkSize } from '../core/overlayLayout'
+import type { Rect, Vec } from '../core/roam'
+import { drawRoom } from '../room/drawRoom'
+import { drawBook, drawSlime, drawZ } from '../room/slimeCanvas'
+import { SlimeActor } from './actor'
+
+const NOT_CONNECTED_BUBBLE = 'Open the website to study with me'
+const ROOM_BUBBLE = 'Open the website to edit your room'
+const BUBBLE_MS = 3000
+const DRAG_START_PX = 4
+const FRAME_ACTIVE_MS = 33 // about 30 fps while moving or animating
+const FRAME_IDLE_MS = 200 // about 5 fps while idle or asleep
+
+interface Debug {
+  actor: SlimeActor
+  bubbleText(): string
+  boxCss(): Rect | null
+  work(): WorkSize
+}
+declare global {
+  interface Window {
+    __slimeDebug?: Debug
+  }
+}
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const stage = $<HTMLCanvasElement>('stage')
+const roomCanvas = $<HTMLCanvasElement>('room')
+const bubbleEl = $<HTMLButtonElement>('bubble')
+const stageCtx = stage.getContext('2d')!
+const roomCtx = roomCanvas.getContext('2d')!
+const bridge = window.overlayBridge
+
+let work: WorkSize = { w: window.innerWidth, h: window.innerHeight }
+let actor = new SlimeActor(work, Date.now(), () => bridge?.homeReached())
+let roomBase: HTMLCanvasElement | null = null
+let clicks = INITIAL_CLICK_STATE
+let bubble: { text: string; until: number; anchor: 'slime' | 'room' } | null = null
+let lastKey = ''
+let lastRoomKey = ''
+let lastBubbleKey = ''
+let press: { x: number; y: number; dragging: boolean } | null = null
+let mouse: Vec | null = null
+let interactive = INITIAL_INTERACTIVE
+let sentInteractive = false
+let lastTime = performance.now()
+let colour = 'green'
+let connected = false
+
+// ---------- layout and canvases ----------
+function layout(): void {
+  const l = logicalSize(work)
+  stage.width = l.w
+  stage.height = l.h
+  stage.style.left = '0'
+  stage.style.top = '0'
+  stage.style.width = `${l.w * PIXEL_SCALE}px`
+  stage.style.height = `${l.h * PIXEL_SCALE}px`
+
+  const b = roomBoxCss(work)
+  roomCanvas.width = ROOM_ART.w * ROOM_SCALE
+  roomCanvas.height = ROOM_ART.h * ROOM_SCALE
+  roomCanvas.style.left = `${b.x}px`
+  roomCanvas.style.top = `${b.y}px`
+  roomCanvas.style.width = `${b.w}px`
+  roomCanvas.style.height = `${b.h}px`
+
+  // The room is drawn once into a cropped copy (320x180 frame, art box only).
+  roomBase = document.createElement('canvas')
+  roomBase.width = roomCanvas.width
+  roomBase.height = roomCanvas.height
+  const ctx = roomBase.getContext('2d')!
+  ctx.setTransform(ROOM_SCALE, 0, 0, ROOM_SCALE, -ROOM_ART.x * ROOM_SCALE, -ROOM_ART.y * ROOM_SCALE)
+  drawRoom(ctx, { doorway: true })
+  lastKey = ''
+  lastRoomKey = ''
+}
+
+// ---------- drawing ----------
+function render(now: number): void {
+  const pose = actor.pose(now)
+  const hop = pose.hop && Math.floor(now / 180) % 2 === 1 ? 1 : 0
+  const zFrame = Math.floor(now / 700) % 3
+  const state = actor.effectiveState(now)
+
+  const key = [
+    pose.inside ? 'in' : Math.round(pose.feet.x),
+    pose.inside ? '' : Math.round(pose.feet.y),
+    pose.scale.toFixed(2),
+    pose.facing,
+    pose.face,
+    hop,
+    pose.squashX,
+    pose.squashY,
+    colour,
+    state === 'study' ? 'book' : '',
+  ].join('|')
+  if (key !== lastKey) {
+    lastKey = key
+    stageCtx.clearRect(0, 0, stage.width, stage.height)
+    if (!pose.inside) {
+      drawSlime(stageCtx, {
+        feetX: pose.feet.x,
+        feetY: pose.feet.y - hop,
+        scale: pose.scale,
+        facing: pose.facing,
+        face: pose.face,
+        colour,
+        ember: pose.ember,
+        squashX: pose.squashX,
+        squashY: pose.squashY,
+      })
+      if (state === 'study' && pose.sitting) drawBook(stageCtx, pose.feet.x, pose.feet.y, pose.facing)
+    }
+  }
+
+  const roomKey = pose.inside ? `in|${zFrame}|${colour}` : 'out'
+  if (roomKey !== lastRoomKey && roomBase) {
+    lastRoomKey = roomKey
+    roomCtx.imageSmoothingEnabled = false
+    roomCtx.clearRect(0, 0, roomCanvas.width, roomCanvas.height)
+    roomCtx.drawImage(roomBase, 0, 0)
+    if (pose.inside) {
+      const rest = roomFeetInCanvas()
+      drawSlime(roomCtx, { feetX: rest.x, feetY: rest.y, scale: ROOM_SCALE, facing: 1, face: 'sleep', colour })
+      drawZ(roomCtx, rest.x + 8 * ROOM_SCALE, rest.y - 14 * ROOM_SCALE, zFrame)
+    }
+  }
+}
+
+function roomFeetInCanvas(): Vec {
+  // REST_FEET in room pixels, relative to the cropped canvas.
+  return { x: (REST_FEET.x - ROOM_ART.x) * ROOM_SCALE, y: (REST_FEET.y - ROOM_ART.y) * ROOM_SCALE }
+}
+
+// ---------- bubble ----------
+function showBubble(text: string, ms: number, anchor: 'slime' | 'room' = 'slime'): void {
+  bubble = { text, until: performance.now() + ms, anchor }
+  lastBubbleKey = ''
+}
+
+function updateBubble(now: number): boolean {
+  if (bubble && now >= bubble.until) bubble = null
+  if (!bubble) {
+    if (!bubbleEl.hidden) bubbleEl.hidden = true
+    lastBubbleKey = ''
+    return false
+  }
+  if (bubbleEl.hidden) bubbleEl.hidden = false
+  if (bubbleEl.textContent !== bubble.text) bubbleEl.textContent = bubble.text
+  const b = actor.box()
+  let ax: number
+  let ay: number
+  if (bubble.anchor === 'room' || !b) {
+    const r = roomBoxCss(work)
+    ax = r.x + r.w / 2
+    ay = r.y
+  } else {
+    ax = (b.x + b.w / 2) * PIXEL_SCALE
+    ay = b.y * PIXEL_SCALE
+  }
+  const w = bubbleEl.offsetWidth
+  const h = bubbleEl.offsetHeight
+  const left = Math.round(Math.min(work.w - w - 4, Math.max(4, ax - w / 2)))
+  const top = Math.round(Math.max(4, ay - h - 8))
+  const k = `${left},${top}`
+  if (k !== lastBubbleKey) {
+    lastBubbleKey = k
+    bubbleEl.style.transform = `translate(${left}px, ${top}px)`
+  }
+  return true
+}
+
+// ---------- hit testing and click-through ----------
+function targets(): HitTarget[] {
+  const list: HitTarget[] = []
+  if (!bubbleEl.hidden) {
+    const r = bubbleEl.getBoundingClientRect()
+    list.push({ id: 'bubble', rect: { x: r.x, y: r.y, w: r.width, h: r.height } })
+  }
+  const b = actor.box()
+  if (b) {
+    list.push({
+      id: 'slime',
+      rect: { x: b.x * PIXEL_SCALE, y: b.y * PIXEL_SCALE, w: b.w * PIXEL_SCALE, h: b.h * PIXEL_SCALE },
+      margin: SLIME_HIT_MARGIN,
+    })
+  }
+  list.push({ id: 'room', rect: roomBoxCss(work) })
+  return list
+}
+
+function evalInteractive(now: number): void {
+  const hit = mouse ? hitTest(mouse, targets()) : null
+  const over = actor.held || hit !== null
+  interactive = interactiveStep(interactive, over, now)
+  if (interactive.interactive !== sentInteractive) {
+    sentInteractive = interactive.interactive
+    bridge?.setInteractive(sentInteractive)
+  }
+  document.body.classList.toggle('over-slime', hit === 'slime' && !actor.held)
+  document.body.classList.toggle('dragging', actor.held)
+}
+
+const toLogical = (e: { clientX: number; clientY: number }): Vec => ({ x: e.clientX / PIXEL_SCALE, y: e.clientY / PIXEL_SCALE })
+const toCss = (e: { clientX: number; clientY: number }): Vec => ({ x: e.clientX, y: e.clientY })
+
+window.addEventListener('mousemove', (e) => {
+  mouse = toCss(e)
+  evalInteractive(performance.now())
+})
+document.addEventListener('mouseleave', () => {
+  mouse = null
+  evalInteractive(performance.now())
+})
+setInterval(() => evalInteractive(performance.now()), 50)
+
+// ---------- input ----------
+function slimeClicked(now: number): void {
+  const r = registerClick(clicks, Date.now())
+  clicks = r.state
+  if (r.rapid) {
+    actor.react('dizzy', now)
+    return
+  }
+  if (!actor.isReacting(now, 'dizzy')) actor.react('happy', now)
+  showBubble(connected ? '' : NOT_CONNECTED_BUBBLE, BUBBLE_MS, 'slime') // M2 shows the time left here
+}
+
+window.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return
+  mouse = toCss(e)
+  const hit = hitTest(mouse, targets())
+  if (hit === 'slime') {
+    press = { x: e.clientX, y: e.clientY, dragging: false }
+    $('root').setPointerCapture(e.pointerId)
+  } else if (hit === 'room') {
+    showBubble(ROOM_BUBBLE, BUBBLE_MS, 'room')
+  }
+})
+
+window.addEventListener('pointermove', (e) => {
+  if (!press) return
+  if (!press.dragging) {
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_START_PX) return
+    if (!actor.grab(toLogical({ clientX: press.x, clientY: press.y }))) {
+      press = null
+      return
+    }
+    press.dragging = true
+    bubble = null
+  }
+  actor.dragTo(toLogical(e))
+})
+
+function endPress(e: PointerEvent): void {
+  if (!press) return
+  const wasDrag = press.dragging
+  press = null
+  if ($('root').hasPointerCapture(e.pointerId)) $('root').releasePointerCapture(e.pointerId)
+  if (wasDrag) actor.drop()
+  else slimeClicked(performance.now())
+}
+window.addEventListener('pointerup', endPress)
+window.addEventListener('pointercancel', endPress)
+
+window.addEventListener('contextmenu', (e) => {
+  e.preventDefault()
+  const hit = hitTest(toCss(e), targets())
+  if (hit === 'slime') bridge?.showContextMenu('slime')
+  else if (hit === 'room') bridge?.showContextMenu('room')
+})
+
+bubbleEl.addEventListener('click', () => {
+  bubble = null
+  bridge?.showTimer()
+})
+
+// ---------- loop ----------
+function frame(): void {
+  const now = performance.now()
+  const dt = (now - lastTime) / 1000
+  lastTime = now
+  actor.update(dt, now)
+  evalInteractive(now)
+  render(now)
+  const bubbleOn = updateBubble(now)
+  window.setTimeout(frame, actor.animating(now) || bubbleOn ? FRAME_ACTIVE_MS : FRAME_IDLE_MS)
+}
+
+// ---------- messages from the main process ----------
+function handle(m: OverlayMessage): void {
+  switch (m.type) {
+    case 'init':
+      work = m.work
+      actor = new SlimeActor(work, Date.now(), () => bridge?.homeReached())
+      actor.view.roamWhileStudying = m.roamWhileStudying
+      layout()
+      showBubble(NOT_CONNECTED_BUBBLE, 6000)
+      if (m.debug) installDebug()
+      break
+    case 'work':
+      work = m.work
+      actor.setWork(work)
+      layout()
+      break
+    case 'view':
+      actor.setView(m.state)
+      break
+    case 'settings':
+      actor.view.roamWhileStudying = m.roamWhileStudying
+      break
+    case 'sendHome':
+      actor.sendHome()
+      break
+    case 'comeOut':
+      actor.comeOut()
+      showBubble(NOT_CONNECTED_BUBBLE, 6000)
+      break
+    case 'bubble':
+      showBubble(m.text, m.ms)
+      break
+  }
+}
+
+function installDebug(): void {
+  window.__slimeDebug = {
+    actor,
+    bubbleText: () => (bubble ? bubble.text : ''),
+    boxCss: () => {
+      const b = actor.box()
+      return b && { x: b.x * PIXEL_SCALE, y: b.y * PIXEL_SCALE, w: b.w * PIXEL_SCALE, h: b.h * PIXEL_SCALE }
+    },
+    work: () => work,
+  }
+}
+
+if (bridge) {
+  bridge.onMessage(handle)
+} else {
+  // Plain browser (development preview): run on the window size.
+  handle({ type: 'init', work, debug: new URLSearchParams(location.search).has('debug'), demo: true, roamWhileStudying: false })
+}
+frame()

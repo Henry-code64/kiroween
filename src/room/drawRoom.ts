@@ -188,16 +188,34 @@ function drawLamp(ctx: CanvasRenderingContext2D) {
   isoBox(ctx, 64, 4, 76, 16, 12, shade, 40)
 }
 
+/** A doorway cut into the left wall, near the left edge, where the desktop slime walks in. */
+function drawDoorway(ctx: CanvasRenderingContext2D) {
+  const x0 = 84
+  const x1 = 100
+  const height = 28
+  for (let x = x0; x < x1; x++) {
+    const base = Math.round(TOP + (S / 2 - (x - (CX - S)) / 2)) // wall bottom at this column
+    const top = base - height
+    const frame = x === x0 || x === x1 - 1
+    ctx.fillStyle = frame ? C.baseboard : '#1b1230'
+    ctx.fillRect(x, top, 1, height)
+    ctx.fillStyle = C.baseboard
+    ctx.fillRect(x, top, 1, 2) // lintel
+  }
+  px(ctx, x1 - 3, Math.round(TOP + (S / 2 - (x1 - 3 - (CX - S)) / 2)) - 12, '#c9a24a') // knob
+}
+
 function drawRestCorner(ctx: CanvasRenderingContext2D) {
   isoBox(ctx, 6, 40, 24, 60, 3, { top: '#d9812f', left: '#a8551a', right: '#8a4414' })
 }
 
 /** Placeholder pixel-art isometric corner room (the slime is a DOM element, see RoomCanvas). Draws only whole pixels. */
-export function drawRoom(ctx: CanvasRenderingContext2D) {
+export function drawRoom(ctx: CanvasRenderingContext2D, options: { doorway?: boolean } = {}) {
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, ROOM_W, ROOM_H)
   drawWalls(ctx)
   drawMedallions(ctx)
+  if (options.doorway) drawDoorway(ctx)
   drawFloor(ctx)
   drawRestCorner(ctx)
   drawCouch(ctx)

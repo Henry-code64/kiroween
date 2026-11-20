@@ -1,0 +1,69 @@
+/* Overlay page: fully transparent. Only the slime, the room miniature and the bubble are drawn. */
+@import '../styles/tokens.css';
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--bone);
+  font: 400 14px/1.4 var(--font-body);
+  user-select: none;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+}
+
+canvas {
+  position: absolute;
+  display: block;
+  image-rendering: pixelated;
+}
+
+#bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 240px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--wall);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  color: var(--bone);
+  font: 700 14px/1.4 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+#bubble[hidden] {
+  display: none;
+}
+
+#bubble:hover {
+  border-color: var(--lamp);
+}
+
+#bubble:focus-visible {
+  outline: 3px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+body.over-slime {
+  cursor: grab;
+}
+
+body.dragging {
+  cursor: grabbing;
+}
