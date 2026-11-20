@@ -121,7 +121,15 @@
 
 /* ---------- Reduced motion: keep colour changes, drop movement ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .btn {
+  .btn,
+  .tab,
+  .tab:hover,
+  .tab:active,
+  .subtab,
+  .subtab:hover,
+  .subtab:active,
+  .nav__link:hover,
+  .nav__link:active {
     transform: none;
     transition: border-color var(--press);
   }

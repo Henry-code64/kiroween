@@ -5,6 +5,9 @@ import { INITIAL_CLICK_STATE, registerClick } from '../core/clickReaction'
 import { hitTest, INITIAL_INTERACTIVE, interactiveStep, SLIME_HIT_MARGIN } from '../core/hitTest'
 import type { HitTarget } from '../core/hitTest'
 import type { OverlayMessage } from '../core/overlayMessages'
+import { snapshotRemainingSeconds } from '../core/desktopLink'
+import type { SnapshotTimer } from '../core/desktopLink'
+import { formatTrayTooltip } from '../core/trayTooltip'
 import { logicalSize, PIXEL_SCALE, REST_FEET, ROOM_ART, ROOM_SCALE, roomBoxCss, SLIME_SCALE } from '../core/overlayLayout'
 import type { WorkSize } from '../core/overlayLayout'
 import type { Rect, Vec } from '../core/roam'
@@ -24,6 +27,7 @@ interface Debug {
   bubbleText(): string
   boxCss(): Rect | null
   work(): WorkSize
+  pointer(): { sent: boolean; press: boolean; held: boolean; mouse: Vec | null; hit: string | null }
 }
 declare global {
   interface Window {
@@ -54,6 +58,7 @@ let sentInteractive = false
 let lastTime = performance.now()
 let colour = 'green'
 let connected = false
+let timerSnap: SnapshotTimer | null = null
 
 // ---------- layout and canvases ----------
 function layout(): void {
@@ -200,7 +205,9 @@ function targets(): HitTarget[] {
 
 function evalInteractive(now: number): void {
   const hit = mouse ? hitTest(mouse, targets()) : null
-  const over = actor.held || hit !== null
+  // Stay clickable for the whole press: the slime may walk out from under the cursor, and if the
+  // window went click-through mid-press the release would never arrive and the press would stick.
+  const over = actor.held || press !== null || hit !== null
   interactive = interactiveStep(interactive, over, now)
   if (interactive.interactive !== sentInteractive) {
     sentInteractive = interactive.interactive
@@ -224,6 +231,14 @@ document.addEventListener('mouseleave', () => {
 setInterval(() => evalInteractive(performance.now()), 50)
 
 // ---------- input ----------
+/** "24:10 left", or a note when nothing is running. The time comes from the website's end time. */
+function timeLeftText(): string {
+  const t = timerSnap
+  if (!t || t.phase === 'idle') return t?.breakPending ? 'Session done. Take a break?' : 'No session running'
+  const left = formatTrayTooltip(snapshotRemainingSeconds(t, Date.now()))
+  return t.paused ? `${left} (paused)` : left
+}
+
 function slimeClicked(now: number): void {
   const r = registerClick(clicks, Date.now())
   clicks = r.state
@@ -232,7 +247,7 @@ function slimeClicked(now: number): void {
     return
   }
   if (!actor.isReacting(now, 'dizzy')) actor.react('happy', now)
-  showBubble(connected ? '' : NOT_CONNECTED_BUBBLE, BUBBLE_MS, 'slime') // M2 shows the time left here
+  showBubble(connected ? timeLeftText() : NOT_CONNECTED_BUBBLE, BUBBLE_MS, 'slime')
 }
 
 window.addEventListener('pointerdown', (e) => {
@@ -249,6 +264,14 @@ window.addEventListener('pointerdown', (e) => {
 
 window.addEventListener('pointermove', (e) => {
   if (!press) return
+  if ((e.buttons & 1) === 0) {
+    // The button is up but the release never reached us (for example it happened in another
+    // window). End the press here so it can never hang.
+    const wasDrag = press.dragging
+    press = null
+    if (wasDrag) actor.drop()
+    return
+  }
   if (!press.dragging) {
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_START_PX) return
     if (!actor.grab(toLogical({ clientX: press.x, clientY: press.y }))) {
@@ -271,6 +294,7 @@ function endPress(e: PointerEvent): void {
 }
 window.addEventListener('pointerup', endPress)
 window.addEventListener('pointercancel', endPress)
+
 
 window.addEventListener('contextmenu', (e) => {
   e.preventDefault()
@@ -323,7 +347,14 @@ function handle(m: OverlayMessage): void {
       break
     case 'comeOut':
       actor.comeOut()
-      showBubble(NOT_CONNECTED_BUBBLE, 6000)
+      if (!connected) showBubble(NOT_CONNECTED_BUBBLE, 6000)
+      break
+    case 'link':
+      connected = m.connected
+      if (m.closed) showBubble('Website closed', 6000)
+      break
+    case 'timer':
+      timerSnap = m.timer
       break
     case 'bubble':
       showBubble(m.text, m.ms)
@@ -340,6 +371,7 @@ function installDebug(): void {
       return b && { x: b.x * PIXEL_SCALE, y: b.y * PIXEL_SCALE, w: b.w * PIXEL_SCALE, h: b.h * PIXEL_SCALE }
     },
     work: () => work,
+    pointer: () => ({ sent: sentInteractive, press: press !== null, held: actor.held, mouse, hit: mouse ? hitTest(mouse, targets()) : null }),
   }
 }
 

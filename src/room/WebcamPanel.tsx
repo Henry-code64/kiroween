@@ -9,8 +9,14 @@ type Status = 'idle' | 'asking' | 'on' | 'off' | 'error'
  * With the camera on, a small live preview sits in this slot (bottom right of the hero).
  * Video stays in the <video> element; nothing is recorded or sent.
  */
-export function WebcamPanel() {
-  const [open, setOpen] = useState(false)
+interface Props {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Called when the player answers: camera on, or "Start without webcam" / camera off. */
+  onConsent: (answer: 'granted' | 'declined') => void
+}
+
+export function WebcamPanel({ open, onOpenChange, onConsent }: Props) {
   const [status, setStatus] = useState<Status>('idle')
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
@@ -30,7 +36,8 @@ export function WebcamPanel() {
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
       setStatus('on')
-      setOpen(false)
+      onOpenChange(false)
+      onConsent('granted')
     } catch {
       setStatus('error') // keep the dialog open to explain
     }
@@ -38,7 +45,8 @@ export function WebcamPanel() {
   const turnOff = () => {
     stop()
     setStatus('off')
-    setOpen(false)
+    onOpenChange(false)
+    onConsent('declined')
   }
 
   if (status === 'on') {
@@ -54,7 +62,7 @@ export function WebcamPanel() {
 
   return (
     <div className="webcam">
-      <Button aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <Button aria-expanded={open} onClick={() => onOpenChange(!open)}>
         Set up webcam
       </Button>
       {open && (

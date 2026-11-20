@@ -26,6 +26,7 @@ export interface CompanionTrayActions {
   sendHome(): void
   bringOut(): void
   setRoamWhileStudying(value: boolean): void
+  forgetWebsites(): void
   demoState(state: PetState): void
   quit(): void
 }
@@ -54,6 +55,7 @@ export function companionMenu(m: CompanionTrayModel, a: CompanionTrayActions): M
     },
     { type: 'separator' },
     { label: m.status, enabled: false },
+    { label: 'Forget allowed websites', click: a.forgetWebsites },
   ]
   if (m.demo) {
     items.push({
