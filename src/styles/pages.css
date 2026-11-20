@@ -186,6 +186,25 @@
   box-shadow: var(--shadow);
 }
 
+.webcam__live[data-focus='unknown'],
+.webcam__live[data-focus='looking away'] {
+  border-color: var(--wall-light);
+}
+
+.webcam__live[data-focus='away'] {
+  border-color: var(--ember);
+}
+
+.webcam__focus {
+  margin: 0;
+  font-size: 14px;
+  color: var(--bone-dim);
+}
+
+.webcam__live[data-focus='focused'] .webcam__focus {
+  color: var(--slime);
+}
+
 .webcam__live video {
   display: block;
   width: 100%;
