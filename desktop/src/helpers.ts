@@ -71,3 +71,57 @@ export function isSessionRunning(tooltip: string): boolean {
 export function shouldHideOnClose(sessionRunning: boolean, quitting: boolean): boolean {
   return sessionRunning && !quitting
 }
+
+// ---------- companion: protocol launch ----------
+export const PROTOCOL = 'studyslime'
+const LAUNCH_TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/
+
+export interface LaunchRequest {
+  /** One-time token from the website, or null when the link had none or an invalid one. */
+  token: string | null
+}
+
+/** Parses studyslime://launch?token=... Anything else (other schemes, other hosts) returns null. */
+export function parseLaunchUrl(url: unknown): LaunchRequest | null {
+  if (typeof url !== 'string' || url.length > 512) return null
+  let u: URL
+  try {
+    u = new URL(url)
+  } catch {
+    return null
+  }
+  if (u.protocol !== `${PROTOCOL}:` || u.hostname !== 'launch') return null
+  if (u.pathname !== '' && u.pathname !== '/') return null
+  const token = u.searchParams.get('token')
+  return { token: token !== null && LAUNCH_TOKEN_RE.test(token) ? token : null }
+}
+
+/** First studyslime:// argument in a command line, if any. */
+export function findLaunchUrl(argv: readonly string[]): string | null {
+  return argv.find((a) => typeof a === 'string' && a.startsWith(`${PROTOCOL}://`)) ?? null
+}
+
+// ---------- companion: saved settings ----------
+export interface Settings {
+  roamWhileStudying: boolean
+  keepOnTop: boolean
+  /** Website origins the user has answered for (M2). */
+  origins: Record<string, boolean>
+}
+
+export const DEFAULT_SETTINGS: Settings = { roamWhileStudying: false, keepOnTop: false, origins: {} }
+
+/** Reads settings from untrusted JSON. Unknown or wrong-typed fields fall back to defaults. */
+export function parseSettings(raw: unknown): Settings {
+  const out: Settings = { ...DEFAULT_SETTINGS, origins: {} }
+  if (typeof raw !== 'object' || raw === null) return out
+  const o = raw as Record<string, unknown>
+  if (typeof o.roamWhileStudying === 'boolean') out.roamWhileStudying = o.roamWhileStudying
+  if (typeof o.keepOnTop === 'boolean') out.keepOnTop = o.keepOnTop
+  if (typeof o.origins === 'object' && o.origins !== null) {
+    for (const [origin, allowed] of Object.entries(o.origins as Record<string, unknown>)) {
+      if (origin.length <= 200 && typeof allowed === 'boolean' && Object.keys(out.origins).length < 50) out.origins[origin] = allowed
+    }
+  }
+  return out
+}

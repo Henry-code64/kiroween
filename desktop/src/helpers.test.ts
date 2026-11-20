@@ -96,3 +96,64 @@ describe('close behaviour', () => {
     expect(isSessionRunning('24:10 left')).toBe(true)
   })
 })
+
+import { DEFAULT_SETTINGS, findLaunchUrl, parseLaunchUrl, parseSettings } from './helpers'
+
+describe('parseLaunchUrl', () => {
+  const token = 'abcDEF0123456789_-xyz'
+  it('accepts a launch link with a valid token', () => {
+    expect(parseLaunchUrl(`studyslime://launch?token=${token}`)).toEqual({ token })
+    expect(parseLaunchUrl(`studyslime://launch/?token=${token}`)).toEqual({ token })
+  })
+  it('accepts a launch link without a token, or with a bad one, but gives no token', () => {
+    expect(parseLaunchUrl('studyslime://launch')).toEqual({ token: null })
+    expect(parseLaunchUrl('studyslime://launch?token=short')).toEqual({ token: null })
+    expect(parseLaunchUrl('studyslime://launch?token=has space in it here')).toEqual({ token: null })
+    expect(parseLaunchUrl(`studyslime://launch?token=${'a'.repeat(129)}`)).toEqual({ token: null })
+  })
+  it('rejects other schemes, hosts and paths', () => {
+    expect(parseLaunchUrl(`https://launch?token=${token}`)).toBeNull()
+    expect(parseLaunchUrl(`studyslime://other?token=${token}`)).toBeNull()
+    expect(parseLaunchUrl(`studyslime://launch/extra?token=${token}`)).toBeNull()
+    expect(parseLaunchUrl('not a url')).toBeNull()
+    expect(parseLaunchUrl(undefined)).toBeNull()
+  })
+  it('never throws and only returns a valid token, for any input', () => {
+    fc.assert(
+      fc.property(fc.anything(), (input) => {
+        const r = parseLaunchUrl(input)
+        return r === null || r.token === null || /^[A-Za-z0-9_-]{16,128}$/.test(r.token)
+      }),
+    )
+    fc.assert(
+      fc.property(fc.string({ maxLength: 600 }), (s) => {
+        const r = parseLaunchUrl(`studyslime://launch?token=${s}`)
+        return r === null || r.token === null || /^[A-Za-z0-9_-]{16,128}$/.test(r.token)
+      }),
+    )
+  })
+})
+
+describe('findLaunchUrl', () => {
+  it('finds the link in a command line', () => {
+    expect(findLaunchUrl(['app', '--flag', 'studyslime://launch?token=x'])).toBe('studyslime://launch?token=x')
+    expect(findLaunchUrl(['app', '--flag'])).toBeNull()
+  })
+})
+
+describe('parseSettings', () => {
+  it('returns defaults for missing or broken data', () => {
+    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS)
+    expect(parseSettings('x')).toEqual(DEFAULT_SETTINGS)
+    expect(parseSettings({ roamWhileStudying: 'yes' })).toEqual(DEFAULT_SETTINGS)
+  })
+  it('keeps valid fields and drops unknown ones', () => {
+    const s = parseSettings({ roamWhileStudying: true, origins: { 'https://a.example': true, bad: 5 }, extra: 1 })
+    expect(s.roamWhileStudying).toBe(true)
+    expect(s.origins).toEqual({ 'https://a.example': true })
+    expect(s).not.toHaveProperty('extra')
+  })
+  it('never throws for any input', () => {
+    fc.assert(fc.property(fc.anything(), (x) => typeof parseSettings(x).roamWhileStudying === 'boolean'))
+  })
+})

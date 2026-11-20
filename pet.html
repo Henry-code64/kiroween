@@ -3,10 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Study Slime pet</title>
+    <title>Study Slime overlay</title>
   </head>
   <body>
-    <div id="pet-root"></div>
-    <script type="module" src="/src/pet-main.tsx"></script>
+    <div id="root">
+      <canvas id="room" aria-label="Your slime's room"></canvas>
+      <canvas id="stage" aria-hidden="true"></canvas>
+      <button id="bubble" type="button" hidden></button>
+    </div>
+    <script type="module" src="/src/overlay/main.ts"></script>
   </body>
 </html>

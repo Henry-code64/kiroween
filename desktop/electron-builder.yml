@@ -7,18 +7,24 @@ files:
   - web-dist/**
   - assets/**
   - package.json
-# Windows is the primary target.
+# Registers studyslime:// links. On macOS this goes into Info.plist (CFBundleURLTypes);
+# on Windows the NSIS installer registers it, and the app also registers it on first start.
+protocols:
+  - name: Study Slime
+    schemes:
+      - studyslime
+# Windows: an installer, not a portable build. A portable exe cannot register the link protocol.
 win:
   target:
-    - portable
-# macOS and Linux are best-effort.
+    - nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  runAfterFinish: false
+# macOS (unsigned unless you add a certificate).
 mac:
   target:
     - dmg
   category: public.app-category.education
-  extendInfo:
-    NSCameraUsageDescription: Study Slime uses your camera to check whether you are focused. Video stays on your device.
-linux:
-  target:
-    - AppImage
-  category: Education
+  identity: null
+# Linux is not supported by the companion. Use --standalone from source there.
