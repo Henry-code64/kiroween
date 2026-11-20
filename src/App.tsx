@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { setTrayTooltip } from './core/desktopBridge'
 import { formatTrayTooltip } from './core/trayTooltip'
 import { NavBar } from './components/NavBar'
+import { useDesktopLink } from './desktop/useDesktopLink'
+import type { WebcamConsent } from './desktop/useDesktopLink'
 import type { PageId } from './components/NavBar'
 import { Home } from './pages/Home'
 import { Shop } from './pages/Shop'
@@ -10,6 +12,32 @@ import { useTimer } from './pages/useTimer'
 export function App() {
   const [page, setPage] = useState<PageId>('home')
   const timer = useTimer() // lives here so the countdown keeps running on the Shop page
+
+  // Camera consent lives here (not inside the webcam panel) so the desktop launch can wait for it.
+  const [webcam, setWebcam] = useState<WebcamConsent>('unknown')
+  const [consentOpen, setConsentOpen] = useState(false)
+  const [launchWanted, setLaunchWanted] = useState(false)
+  const desktop = useDesktopLink(timer.timer, webcam)
+  const { launch } = desktop
+
+  /** Launching needs the camera question answered first (granted or "Start without webcam"). */
+  const requestLaunch = () => {
+    if (webcam === 'unknown') {
+      setLaunchWanted(true)
+      setConsentOpen(true)
+    } else void launch()
+  }
+  useEffect(() => {
+    if (launchWanted && webcam !== 'unknown') {
+      setLaunchWanted(false)
+      void launch()
+    }
+  }, [launchWanted, webcam, launch])
+  // Closed without answering the camera question: cancel the pending launch. (An answer closes the
+  // panel and sets the consent in the same update, so this does not fire for it.)
+  useEffect(() => {
+    if (!consentOpen && webcam === 'unknown') setLaunchWanted(false)
+  }, [consentOpen, webcam])
 
   // Desktop wrapper only (no-op on the web): tooltip while a session runs, empty when it does not.
   const running = timer.timer.phase !== 'idle' // a session or break is in progress (paused counts)
@@ -21,7 +49,16 @@ export function App() {
   return (
     <>
       <NavBar page={page} onNavigate={setPage} />
-      {page === 'home' ? <Home timer={timer} /> : <Shop />}
+      {page === 'home' ? (
+        <Home
+          timer={timer}
+          desktop={desktop}
+          onLaunchDesktop={requestLaunch}
+          consentOpen={consentOpen}
+          onConsentOpenChange={setConsentOpen}
+          onConsent={setWebcam}
+        />
+      ) : <Shop />}
     </>
   )
 }

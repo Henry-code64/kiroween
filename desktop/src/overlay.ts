@@ -19,6 +19,8 @@ export interface OverlayHost {
   timerAvailable(): boolean
   showTimer(): void
   onVisibilityChange(): void
+  /** The page has loaded: send it the current link state. */
+  onReady(): void
 }
 
 export interface OverlayController {
@@ -121,6 +123,7 @@ export function createOverlay(host: OverlayHost): OverlayController {
       pendingComeOut = false
       send({ type: 'comeOut' })
     }
+    host.onReady()
   })
 
   ipcMain.on('overlay:interactive', (e, value: unknown) => {

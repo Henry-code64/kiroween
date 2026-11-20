@@ -18,24 +18,48 @@ npm run preview  # serve the production build
 
 ## Desktop version (optional, work in progress)
 
-The website needs no install. The desktop app is a **companion** to it: the website in your normal browser stays the brain (timer, webcam focus check, rewards, shop, save data) and the desktop app only shows the slime roaming across your desktop, a miniature of your room in the bottom-right corner, and (later) a small timer window. The desktop app never loads the website and never uses the camera. Windows and macOS only.
+The website needs no install. The desktop app is a **companion** to it: the website in your normal browser stays the brain (timer, rewards, shop, save data) and the desktop app only shows the slime roaming across your desktop and a miniature of your room in the bottom-right corner. The desktop app never loads the website and never uses the camera. Windows and macOS only.
 
-Milestone status: **M1 (launch, overlay, roaming slime, tray) is done.** The link to the website (M2), the timer window (M3) and focus reactions, jumpscare and session-end feedback (M4) come next. Until M2, the slime runs on its own and says "Open the website to study with me".
+Status: **M1 (overlay, roaming slime, tray) and M2 (the link to the website) are done.** The timer window (M3) and focus reactions, jumpscare and session-end feedback (M4) come next.
 
-Run from source (install once with `npm --prefix desktop install`):
+### Connect the website and the desktop slime
+
+1. Start the desktop app (see "Run from source" below). A slime appears on your desktop.
+2. Open the website in **Chrome or Edge** on Windows or macOS and press **Launch desktop slime** (top right of the room). The button does not show on phones, Linux or other browsers.
+3. If you have not answered the camera question yet, it shows first. Pick either answer.
+4. The first time, the desktop app asks "http://localhost:5173 wants to control your desktop slime. Allow?". The answer is remembered. "Forget allowed websites" in the tray menu clears it.
+5. The room on the website now says **Slime is out**. Start, pause or stop a session on the website and the desktop slime follows: it sits by its room while you study and roams otherwise. Click it to see the time left. The tray tooltip shows it too.
+6. **Call slime back** walks the slime into its room and hides it. **Let slime out** brings it back.
+
+If the app is not running, the button tries to start it with a `studyslime://` link (installed builds only) and after about 5 seconds says "Desktop slime not found" with download and run-from-source links. Only one tab controls the slime: a newer tab takes over and the older one says "Desktop slime is controlled by another tab". When the tab closes, the slime keeps roaming and says "Website closed".
+
+Keep the website tab open while you study. It can be in another window or behind other windows, but not closed.
+
+### Run from source
 
 ```sh
-npm run desktop:dev                # Vite dev server + the companion (overlay and tray)
+npm --prefix desktop install       # once
+npm run desktop:dev                # website dev server + the companion (overlay and tray)
 npm run desktop:web && npm run desktop:start   # run the built companion
 npm run desktop:dev:standalone     # old mode: an Electron window that loads the website itself
 npm run desktop:build              # installer: NSIS on Windows, dmg on macOS (into desktop/release)
 ```
 
-Using it: the overlay is click-through everywhere except the slime, the room miniature and speech bubbles. Click the slime for a bubble, click it five times quickly to make it dizzy, drag it and let go to drop it, right-click it for a menu. The tray icon has "Send slime home" and "Bring slime out". Development builds also show a "Demo state" menu in the tray to make the slime study, rest, get angry and so on without the website.
+With `desktop:dev`, open the website at http://localhost:5173.
 
-Launching: installed builds register the `studyslime://` link. Opening `studyslime://launch?token=...` starts only the overlay and the tray. A development build can only register the link on Windows; on macOS only an installed (packaged) app can own it, so start the dev build from the terminal there.
+### Using the slime
 
-Notes: builds are unsigned, so Windows SmartScreen and macOS Gatekeeper show a warning the first time. Linux is not supported by the companion (use `--standalone`).
+The overlay is click-through everywhere except the slime, the room miniature and speech bubbles. Click the slime for a bubble, click it five times quickly to make it dizzy, drag it and let go to drop it, right-click it for a menu. Development builds have a "Demo state" tray menu (only while no website is connected).
+
+### How it connects (and what it can't do)
+
+The desktop app listens on `ws://127.0.0.1:47821` (falls back to 47822 to 47825), on this computer only. It accepts connections only from the website's own address (`PRODUCTION_ORIGIN` in `desktop/src/config.ts`, a placeholder for now, plus `http://localhost:5173` in development builds). Every message is checked, and anything unknown, malformed, binary, over 64 KB or too frequent closes the connection. A launch link carries a one-time token that skips the question once.
+
+The website sends only the timer and the pet state. It does not have stitches, levels, placed decor, Gentle mode or camera focus detection yet, so the desktop gets neutral values for those (Gentle mode on, no focus reading).
+
+### Notes
+
+Builds are unsigned, so Windows SmartScreen and macOS Gatekeeper show a warning the first time. On macOS only an installed (packaged) app can receive `studyslime://` links; start the dev build from the terminal. Linux is not supported by the companion (use `--standalone`).
 
 ## Layout
 

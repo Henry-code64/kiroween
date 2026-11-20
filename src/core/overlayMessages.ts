@@ -1,3 +1,4 @@
+import type { SnapshotTimer } from './desktopLink'
 import type { PetState } from './petState'
 
 /** Messages from the main process to the overlay page. M2 adds snapshot messages. */
@@ -12,6 +13,10 @@ export type OverlayMessage =
   /** Walk out of the room again (after a launch while it was home). */
   | { type: 'comeOut' }
   | { type: 'bubble'; text: string; ms: number }
+  /** Website link state. `closed` is true when a connection that existed has gone away. */
+  | { type: 'link'; connected: boolean; closed?: boolean }
+  /** The website's timer, so a click on the slime can show the time left. Null when not connected. */
+  | { type: 'timer'; timer: SnapshotTimer | null }
 
 export type ContextTarget = 'slime' | 'room'
 

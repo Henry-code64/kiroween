@@ -11,11 +11,11 @@
 - [x] 1.8 Check M1 (see below), then STOP.
 
 ## M2 the link
-- [ ] 2.1 `src/core/desktopLink.ts` message schemas (zod), `backoff`, state machine; `focusStatus`.
-- [ ] 2.2 Main process ws server, Origin allowlist, hello and token, native confirm dialog, remembered origins, single client with `replaced`.
-- [ ] 2.3 Website: client with port fallback, snapshot selector, "Launch desktop slime", not-found panel, consent gate, "Slime is out" note, "Call slime back".
-- [ ] 2.4 Overlay reads snapshots; "Website not connected", "Website closed" bubbles.
-- [ ] 2.5 Tests for protocol, backoff, focusStatus. Check M2, then STOP.
+- [x] 2.1 `src/core/desktopLink.ts` message schemas (zod), `backoff`, state machine; `focusStatus`.
+- [x] 2.2 Main process ws server, Origin allowlist, hello and token, native confirm dialog, remembered origins, single client with `replaced`.
+- [x] 2.3 Website: client with port fallback, snapshot selector, "Launch desktop slime", not-found panel, consent gate, "Slime is out" note, "Call slime back".
+- [x] 2.4 Overlay reads snapshots; "Website not connected", "Website closed" bubbles.
+- [x] 2.5 Tests for protocol, backoff, focusStatus. Check M2, then STOP.
 
 ## M3 timer window and actions
 - [ ] 3.1 `timer.html`, remote-store adapter, controls, wheel, focus line, economy line, keep on top, remembered position.
@@ -28,3 +28,8 @@
 
 ## M1 check list
 Protocol registered; opening the link starts overlay and tray only; the slime roams the whole screen, avoids the room miniature, sleeps in it; clicks pass through everywhere except the slime, the room and the bubble.
+
+## M2 notes
+- Chrome slows down WebSocket connections after about 20 failed attempts in a row (port-scan protection). The website scans all ports once, then polls only the main port while waiting for the app, and never abandons a delayed attempt early.
+- Overlay fix found during M2 testing: the window stays clickable for the whole press, and a mouse move with no button held ends a press whose release was missed. Before this, a press on a moving slime could stick and turn the next clicks into drags.
+- Not built (website features that do not exist yet): stitches, level, placed decor, Gentle mode setting, focus detection. The snapshot sends neutral values.

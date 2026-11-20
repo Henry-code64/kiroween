@@ -11,6 +11,7 @@
   box-shadow: var(--shadow);
   font: 700 16px/1.3 var(--font-body);
   cursor: pointer;
+  text-decoration: none;
   transition: transform var(--press), box-shadow var(--press), border-color var(--press);
 }
 
@@ -80,8 +81,17 @@
   cursor: pointer;
 }
 
+.tab {
+  transition: transform var(--press), border-color var(--press);
+}
+
 .tab:hover {
   border-color: var(--lamp);
+  transform: translateY(-2px);
+}
+
+.tab:active {
+  transform: translateY(2px);
 }
 
 .tab[aria-pressed='true'] {
@@ -257,6 +267,18 @@
   color: var(--lamp);
   font-weight: 700;
   cursor: pointer;
+  transition: transform var(--press), background-color var(--press), border-color var(--press);
+}
+
+@media (hover: hover) {
+  .nav__link:hover {
+    background: var(--wall-light);
+    border-bottom-color: var(--lamp);
+    transform: translateY(-2px);
+  }
+  .nav__link:active {
+    transform: translateY(2px);
+  }
 }
 
 .nav__link[aria-current='page'] {
