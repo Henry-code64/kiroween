@@ -1,0 +1,237 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add root tooling, README, and test folders": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014735
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795018444
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795059025
+      }
+    ],
+    "2.1 Create constants and basic helpers": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014773
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795061335
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795105059
+      }
+    ],
+    "2.5 Implement session, distraction, and duration reducers": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014807
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795108641
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795142584
+      }
+    ],
+    "2.14 Implement end-session and animation-finished reducers": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014831
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795144692
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795164784
+      }
+    ],
+    "2.19 Implement reward selection and collection persistence helpers": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014851
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795166801
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795189244
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014872
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795568725
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795584740
+      }
+    ],
+    "4.1 Rework `index.html` and `style.css`": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014891
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795061834
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795104542
+      }
+    ],
+    "5.1 Implement boot, model loading, and camera setup": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014914
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795193226
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795244959
+      }
+    ],
+    "5.2 Implement the detection loop, tick scheduler, and camera-loss handling": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014942
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795247024
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795305761
+      }
+    ],
+    "5.3 Implement slime and accessory rendering": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014967
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795309430
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795523849
+      }
+    ],
+    "5.4 Wire the confirm dialog, rewards, and persistence": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795014990
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795530085
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795566419
+      }
+    ],
+    "6. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795015008
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795587358
+      },
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795601876
+      }
+    ],
+    "1. Set up project scaffolding and test tooling": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795059051
+      }
+    ],
+    "4. Build the page markup and layout": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795104575
+      }
+    ],
+    "2. Implement the pure logic module `slime-logic.js`": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795189282
+      }
+    ],
+    "5. Implement the DOM/IO shell in `kiroween.js`": [
+      {
+        "executionId": "4d2cb793-1e78-4907-8fd5-4fe1a57efa29",
+        "chatSessionId": "sess_1a11fbf0-2e79-4052-89e6-14eb0b5f61f4",
+        "timestamp": 1794795566449
+      }
+    ]
+  }
+}
