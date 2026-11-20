@@ -51,9 +51,6 @@
     /* clear the absolutely placed timer pill (top) and decor tray (bottom) */
     padding: calc(var(--space) * 12) calc(var(--space) * 2);
   }
-  .hero__timer .timer {
-    grid-template-columns: 1fr;
-  }
   .room-fit {
     grid-column: 2;
     grid-row: 1;
@@ -305,22 +302,25 @@
   display: grid;
   gap: calc(var(--space) * 3);
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto 0 0;
+  max-width: 480px;
+  margin: 0;
   text-align: left;
 }
 
-@media (min-width: 640px) {
-  .timer {
-    grid-template-columns: 1fr auto;
-  }
-}
 
-.timer__main,
-.timer__side {
+.timer__main {
   display: grid;
   gap: calc(var(--space) * 2);
   align-content: start;
+}
+/* wheel on the left, start/pause buttons stacked beside it */
+.timer__side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 3);
+  align-items: flex-start;
+  padding-top: calc(var(--space) * 3);
+  border-top: var(--border);
 }
 
 .timer__readout {
@@ -391,7 +391,9 @@
 
 .timer__start {
   display: grid;
+  flex: 1 1 160px;
   gap: var(--space);
+  align-content: start;
 }
 
 /* ---------- Shop ---------- */
