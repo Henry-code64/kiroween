@@ -61,6 +61,16 @@ The website sends only the timer and the pet state. It does not have stitches, l
 
 Builds are unsigned, so Windows SmartScreen and macOS Gatekeeper show a warning the first time. On macOS only an installed (packaged) app can receive `studyslime://` links; start the dev build from the terminal. Linux is not supported by the companion (use `--standalone`).
 
+## Pomodoro page (static prototype)
+
+`pomodoro/` holds a separate static page: a Pomodoro timer with short and long breaks and a layered slime that reacts to your posture through the webcam. It needs no build step and uses the model in `ai detection/` and the art in `slime asset/`.
+
+```sh
+python3 -m http.server 8000   # run from the repo root, not from pomodoro/
+```
+
+Then open <http://localhost:8000/pomodoro/> and allow camera access when asked. Its tests use Node's built-in test runner with `fast-check` and run with `npm run test:pomodoro`.
+
 ## Layout
 
 - `src/core`: pure game logic, no UI or DOM
@@ -72,6 +82,7 @@ Builds are unsigned, so Windows SmartScreen and macOS Gatekeeper show a warning 
 - `.kiro/steering`: project rules for Kiro
 - `desktop/`: optional Electron wrapper (main process, preloads, pet window controller)
 - `legacy/`: the earlier desktop-pet prototype, kept for reference
+- `pomodoro/`: the static Pomodoro page (see above)
 
 ## License
 
