@@ -5,7 +5,7 @@ import { INITIAL_CLICK_STATE, registerClick } from '../core/clickReaction'
 import { hitTest, INITIAL_INTERACTIVE, interactiveStep, SLIME_HIT_MARGIN } from '../core/hitTest'
 import type { HitTarget } from '../core/hitTest'
 import type { OverlayMessage } from '../core/overlayMessages'
-import { logicalSize, PIXEL_SCALE, REST_FEET, ROOM_ART, ROOM_SCALE, roomBoxCss } from '../core/overlayLayout'
+import { logicalSize, PIXEL_SCALE, REST_FEET, ROOM_ART, ROOM_SCALE, roomBoxCss, SLIME_SCALE } from '../core/overlayLayout'
 import type { WorkSize } from '../core/overlayLayout'
 import type { Rect, Vec } from '../core/roam'
 import { drawRoom } from '../room/drawRoom'
@@ -87,7 +87,7 @@ function layout(): void {
 // ---------- drawing ----------
 function render(now: number): void {
   const pose = actor.pose(now)
-  const hop = pose.hop && Math.floor(now / 180) % 2 === 1 ? 1 : 0
+  const hop = pose.hop && Math.floor(now / 180) % 2 === 1 ? SLIME_SCALE : 0 // one sprite pixel up
   const zFrame = Math.floor(now / 700) % 3
   const state = actor.effectiveState(now)
 
@@ -110,7 +110,7 @@ function render(now: number): void {
       drawSlime(stageCtx, {
         feetX: pose.feet.x,
         feetY: pose.feet.y - hop,
-        scale: pose.scale,
+        scale: pose.scale * SLIME_SCALE,
         facing: pose.facing,
         face: pose.face,
         colour,
@@ -118,7 +118,7 @@ function render(now: number): void {
         squashX: pose.squashX,
         squashY: pose.squashY,
       })
-      if (state === 'study' && pose.sitting) drawBook(stageCtx, pose.feet.x, pose.feet.y, pose.facing)
+      if (state === 'study' && pose.sitting) drawBook(stageCtx, pose.feet.x, pose.feet.y, pose.facing, SLIME_SCALE)
     }
   }
 

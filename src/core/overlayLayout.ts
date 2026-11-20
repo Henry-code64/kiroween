@@ -3,18 +3,26 @@ import type { Rect, Size, Vec } from './roam'
 /**
  * Where things sit on the overlay. One place, so the renderer and the tests agree.
  * Logical pixels (the low-resolution stage canvas) are CSS pixels / PIXEL_SCALE.
- * One sprite pixel of the slime is one logical pixel.
+ * One sprite pixel of the slime is SLIME_SCALE logical pixels.
  */
 export const PIXEL_SCALE = 2
-/** CSS pixels per room pixel. The room is drawn at half the slime's pixel scale. */
+/** CSS pixels per room pixel. */
 export const ROOM_SCALE = 1
-/** Slime size at full scale scaled to the room: 0.5 with the values above. */
-export const MINI_SCALE = ROOM_SCALE / PIXEL_SCALE
+/**
+ * Logical pixels per sprite pixel of the slime. 3 makes the 22x9 placeholder 132x54 screen
+ * pixels. This is the one number to change to make the slime bigger or smaller.
+ */
+export const SLIME_SCALE = 3
+/**
+ * Scale of the slime when it is inside the room miniature, relative to its full size. Inside,
+ * one sprite pixel is one room pixel (ROOM_SCALE CSS pixels), so the slime shrinks by this much.
+ */
+export const MINI_SCALE = ROOM_SCALE / (PIXEL_SCALE * SLIME_SCALE)
 /** Distance of the room miniature from the bottom-right corner of the work area, CSS pixels. */
 export const ROOM_MARGIN = 16
 
-/** Placeholder slime sprite size in sprite pixels (= logical pixels at full scale). */
-export const SLIME_SIZE: Size = { w: 22, h: 9 }
+/** Slime box at full size, in logical pixels (22x9 sprite pixels times SLIME_SCALE). */
+export const SLIME_SIZE: Size = { w: 22 * SLIME_SCALE, h: 9 * SLIME_SCALE }
 
 /**
  * Part of the 320x180 room frame that holds art. The miniature canvas is cropped to this,

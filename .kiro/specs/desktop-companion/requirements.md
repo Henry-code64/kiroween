@@ -70,4 +70,6 @@ End of a study session or break: bubble ("Session done. Take a break?"), system 
 Update "Desktop version": companion, Windows and macOS only, install, how launching works, tab must stay open (another window is fine, not minimised), the 10-minute background test result, run from source, troubleshooting (`--disable-gpu` for flicker, unsigned build warning, fullscreen games can cover the overlay). New assets go in `docs/ASSETS.md`.
 
 ## Known gaps in the website today (the brief assumes they exist)
-The website currently has no break step, no pause or resume, no Gentle mode, no focus detection, no whisper or jumpscare, no placed-item model, no stitches or level state, and no save data. Its timer counts down whole seconds from clock deltas rather than storing `endsAtMs`. These are listed so each milestone says exactly what it can and cannot connect to. They are not invented as part of this spec.
+Added before M2 (the timer): it stores `endsAtMs`, supports pause and resume, and has a break phase with a break-time step after a study session (`src/core/timer.ts`, with tests).
+
+Still missing, so M2 sends neutral defaults and rejects the matching actions as "not supported": Gentle mode (sent as `true`, the safe value), focus detection (`focus.status` is `noCamera`), whisper and jumpscare (never sent), a placed-item model (the default room), stitches, level and EXP (0, 1, 0), and save data. Each of these is its own feature and is not invented as part of this spec.

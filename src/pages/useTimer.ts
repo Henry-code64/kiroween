@@ -1,37 +1,43 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
-import { initTimer, timerReducer } from '../core/timer'
+import { useCallback, useEffect, useReducer, useState } from 'react'
+import { displaySeconds, initTimer, timerReducer } from '../core/timer'
+import type { TimerAction } from '../core/timer'
+
+/** An action as the UI sends it. The hook adds the current time to the ones that need it. */
+type Distribute<A> = A extends { nowMs: number } ? Omit<A, 'nowMs'> : A
+export type TimerUserAction = Distribute<TimerAction>
 
 /**
- * Runs the pure timer reducer and feeds it whole elapsed seconds while running.
- * finishCount goes up by one each time a running session counts down to zero
- * (not when it is stopped by hand). The reducer itself is unchanged.
+ * Runs the pure timer reducer. The state stores when the phase ends (`endsAtMs`), so the time
+ * left is always worked out from the clock. The 250ms interval only refreshes the display and
+ * notices the end; a throttled background tab just notices it a little later, never wrongly.
  */
-export function useTimer(initialMinutes = 25) {
-  const [timer, dispatch] = useReducer(timerReducer, initialMinutes, initTimer)
-  const [finishCount, setFinishCount] = useState(0)
-  const latest = useRef(timer)
-  const running = timer.status === 'running'
+export function useTimer() {
+  const [timer, rawDispatch] = useReducer(timerReducer, undefined, () => initTimer())
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const ticking = timer.phase !== 'idle' && !timer.paused
 
   useEffect(() => {
-    latest.current = timer
-  }, [timer])
+    if (!ticking) return
+    const tick = () => {
+      const n = Date.now()
+      setNowMs(n)
+      rawDispatch({ type: 'tick', nowMs: n })
+    }
+    const id = setInterval(tick, 250)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [ticking])
 
-  useEffect(() => {
-    if (!running) return
-    let last = Date.now()
-    const id = setInterval(() => {
-      const seconds = Math.floor((Date.now() - last) / 1000)
-      if (seconds >= 1) {
-        last += seconds * 1000
-        const t = latest.current
-        if (t.status === 'running' && t.remainingSec <= seconds) setFinishCount((n) => n + 1)
-        dispatch({ type: 'tick', seconds })
-      }
-    }, 250)
-    return () => clearInterval(id)
-  }, [running])
+  const dispatch = useCallback((action: TimerUserAction) => {
+    const n = Date.now()
+    setNowMs(n)
+    rawDispatch({ ...action, nowMs: n } as TimerAction)
+  }, [])
 
-  return { timer, dispatch, finishCount }
+  return { timer, dispatch, nowMs, remainingSec: displaySeconds(timer, nowMs), finishCount: timer.finishedCount }
 }
 
 export type TimerController = ReturnType<typeof useTimer>
