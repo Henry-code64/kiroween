@@ -59,8 +59,9 @@ describe('moving and turning', () => {
   })
   it('turns furniture in place and keeps add-ons on the table top', () => {
     const turned = rotateItem([at('writing-desk', 2, 2), at('flower-vase', 3, 2)], 'writing-desk')!
-    expect(turned).toContainEqual(at('writing-desk', 2, 2, 1))
-    expect(turned).toContainEqual(at('flower-vase', 2, 3, 1))
+    // Counterclockwise: SE (0) turns to NE (3).
+    expect(turned).toContainEqual(at('writing-desk', 2, 2, 3))
+    expect(turned).toContainEqual(at('flower-vase', 2, 3, 3))
   })
   it('refuses a turn that would hit the wall', () => {
     expect(rotateItem([at('sofa', 0, ROOM_SIZE - 1)], 'sofa')).toBeNull()

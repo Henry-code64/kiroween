@@ -126,7 +126,7 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
         <div className="hero__timer">
           {/* While editing, the editor takes the timer's place. The timer keeps running and shows in the pill. */}
           {editing ? (
-            <RoomEditor game={game} dispatch={dispatch} selectedId={selectedId} onSelect={select} message={message} onCommand={command} />
+            <RoomEditor game={game} dispatch={dispatch} selectedId={selectedId} onSelect={select} message={message} />
           ) : (
             <TimerPanel timer={timer} />
           )}

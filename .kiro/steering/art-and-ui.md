@@ -4,7 +4,7 @@
 - Furniture comes from the Cozy Interiors pack at its large size only (`src/assets/cozy/props/`): pixel art, 2:1 isometric tiles of 28x14 px, four facings (SE, SW, NW, NE) and a shadow per sprite. Do not mix in the small size.
 - The pack has no walls or floors. They are drawn in code in `src/room/roomScenery.ts`, in the pack's Sage, Rose and Blue palettes.
 - The floor is a fixed 8x8 tile square. Tall walls on the two back sides, low walls on the two front sides. Players cannot change the room size.
-- Everything placed snaps to whole tiles: furniture and rugs cover cells, table add-ons sit on one cell of a table top. Rotate turns a piece a quarter turn through the four facings.
+- Everything placed snaps to whole tiles: furniture and rugs cover cells, table add-ons sit on one cell of a table top. Rotate turns a piece a quarter turn counterclockwise through the four facings. The selected piece shows put-away, place and rotate icon buttons above it in the room.
 - The room is drawn at the art's own size on a 256x192 view (`src/core/roomLayout.ts`) and shown at the largest whole-number scale that fits, with `image-rendering: pixelated`, so it follows window resizes and stays sharp.
 - Shop cards show a 128x128 icon per item, made from the room art in `src/room/shopIcons.ts`, never the room sprite itself.
 
