@@ -60,7 +60,8 @@ export function isPlaceable(id: string): boolean {
 }
 
 const isRot = (r: unknown): r is Rot => r === 0 || r === 1 || r === 2 || r === 3
-const nextRot = (r: Rot): Rot => ((r + 1) % 4) as Rot
+/** A quarter turn counterclockwise seen from above: SE -> NE -> NW -> SW -> SE. */
+const ccwRot = (r: Rot): Rot => ((r + 3) % 4) as Rot
 
 /** Footprint in cells [along x, along y]. Odd facings swap the two sides. */
 export function footprint(id: string, rot: Rot): [number, number] {
@@ -149,8 +150,8 @@ const rotateChange = (placements: readonly Placement[], id: string) =>
   change(
     placements,
     id,
-    (p) => ({ ...p, rot: nextRot(p.rot) }),
-    (a, host) => ({ ...a, rot: nextRot(a.rot), x: host.x + (a.y - host.y), y: host.y + (a.x - host.x) }),
+    (p) => ({ ...p, rot: ccwRot(p.rot) }),
+    (a, host) => ({ ...a, rot: ccwRot(a.rot), x: host.x + (a.y - host.y), y: host.y + (a.x - host.x) }),
   )
 
 /** Why moving an item by (dx, dy) tiles is refused, or null when it is allowed. */
@@ -174,7 +175,7 @@ export function moveItemTo(placements: readonly Placement[], id: string, x: numb
   return p ? moveItem(placements, id, x - p.x, y - p.y) : null
 }
 
-/** Turns an item a quarter turn to its next facing. Null when refused (no room to turn). */
+/** Turns an item a quarter turn counterclockwise. Null when refused (no room to turn). */
 export function rotateItem(placements: readonly Placement[], id: string): Placement[] | null {
   return rotateChange(placements, id).placements
 }

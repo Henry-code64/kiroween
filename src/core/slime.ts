@@ -170,7 +170,8 @@ export function planWalk(placements: readonly Placement[], cell: Cell, rand: () 
     const last = path[path.length - 1]
     const choices = open.length > 1 && last ? open.filter((f) => f !== opposite(last)) : open
     if (choices.length === 0) break
-    const f = choices[Math.min(choices.length - 1, Math.floor(rand() * choices.length))]
+    const r = rand()
+    const f = choices[Math.min(choices.length - 1, Math.floor((Number.isFinite(r) && r > 0 ? r : 0) * choices.length))]
     path.push(f)
     x += STEPS[f][0]
     y += STEPS[f][1]

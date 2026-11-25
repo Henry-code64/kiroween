@@ -522,8 +522,6 @@
   font-weight: 700;
 }
 
-.room-editor__moves,
-.room-editor__actions,
 .room-editor__list {
   display: flex;
   flex-wrap: wrap;
@@ -553,4 +551,26 @@
   color: var(--slime);
   font-weight: 700;
   z-index: 1;
+}
+
+/* Edit toolbar floating above the selected item in the room. */
+.room-tools {
+  position: absolute;
+  display: flex;
+  gap: var(--space);
+  transform: translate(-50%, -100%);
+  z-index: 2;
+}
+
+.room-tool {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+}
+
+.room-tool__icon {
+  display: block;
 }

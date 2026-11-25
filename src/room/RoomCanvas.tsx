@@ -8,6 +8,8 @@ import type { SaveData } from '../core/save'
 import { roomDef } from '../core/room'
 import type { Mood } from '../core/slime'
 import { drawBackScenery, drawFrontWalls } from './roomScenery'
+import { CancelIcon, PlaceIcon, RotateIcon } from './EditIcons'
+import { catalogItem } from '../core/game'
 import { isOpaqueAt, spriteImage } from './roomSprites'
 import { SLIME_ART, SLIME_PIVOT, SLIME_ROOM_SCALE, composeSlime, preloadSlime } from './slimeArt'
 import { useSlime } from './useSlime'
@@ -25,7 +27,7 @@ interface Props {
   onSelect?: (id: string | null) => void
   /** Drag to a new first cell. The reducer refuses moves that do not fit. */
   onMoveTo?: (id: string, x: number, y: number) => void
-  /** Arrow keys, R and Delete while the room has keyboard focus. */
+  /** The selected item's toolbar (rotate, put away), and arrow keys, R and Delete in the room. */
   onKeyCommand?: (command: EditCommand) => void
   /** The slime's expression. */
   mood?: Mood
@@ -181,7 +183,7 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
           ref={canvas}
           className="room-canvas"
           role="img"
-          aria-label={editing ? 'Your room, editing. Select an item, then use the arrow keys to move it one tile, R to turn it, Delete to put it away.' : `Your room. Your slime looks ${MOOD_TEXT[mood]}.`}
+          aria-label={editing ? 'Your room, editing. Select an item, then use the arrow keys to move it one tile, R to rotate it counterclockwise, Delete to put it away, Escape to place it.' : `Your room. Your slime looks ${MOOD_TEXT[mood]}.`}
           tabIndex={editing ? 0 : -1}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -198,7 +200,52 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
             </Button>
           </div>
         ) : null}
+        {editing && selectedId && (
+          <ItemToolbar
+            ops={ops}
+            id={selectedId}
+            scale={scale}
+            onCommand={(c) => {
+              onKeyCommand?.(c)
+              canvas.current?.focus()
+            }}
+            onPlace={() => {
+              onSelect?.(null)
+              canvas.current?.focus()
+            }}
+          />
+        )}
       </div>
+    </div>
+  )
+}
+
+const TOOLBAR_W = 3 * 48 + 2 * 8
+const TOOLBAR_H = 48
+
+/** Rotate, place and put-away buttons floating just above the selected item. */
+function ItemToolbar({ ops, id, scale, onCommand, onPlace }: { ops: readonly DrawOp[]; id: string; scale: number; onCommand: (c: EditCommand) => void; onPlace: () => void }) {
+  const mine = ops.filter((o) => o.itemId === id)
+  if (mine.length === 0) return null
+  const left = Math.min(...mine.map((o) => o.x))
+  const right = Math.max(...mine.map((o) => o.x + o.w))
+  const top = Math.min(...mine.map((o) => o.y))
+  const viewW = ROOM_VIEW.w * scale
+  // Centre over the item, kept inside the room view, 8 px above its top.
+  const x = Math.min(Math.max(((left + right) / 2) * scale, TOOLBAR_W / 2), viewW - TOOLBAR_W / 2)
+  const y = Math.max(top * scale - 8, TOOLBAR_H)
+  const name = catalogItem(id)?.name.toLowerCase() ?? 'item'
+  return (
+    <div className="room-tools" role="toolbar" aria-label={`Edit ${name}`} style={{ left: `${x}px`, top: `${y}px` }}>
+      <Button className="room-tool" aria-label={`Put away ${name}`} title="Put away" onClick={() => onCommand({ remove: true })}>
+        <CancelIcon />
+      </Button>
+      <Button className="room-tool" variant="primary" aria-label={`Place ${name} here`} title="Place" onClick={onPlace}>
+        <PlaceIcon />
+      </Button>
+      <Button className="room-tool" aria-label={`Rotate ${name} counterclockwise`} title="Rotate counterclockwise" onClick={() => onCommand({ rotate: true })}>
+        <RotateIcon />
+      </Button>
     </div>
   )
 }

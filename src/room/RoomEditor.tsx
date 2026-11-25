@@ -1,4 +1,3 @@
-import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 import { CATALOG, catalogItem } from '../core/game'
 import type { GameAction } from '../core/game'
@@ -58,11 +57,10 @@ interface Props {
   selectedId: string | null
   onSelect: (id: string | null) => void
   message: string | null
-  onCommand: (cmd: EditCommand) => void
 }
 
-/** Edit-room panel: move, turn or put away the selected item; add owned items; pick walls and floor. */
-export function RoomEditor({ game, dispatch, selectedId, onSelect, message, onCommand }: Props) {
+/** Edit-room panel: what is selected, the items in the room and put away, walls and floor. The selected item's buttons float above it in the room. */
+export function RoomEditor({ game, dispatch, selectedId, onSelect, message }: Props) {
   const placedIds = new Set(game.placedItems.map((p) => p.id))
   const owned = CATALOG.filter((i) => game.ownedItems.includes(i.id))
   const stored = owned.filter((i) => isPlaceable(i.id) && !placedIds.has(i.id))
@@ -76,19 +74,10 @@ export function RoomEditor({ game, dispatch, selectedId, onSelect, message, onCo
         {selected ? (
           <>
             <p className="room-editor__title">{nameOf(selected)}</p>
-            <div className="room-editor__moves" role="group" aria-label="Move one tile">
-              <Button aria-label="Move up left" onClick={() => onCommand({ move: [-1, 0] })}>↖</Button>
-              <Button aria-label="Move up right" onClick={() => onCommand({ move: [0, -1] })}>↗</Button>
-              <Button aria-label="Move down left" onClick={() => onCommand({ move: [0, 1] })}>↙</Button>
-              <Button aria-label="Move down right" onClick={() => onCommand({ move: [1, 0] })}>↘</Button>
-            </div>
-            <div className="room-editor__actions">
-              <Button onClick={() => onCommand({ rotate: true })}>Rotate</Button>
-              <Button onClick={() => onCommand({ remove: true })}>Put away</Button>
-            </div>
+            <p className="small muted">Drag it to move it a tile at a time, or use the arrow keys. Use the buttons above it to put it away, place it or rotate it.</p>
           </>
         ) : (
-          <p className="small muted">Click an item in the room to select it, or pick one below. Drag it to move it a tile at a time.</p>
+          <p className="small muted">Click an item in the room to select it, or pick one below.</p>
         )}
         <p className="small room-editor__message" role="status">
           {message ?? ''}
