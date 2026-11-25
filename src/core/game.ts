@@ -1,0 +1,83 @@
+import items from '../data/items.json'
+import { findSpot, isPlaceable, moveItem, moveItemTo, removeItem, roomDef, rotateItem } from './room'
+import type { SaveData } from './save'
+
+/** Shop catalog entry (src/data/items.json, see .kiro/steering/data-model.md). */
+export interface CatalogItem {
+  id: string
+  category: 'food' | 'furniture' | 'clothes'
+  subcategory: string
+  name: string
+  price: number
+  sprite: string
+  requiredLevel?: number
+}
+
+export const CATALOG: readonly CatalogItem[] = items as CatalogItem[]
+
+export function catalogItem(id: string): CatalogItem | undefined {
+  return CATALOG.find((i) => i.id === id)
+}
+
+export type ShopState = 'default' | 'owned' | 'locked' | 'unaffordable'
+
+export function shopState(game: SaveData, item: CatalogItem): ShopState {
+  if (game.ownedItems.includes(item.id)) return 'owned'
+  if (item.requiredLevel !== undefined && game.level < item.requiredLevel) return 'locked'
+  if (item.price > game.stitches) return 'unaffordable'
+  return 'default'
+}
+
+export type GameAction =
+  | { type: 'buy'; id: string }
+  /** Puts an owned, unplaced item in the first free spot. */
+  | { type: 'place'; id: string }
+  | { type: 'move'; id: string; dx: number; dy: number }
+  | { type: 'moveTo'; id: string; x: number; y: number }
+  | { type: 'rotate'; id: string }
+  | { type: 'remove'; id: string }
+  /** Uses an owned wall or floor style. */
+  | { type: 'useStyle'; id: string }
+  /** Development builds only (no way to earn stitches yet). */
+  | { type: 'grantStitches'; amount: number }
+
+/** Pure reducer. Any action that is not allowed returns the same state object. */
+export function gameReducer(state: SaveData, action: GameAction): SaveData {
+  const withPlaced = (next: SaveData['placedItems'] | null) => (next ? { ...state, placedItems: next } : state)
+  switch (action.type) {
+    case 'buy': {
+      const item = catalogItem(action.id)
+      if (!item || shopState(state, item) !== 'default') return state
+      const next = { ...state, stitches: state.stitches - item.price, ownedItems: [...state.ownedItems, item.id] }
+      const kind = roomDef(item.id)?.kind
+      if (kind === 'wall') next.wallStyle = item.id
+      if (kind === 'floor') next.floorStyle = item.id
+      return next
+    }
+    case 'place': {
+      if (!state.ownedItems.includes(action.id) || !isPlaceable(action.id)) return state
+      if (state.placedItems.some((p) => p.id === action.id)) return state
+      const spot = findSpot(state.placedItems, action.id)
+      return spot ? { ...state, placedItems: [...state.placedItems, spot] } : state
+    }
+    case 'move':
+      return withPlaced(moveItem(state.placedItems, action.id, Math.trunc(action.dx), Math.trunc(action.dy)))
+    case 'moveTo':
+      return withPlaced(moveItemTo(state.placedItems, action.id, Math.trunc(action.x), Math.trunc(action.y)))
+    case 'rotate':
+      return withPlaced(rotateItem(state.placedItems, action.id))
+    case 'remove':
+      return state.placedItems.some((p) => p.id === action.id) ? { ...state, placedItems: removeItem(state.placedItems, action.id) } : state
+    case 'useStyle': {
+      const kind = roomDef(action.id)?.kind
+      if (!state.ownedItems.includes(action.id)) return state
+      if (kind === 'wall') return { ...state, wallStyle: action.id }
+      if (kind === 'floor') return { ...state, floorStyle: action.id }
+      return state
+    }
+    case 'grantStitches': {
+      const amount = Math.trunc(action.amount)
+      return amount > 0 ? { ...state, stitches: state.stitches + amount } : state
+    }
+  }
+}

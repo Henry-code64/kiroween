@@ -1,0 +1,1362 @@
+{
+ "single_bed_1_sage_se": {
+  "size": [
+   75,
+   63
+  ],
+  "pivot": [
+   30,
+   42
+  ]
+ },
+ "single_bed_1_sage_sw": {
+  "size": [
+   75,
+   63
+  ],
+  "pivot": [
+   30,
+   42
+  ]
+ },
+ "single_bed_1_sage_nw": {
+  "size": [
+   75,
+   63
+  ],
+  "pivot": [
+   30,
+   42
+  ]
+ },
+ "single_bed_1_sage_ne": {
+  "size": [
+   75,
+   63
+  ],
+  "pivot": [
+   30,
+   42
+  ]
+ },
+ "double_bed_1_rose_se": {
+  "size": [
+   83,
+   67
+  ],
+  "pivot": [
+   34,
+   44
+  ]
+ },
+ "double_bed_1_rose_sw": {
+  "size": [
+   83,
+   67
+  ],
+  "pivot": [
+   34,
+   44
+  ]
+ },
+ "double_bed_1_rose_nw": {
+  "size": [
+   83,
+   67
+  ],
+  "pivot": [
+   34,
+   44
+  ]
+ },
+ "double_bed_1_rose_ne": {
+  "size": [
+   83,
+   67
+  ],
+  "pivot": [
+   34,
+   44
+  ]
+ },
+ "nightstand_1_rose_se": {
+  "size": [
+   44,
+   39
+  ],
+  "pivot": [
+   18,
+   25
+  ]
+ },
+ "nightstand_1_rose_sw": {
+  "size": [
+   44,
+   39
+  ],
+  "pivot": [
+   17,
+   25
+  ]
+ },
+ "nightstand_1_rose_nw": {
+  "size": [
+   44,
+   38
+  ],
+  "pivot": [
+   17,
+   25
+  ]
+ },
+ "nightstand_1_rose_ne": {
+  "size": [
+   44,
+   38
+  ],
+  "pivot": [
+   18,
+   25
+  ]
+ },
+ "wardrobe_1_sage_se": {
+  "size": [
+   67,
+   71
+  ],
+  "pivot": [
+   23,
+   51
+  ]
+ },
+ "wardrobe_1_sage_sw": {
+  "size": [
+   67,
+   71
+  ],
+  "pivot": [
+   22,
+   51
+  ]
+ },
+ "wardrobe_1_sage_nw": {
+  "size": [
+   67,
+   71
+  ],
+  "pivot": [
+   22,
+   52
+  ]
+ },
+ "wardrobe_1_sage_ne": {
+  "size": [
+   67,
+   71
+  ],
+  "pivot": [
+   23,
+   52
+  ]
+ },
+ "dresser_1_blue_se": {
+  "size": [
+   56,
+   48
+  ],
+  "pivot": [
+   23,
+   31
+  ]
+ },
+ "dresser_1_blue_sw": {
+  "size": [
+   56,
+   48
+  ],
+  "pivot": [
+   22,
+   31
+  ]
+ },
+ "dresser_1_blue_nw": {
+  "size": [
+   56,
+   48
+  ],
+  "pivot": [
+   22,
+   32
+  ]
+ },
+ "dresser_1_blue_ne": {
+  "size": [
+   56,
+   48
+  ],
+  "pivot": [
+   23,
+   32
+  ]
+ },
+ "vanity_1_rose_se": {
+  "size": [
+   60,
+   65
+  ],
+  "pivot": [
+   20,
+   47
+  ]
+ },
+ "vanity_1_rose_sw": {
+  "size": [
+   60,
+   65
+  ],
+  "pivot": [
+   20,
+   47
+  ]
+ },
+ "vanity_1_rose_nw": {
+  "size": [
+   60,
+   65
+  ],
+  "pivot": [
+   20,
+   47
+  ]
+ },
+ "vanity_1_rose_ne": {
+  "size": [
+   60,
+   65
+  ],
+  "pivot": [
+   20,
+   47
+  ]
+ },
+ "dining_table_1_sage_se": {
+  "size": [
+   66,
+   53
+  ],
+  "pivot": [
+   27,
+   34
+  ]
+ },
+ "dining_table_1_sage_sw": {
+  "size": [
+   66,
+   53
+  ],
+  "pivot": [
+   27,
+   34
+  ]
+ },
+ "dining_table_1_sage_nw": {
+  "size": [
+   66,
+   53
+  ],
+  "pivot": [
+   27,
+   34
+  ]
+ },
+ "dining_table_1_sage_ne": {
+  "size": [
+   66,
+   53
+  ],
+  "pivot": [
+   27,
+   34
+  ]
+ },
+ "round_table_1_blue_se": {
+  "size": [
+   61,
+   48
+  ],
+  "pivot": [
+   26,
+   30
+  ]
+ },
+ "round_table_1_blue_sw": {
+  "size": [
+   61,
+   48
+  ],
+  "pivot": [
+   26,
+   30
+  ]
+ },
+ "round_table_1_blue_nw": {
+  "size": [
+   61,
+   48
+  ],
+  "pivot": [
+   26,
+   30
+  ]
+ },
+ "round_table_1_blue_ne": {
+  "size": [
+   61,
+   48
+  ],
+  "pivot": [
+   26,
+   30
+  ]
+ },
+ "dining_chair_1_rose_se": {
+  "size": [
+   49,
+   48
+  ],
+  "pivot": [
+   18,
+   33
+  ]
+ },
+ "dining_chair_1_rose_sw": {
+  "size": [
+   49,
+   48
+  ],
+  "pivot": [
+   18,
+   33
+  ]
+ },
+ "dining_chair_1_rose_nw": {
+  "size": [
+   49,
+   48
+  ],
+  "pivot": [
+   18,
+   33
+  ]
+ },
+ "dining_chair_1_rose_ne": {
+  "size": [
+   49,
+   48
+  ],
+  "pivot": [
+   18,
+   33
+  ]
+ },
+ "armchair_1_sage_se": {
+  "size": [
+   51,
+   49
+  ],
+  "pivot": [
+   19,
+   34
+  ]
+ },
+ "armchair_1_sage_sw": {
+  "size": [
+   51,
+   49
+  ],
+  "pivot": [
+   19,
+   34
+  ]
+ },
+ "armchair_1_sage_nw": {
+  "size": [
+   51,
+   49
+  ],
+  "pivot": [
+   19,
+   34
+  ]
+ },
+ "armchair_1_sage_ne": {
+  "size": [
+   51,
+   49
+  ],
+  "pivot": [
+   19,
+   34
+  ]
+ },
+ "sofa_1_sage_se": {
+  "size": [
+   67,
+   56
+  ],
+  "pivot": [
+   27,
+   37
+  ]
+ },
+ "sofa_1_sage_sw": {
+  "size": [
+   67,
+   56
+  ],
+  "pivot": [
+   27,
+   37
+  ]
+ },
+ "sofa_1_sage_nw": {
+  "size": [
+   67,
+   56
+  ],
+  "pivot": [
+   27,
+   37
+  ]
+ },
+ "sofa_1_sage_ne": {
+  "size": [
+   67,
+   56
+  ],
+  "pivot": [
+   27,
+   37
+  ]
+ },
+ "coffee_table_1_rose_se": {
+  "size": [
+   50,
+   41
+  ],
+  "pivot": [
+   21,
+   26
+  ]
+ },
+ "coffee_table_1_rose_sw": {
+  "size": [
+   50,
+   41
+  ],
+  "pivot": [
+   21,
+   26
+  ]
+ },
+ "coffee_table_1_rose_nw": {
+  "size": [
+   50,
+   41
+  ],
+  "pivot": [
+   21,
+   26
+  ]
+ },
+ "coffee_table_1_rose_ne": {
+  "size": [
+   50,
+   41
+  ],
+  "pivot": [
+   21,
+   26
+  ]
+ },
+ "bench_1_blue_se": {
+  "size": [
+   52,
+   40
+  ],
+  "pivot": [
+   22,
+   25
+  ]
+ },
+ "bench_1_blue_sw": {
+  "size": [
+   52,
+   40
+  ],
+  "pivot": [
+   22,
+   25
+  ]
+ },
+ "bench_1_blue_nw": {
+  "size": [
+   52,
+   40
+  ],
+  "pivot": [
+   22,
+   25
+  ]
+ },
+ "bench_1_blue_ne": {
+  "size": [
+   52,
+   40
+  ],
+  "pivot": [
+   22,
+   25
+  ]
+ },
+ "bookshelf_1_sage_se": {
+  "size": [
+   65,
+   71
+  ],
+  "pivot": [
+   21,
+   52
+  ]
+ },
+ "bookshelf_1_sage_sw": {
+  "size": [
+   65,
+   71
+  ],
+  "pivot": [
+   21,
+   52
+  ]
+ },
+ "bookshelf_1_sage_nw": {
+  "size": [
+   65,
+   71
+  ],
+  "pivot": [
+   21,
+   52
+  ]
+ },
+ "bookshelf_1_sage_ne": {
+  "size": [
+   65,
+   71
+  ],
+  "pivot": [
+   21,
+   52
+  ]
+ },
+ "sideboard_1_blue_se": {
+  "size": [
+   61,
+   50
+  ],
+  "pivot": [
+   26,
+   32
+  ]
+ },
+ "sideboard_1_blue_sw": {
+  "size": [
+   61,
+   50
+  ],
+  "pivot": [
+   24,
+   32
+  ]
+ },
+ "sideboard_1_blue_nw": {
+  "size": [
+   61,
+   50
+  ],
+  "pivot": [
+   24,
+   33
+  ]
+ },
+ "sideboard_1_blue_ne": {
+  "size": [
+   61,
+   50
+  ],
+  "pivot": [
+   26,
+   33
+  ]
+ },
+ "storage_chest_1_blue_se": {
+  "size": [
+   47,
+   41
+  ],
+  "pivot": [
+   19,
+   26
+  ]
+ },
+ "storage_chest_1_blue_sw": {
+  "size": [
+   47,
+   41
+  ],
+  "pivot": [
+   19,
+   26
+  ]
+ },
+ "storage_chest_1_blue_nw": {
+  "size": [
+   47,
+   40
+  ],
+  "pivot": [
+   19,
+   26
+  ]
+ },
+ "storage_chest_1_blue_ne": {
+  "size": [
+   47,
+   40
+  ],
+  "pivot": [
+   19,
+   26
+  ]
+ },
+ "wall_shelf_1_sage_se": {
+  "size": [
+   48,
+   44
+  ],
+  "pivot": [
+   19,
+   29
+  ]
+ },
+ "wall_shelf_1_sage_sw": {
+  "size": [
+   48,
+   44
+  ],
+  "pivot": [
+   19,
+   29
+  ]
+ },
+ "wall_shelf_1_sage_nw": {
+  "size": [
+   48,
+   44
+  ],
+  "pivot": [
+   19,
+   29
+  ]
+ },
+ "wall_shelf_1_sage_ne": {
+  "size": [
+   48,
+   44
+  ],
+  "pivot": [
+   19,
+   29
+  ]
+ },
+ "writing_desk_1_sage_se": {
+  "size": [
+   58,
+   50
+  ],
+  "pivot": [
+   24,
+   32
+  ]
+ },
+ "writing_desk_1_sage_sw": {
+  "size": [
+   59,
+   50
+  ],
+  "pivot": [
+   23,
+   32
+  ]
+ },
+ "writing_desk_1_sage_nw": {
+  "size": [
+   59,
+   50
+  ],
+  "pivot": [
+   23,
+   33
+  ]
+ },
+ "writing_desk_1_sage_ne": {
+  "size": [
+   58,
+   50
+  ],
+  "pivot": [
+   24,
+   33
+  ]
+ },
+ "standing_clock_1_sage_se": {
+  "size": [
+   52,
+   59
+  ],
+  "pivot": [
+   17,
+   43
+  ]
+ },
+ "standing_clock_1_sage_sw": {
+  "size": [
+   52,
+   59
+  ],
+  "pivot": [
+   16,
+   43
+  ]
+ },
+ "standing_clock_1_sage_nw": {
+  "size": [
+   52,
+   58
+  ],
+  "pivot": [
+   16,
+   43
+  ]
+ },
+ "standing_clock_1_sage_ne": {
+  "size": [
+   52,
+   58
+  ],
+  "pivot": [
+   17,
+   43
+  ]
+ },
+ "kitchen_counter_1_blue_se": {
+  "size": [
+   53,
+   45
+  ],
+  "pivot": [
+   22,
+   29
+  ]
+ },
+ "kitchen_counter_1_blue_sw": {
+  "size": [
+   54,
+   45
+  ],
+  "pivot": [
+   21,
+   29
+  ]
+ },
+ "kitchen_counter_1_blue_nw": {
+  "size": [
+   54,
+   46
+  ],
+  "pivot": [
+   21,
+   30
+  ]
+ },
+ "kitchen_counter_1_blue_ne": {
+  "size": [
+   53,
+   46
+  ],
+  "pivot": [
+   22,
+   30
+  ]
+ },
+ "kitchen_sink_1_blue_se": {
+  "size": [
+   56,
+   52
+  ],
+  "pivot": [
+   22,
+   35
+  ]
+ },
+ "kitchen_sink_1_blue_sw": {
+  "size": [
+   57,
+   52
+  ],
+  "pivot": [
+   21,
+   35
+  ]
+ },
+ "kitchen_sink_1_blue_nw": {
+  "size": [
+   57,
+   51
+  ],
+  "pivot": [
+   21,
+   35
+  ]
+ },
+ "kitchen_sink_1_blue_ne": {
+  "size": [
+   56,
+   51
+  ],
+  "pivot": [
+   22,
+   35
+  ]
+ },
+ "cooking_stove_1_blue_se": {
+  "size": [
+   52,
+   46
+  ],
+  "pivot": [
+   21,
+   30
+  ]
+ },
+ "cooking_stove_1_blue_sw": {
+  "size": [
+   52,
+   46
+  ],
+  "pivot": [
+   20,
+   30
+  ]
+ },
+ "cooking_stove_1_blue_nw": {
+  "size": [
+   52,
+   45
+  ],
+  "pivot": [
+   20,
+   30
+  ]
+ },
+ "cooking_stove_1_blue_ne": {
+  "size": [
+   52,
+   45
+  ],
+  "pivot": [
+   21,
+   30
+  ]
+ },
+ "pantry_shelf_1_blue_se": {
+  "size": [
+   57,
+   58
+  ],
+  "pivot": [
+   20,
+   41
+  ]
+ },
+ "pantry_shelf_1_blue_sw": {
+  "size": [
+   57,
+   58
+  ],
+  "pivot": [
+   20,
+   41
+  ]
+ },
+ "pantry_shelf_1_blue_nw": {
+  "size": [
+   57,
+   58
+  ],
+  "pivot": [
+   20,
+   41
+  ]
+ },
+ "pantry_shelf_1_blue_ne": {
+  "size": [
+   57,
+   58
+  ],
+  "pivot": [
+   20,
+   41
+  ]
+ },
+ "dish_rack_1_blue_se": {
+  "size": [
+   38,
+   32
+  ],
+  "pivot": [
+   16,
+   20
+  ]
+ },
+ "dish_rack_1_blue_sw": {
+  "size": [
+   38,
+   32
+  ],
+  "pivot": [
+   16,
+   20
+  ]
+ },
+ "dish_rack_1_blue_nw": {
+  "size": [
+   38,
+   32
+  ],
+  "pivot": [
+   16,
+   20
+  ]
+ },
+ "dish_rack_1_blue_ne": {
+  "size": [
+   38,
+   32
+  ],
+  "pivot": [
+   16,
+   20
+  ]
+ },
+ "potted_fern_1_rose_se": {
+  "size": [
+   55,
+   49
+  ],
+  "pivot": [
+   21,
+   33
+  ]
+ },
+ "potted_fern_1_rose_sw": {
+  "size": [
+   56,
+   49
+  ],
+  "pivot": [
+   22,
+   33
+  ]
+ },
+ "potted_fern_1_rose_nw": {
+  "size": [
+   56,
+   49
+  ],
+  "pivot": [
+   22,
+   33
+  ]
+ },
+ "potted_fern_1_rose_ne": {
+  "size": [
+   56,
+   49
+  ],
+  "pivot": [
+   22,
+   33
+  ]
+ },
+ "flower_vase_1_rose_se": {
+  "size": [
+   42,
+   39
+  ],
+  "pivot": [
+   16,
+   26
+  ]
+ },
+ "flower_vase_1_rose_sw": {
+  "size": [
+   42,
+   39
+  ],
+  "pivot": [
+   16,
+   26
+  ]
+ },
+ "flower_vase_1_rose_nw": {
+  "size": [
+   42,
+   39
+  ],
+  "pivot": [
+   16,
+   26
+  ]
+ },
+ "flower_vase_1_rose_ne": {
+  "size": [
+   42,
+   39
+  ],
+  "pivot": [
+   16,
+   26
+  ]
+ },
+ "floor_lamp_1_sage_se": {
+  "size": [
+   57,
+   61
+  ],
+  "pivot": [
+   19,
+   44
+  ]
+ },
+ "floor_lamp_1_sage_sw": {
+  "size": [
+   57,
+   61
+  ],
+  "pivot": [
+   19,
+   44
+  ]
+ },
+ "floor_lamp_1_sage_nw": {
+  "size": [
+   57,
+   61
+  ],
+  "pivot": [
+   19,
+   44
+  ]
+ },
+ "floor_lamp_1_sage_ne": {
+  "size": [
+   57,
+   61
+  ],
+  "pivot": [
+   19,
+   44
+  ]
+ },
+ "table_lamp_1_sage_se": {
+  "size": [
+   40,
+   36
+  ],
+  "pivot": [
+   16,
+   24
+  ]
+ },
+ "table_lamp_1_sage_sw": {
+  "size": [
+   40,
+   36
+  ],
+  "pivot": [
+   16,
+   24
+  ]
+ },
+ "table_lamp_1_sage_nw": {
+  "size": [
+   40,
+   36
+  ],
+  "pivot": [
+   16,
+   24
+  ]
+ },
+ "table_lamp_1_sage_ne": {
+  "size": [
+   40,
+   36
+  ],
+  "pivot": [
+   16,
+   24
+  ]
+ },
+ "woven_rug_1_sage_se": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_sage_sw": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_sage_nw": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_sage_ne": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_rose_se": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_rose_sw": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_rose_nw": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_rose_ne": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_blue_se": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_blue_sw": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_blue_nw": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "woven_rug_1_blue_ne": {
+  "size": [
+   60,
+   37
+  ],
+  "pivot": [
+   29,
+   19
+  ]
+ },
+ "fireplace_1_sage_se": {
+  "size": [
+   64,
+   56
+  ],
+  "pivot": [
+   25,
+   38
+  ]
+ },
+ "fireplace_1_sage_sw": {
+  "size": [
+   64,
+   56
+  ],
+  "pivot": [
+   25,
+   38
+  ]
+ },
+ "fireplace_1_sage_nw": {
+  "size": [
+   64,
+   56
+  ],
+  "pivot": [
+   25,
+   38
+  ]
+ },
+ "fireplace_1_sage_ne": {
+  "size": [
+   64,
+   56
+  ],
+  "pivot": [
+   25,
+   38
+  ]
+ },
+ "bath_tub_1_blue_se": {
+  "size": [
+   65,
+   55
+  ],
+  "pivot": [
+   26,
+   36
+  ]
+ },
+ "bath_tub_1_blue_sw": {
+  "size": [
+   65,
+   55
+  ],
+  "pivot": [
+   26,
+   36
+  ]
+ },
+ "bath_tub_1_blue_nw": {
+  "size": [
+   65,
+   55
+  ],
+  "pivot": [
+   26,
+   36
+  ]
+ },
+ "bath_tub_1_blue_ne": {
+  "size": [
+   65,
+   55
+  ],
+  "pivot": [
+   26,
+   36
+  ]
+ },
+ "towel_stand_1_blue_se": {
+  "size": [
+   47,
+   45
+  ],
+  "pivot": [
+   17,
+   31
+  ]
+ },
+ "towel_stand_1_blue_sw": {
+  "size": [
+   47,
+   45
+  ],
+  "pivot": [
+   17,
+   31
+  ]
+ },
+ "towel_stand_1_blue_nw": {
+  "size": [
+   47,
+   45
+  ],
+  "pivot": [
+   17,
+   31
+  ]
+ },
+ "towel_stand_1_blue_ne": {
+  "size": [
+   47,
+   45
+  ],
+  "pivot": [
+   17,
+   31
+  ]
+ }
+}

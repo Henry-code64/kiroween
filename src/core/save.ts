@@ -1,0 +1,117 @@
+import { z } from 'zod'
+import { checkPlacement, isPlaceable, roomDef } from './room'
+import type { Placement } from './room'
+
+/**
+ * Versioned save, stored as JSON under one localStorage key (the storage itself lives outside
+ * src/core). Loading never throws: missing, malformed or inconsistent data gives a fresh save.
+ */
+export const SAVE_VERSION = 2
+export const SAVE_KEY = 'studySlime.save'
+
+export interface SaveData {
+  version: typeof SAVE_VERSION
+  stitches: number
+  exp: number
+  level: number
+  energy: number
+  ownedItems: string[]
+  placedItems: Placement[]
+  petColor: string
+  /** Owned wall and floor items currently used by the room. */
+  wallStyle: string
+  floorStyle: string
+}
+
+const count = z.number().int().min(0)
+const schema = z.object({
+  version: z.literal(SAVE_VERSION),
+  stitches: count,
+  exp: count,
+  level: z.number().int().min(1),
+  energy: count,
+  ownedItems: z.array(z.string()),
+  placedItems: z.array(
+    z.object({ id: z.string(), x: z.number().int(), y: z.number().int(), rot: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }),
+  ),
+  petColor: z.string(),
+  wallStyle: z.string(),
+  floorStyle: z.string(),
+})
+
+/** The room a new player starts with. */
+const STARTER_OWNED = ['wall-sage', 'floor-oak', 'armchair', 'floor-lamp', 'potted-fern', 'rug-sage']
+const STARTER_PLACED: Placement[] = [
+  { id: 'floor-lamp', x: 0, y: 0, rot: 0 },
+  { id: 'armchair', x: 1, y: 0, rot: 0 },
+  { id: 'potted-fern', x: 6, y: 0, rot: 0 },
+  { id: 'rug-sage', x: 3, y: 3, rot: 0 },
+]
+
+export function defaultSave(): SaveData {
+  return {
+    version: SAVE_VERSION,
+    stitches: 0,
+    exp: 0,
+    level: 1,
+    energy: 100,
+    ownedItems: STARTER_OWNED.slice(),
+    placedItems: STARTER_PLACED.map((p) => ({ ...p })),
+    petColor: 'green',
+    wallStyle: 'wall-sage',
+    floorStyle: 'floor-oak',
+  }
+}
+
+/** The rules a save must keep, beyond its shape. */
+export function isConsistent(s: SaveData): boolean {
+  const owned = new Set(s.ownedItems)
+  if (owned.size !== s.ownedItems.length) return false
+  if (!owned.has(s.wallStyle) || roomDef(s.wallStyle)?.kind !== 'wall') return false
+  if (!owned.has(s.floorStyle) || roomDef(s.floorStyle)?.kind !== 'floor') return false
+  const ids = s.placedItems.map((p) => p.id)
+  if (new Set(ids).size !== ids.length) return false
+  if (!ids.every((id) => owned.has(id) && isPlaceable(id))) return false
+  // Place furniture and rugs first so add-ons find their table tops.
+  const order = [...s.placedItems].sort((a, b) => Number(roomDef(a.id)?.kind === 'addon') - Number(roomDef(b.id)?.kind === 'addon'))
+  return order.every((p, i) => checkPlacement(order.slice(0, i), p) === null)
+}
+
+const v1Progress = z.object({
+  version: z.literal(1),
+  stitches: count,
+  exp: count,
+  level: z.number().int().min(1),
+  energy: count,
+  petColor: z.string(),
+})
+
+/**
+ * Version 1 saves held Sunny Rooms items, which no longer exist. Keep the player's progress
+ * (stitches, EXP, level, energy, pet colour) and give them the new starter room.
+ */
+export function migrateV1(data: unknown): SaveData | null {
+  const v1 = v1Progress.safeParse(data)
+  if (!v1.success) return null
+  const { stitches, exp, level, energy, petColor } = v1.data
+  return { ...defaultSave(), stitches, exp, level, energy, petColor }
+}
+
+export function parseSave(raw: string | null): SaveData {
+  if (raw === null) return defaultSave()
+  try {
+    const data: unknown = JSON.parse(raw)
+    const migrated = migrateV1(data)
+    if (migrated) return migrated
+    const parsed = schema.safeParse(data)
+    if (!parsed.success) return defaultSave()
+    const save: SaveData = parsed.data
+    return isConsistent(save) ? save : defaultSave()
+  } catch {
+    return defaultSave()
+  }
+}
+
+export function serializeSave(save: SaveData): string {
+  return JSON.stringify(save)
+}

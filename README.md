@@ -71,6 +71,10 @@ python3 -m http.server 8000   # run from the repo root, not from pomodoro/
 
 Then open <http://localhost:8000/pomodoro/> and allow camera access when asked. Its tests use Node's built-in test runner with `fast-check` and run with `npm run test:pomodoro`.
 
+## Room art
+
+Furniture uses the COZY INTERIORS pixel-art pack at its large size (`src/assets/cozy/`). Its licence allows using the art in this game but not redistributing the files, so keep this repository private. Walls, floors and shop icons are drawn in code from the room art.
+
 ## Layout
 
 - `src/core`: pure game logic, no UI or DOM
