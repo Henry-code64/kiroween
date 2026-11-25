@@ -176,6 +176,67 @@
   color: var(--wall-light);
 }
 
+/* Shop icon: 128px pixel-art tile made from the room art, so no placeholder frame. */
+.card__sprite--icon {
+  background: none;
+}
+
+.card__sprite--icon::after {
+  content: none;
+}
+
+.card__icon {
+  display: block;
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+}
+
+/* Small selectable button with a 32px icon (room editor lists). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: 48px;
+  padding: 4px calc(var(--space) * 2) 4px 4px;
+  background: var(--wall);
+  border: var(--border);
+  color: var(--bone);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--press), border-color var(--press);
+}
+
+.chip:hover {
+  border-color: var(--lamp);
+  transform: translateY(-2px);
+}
+
+.chip:active {
+  transform: translateY(2px);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--wall-light);
+  border-color: var(--lamp);
+}
+
+.chip:disabled {
+  color: var(--bone-dim);
+  border-style: dashed;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.chip img,
+.chip__blank {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
 .card__row {
   display: flex;
   align-items: center;

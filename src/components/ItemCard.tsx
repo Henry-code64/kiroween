@@ -8,6 +8,8 @@ interface Props {
   state?: ItemState
   requiredLevel?: number
   selected?: boolean
+  /** 128x128 shop icon. Without one a placeholder shape shows. */
+  icon?: string
   /** Add when the item was just bought so the stamp lands in 3 steps. */
   stampLands?: boolean
   onSelect?: () => void
@@ -29,6 +31,7 @@ export function ItemCard({
   state = 'default',
   requiredLevel,
   selected = false,
+  icon,
   stampLands = false,
   onSelect,
 }: Props) {
@@ -39,8 +42,8 @@ export function ItemCard({
       aria-pressed={selected}
       onClick={onSelect}
     >
-      <span className="card__sprite">
-        <PlaceholderArt />
+      <span className={icon ? 'card__sprite card__sprite--icon' : 'card__sprite'}>
+        {icon ? <img className="card__icon" src={icon} alt="" width={128} height={128} /> : <PlaceholderArt />}
         {state === 'owned' && (
           <span className="stamp-wrap">
             <span className={stampLands ? 'stamp stamp--land' : 'stamp'}>Owned</span>

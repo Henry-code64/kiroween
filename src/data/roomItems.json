@@ -1,0 +1,295 @@
+{
+ "wall-sage": {
+  "kind": "wall",
+  "style": "sage"
+ },
+ "wall-rose": {
+  "kind": "wall",
+  "style": "rose"
+ },
+ "wall-blue": {
+  "kind": "wall",
+  "style": "blue"
+ },
+ "floor-oak": {
+  "kind": "floor",
+  "style": "oak"
+ },
+ "floor-walnut": {
+  "kind": "floor",
+  "style": "walnut"
+ },
+ "floor-checker": {
+  "kind": "floor",
+  "style": "checker"
+ },
+ "rug-sage": {
+  "kind": "rug",
+  "sprite": "woven_rug_1_sage",
+  "footprint": [
+   2,
+   2
+  ]
+ },
+ "rug-rose": {
+  "kind": "rug",
+  "sprite": "woven_rug_1_rose",
+  "footprint": [
+   2,
+   2
+  ]
+ },
+ "rug-blue": {
+  "kind": "rug",
+  "sprite": "woven_rug_1_blue",
+  "footprint": [
+   2,
+   2
+  ]
+ },
+ "armchair": {
+  "kind": "furniture",
+  "sprite": "armchair_1_sage",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "sofa": {
+  "kind": "furniture",
+  "sprite": "sofa_1_sage",
+  "footprint": [
+   2,
+   1
+  ]
+ },
+ "dining-chair": {
+  "kind": "furniture",
+  "sprite": "dining_chair_1_rose",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "bench": {
+  "kind": "furniture",
+  "sprite": "bench_1_blue",
+  "footprint": [
+   2,
+   1
+  ]
+ },
+ "writing-desk": {
+  "kind": "furniture",
+  "sprite": "writing_desk_1_sage",
+  "footprint": [
+   2,
+   1
+  ],
+  "surfacePx": 12
+ },
+ "coffee-table": {
+  "kind": "furniture",
+  "sprite": "coffee_table_1_rose",
+  "footprint": [
+   1,
+   1
+  ],
+  "surfacePx": 7
+ },
+ "round-table": {
+  "kind": "furniture",
+  "sprite": "round_table_1_blue",
+  "footprint": [
+   1,
+   1
+  ],
+  "surfacePx": 14
+ },
+ "dining-table": {
+  "kind": "furniture",
+  "sprite": "dining_table_1_sage",
+  "footprint": [
+   2,
+   1
+  ],
+  "surfacePx": 14
+ },
+ "single-bed": {
+  "kind": "furniture",
+  "sprite": "single_bed_1_sage",
+  "footprint": [
+   1,
+   2
+  ]
+ },
+ "double-bed": {
+  "kind": "furniture",
+  "sprite": "double_bed_1_rose",
+  "footprint": [
+   2,
+   2
+  ]
+ },
+ "nightstand": {
+  "kind": "furniture",
+  "sprite": "nightstand_1_rose",
+  "footprint": [
+   1,
+   1
+  ],
+  "surfacePx": 10
+ },
+ "wardrobe": {
+  "kind": "furniture",
+  "sprite": "wardrobe_1_sage",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "dresser": {
+  "kind": "furniture",
+  "sprite": "dresser_1_blue",
+  "footprint": [
+   1,
+   1
+  ],
+  "surfacePx": 14
+ },
+ "bookshelf": {
+  "kind": "furniture",
+  "sprite": "bookshelf_1_sage",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "sideboard": {
+  "kind": "furniture",
+  "sprite": "sideboard_1_blue",
+  "footprint": [
+   2,
+   1
+  ],
+  "surfacePx": 14
+ },
+ "storage-chest": {
+  "kind": "furniture",
+  "sprite": "storage_chest_1_blue",
+  "footprint": [
+   1,
+   1
+  ],
+  "surfacePx": 10
+ },
+ "kitchen-counter": {
+  "kind": "furniture",
+  "sprite": "kitchen_counter_1_blue",
+  "footprint": [
+   1,
+   1
+  ],
+  "surfacePx": 13
+ },
+ "kitchen-sink": {
+  "kind": "furniture",
+  "sprite": "kitchen_sink_1_blue",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "cooking-stove": {
+  "kind": "furniture",
+  "sprite": "cooking_stove_1_blue",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "pantry-shelf": {
+  "kind": "furniture",
+  "sprite": "pantry_shelf_1_blue",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "bath-tub": {
+  "kind": "furniture",
+  "sprite": "bath_tub_1_blue",
+  "footprint": [
+   1,
+   2
+  ]
+ },
+ "towel-stand": {
+  "kind": "furniture",
+  "sprite": "towel_stand_1_blue",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "vanity": {
+  "kind": "furniture",
+  "sprite": "vanity_1_rose",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "floor-lamp": {
+  "kind": "furniture",
+  "sprite": "floor_lamp_1_sage",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "potted-fern": {
+  "kind": "furniture",
+  "sprite": "potted_fern_1_rose",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "standing-clock": {
+  "kind": "furniture",
+  "sprite": "standing_clock_1_sage",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "fireplace": {
+  "kind": "furniture",
+  "sprite": "fireplace_1_sage",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "wall-shelf": {
+  "kind": "furniture",
+  "sprite": "wall_shelf_1_sage",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ "table-lamp": {
+  "kind": "addon",
+  "sprite": "table_lamp_1_sage"
+ },
+ "flower-vase": {
+  "kind": "addon",
+  "sprite": "flower_vase_1_rose"
+ },
+ "dish-rack": {
+  "kind": "addon",
+  "sprite": "dish_rack_1_blue"
+ }
+}

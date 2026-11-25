@@ -11,25 +11,26 @@ export interface ShopTab {
   subs: SubCategory[]
 }
 
-/** Tabs and sub-categories. Replace with data derived from src/data/catalog.json later. */
+/**
+ * Tabs and sub-categories. The Room tab ("furniture" category) is backed by src/data/items.json;
+ * Clothes still shows placeholder items.
+ */
 export const SHOP_TABS: ShopTab[] = [
   {
-    id: 'food',
-    label: 'Food',
-    subs: [
-      { id: 'snacks', label: 'Snacks' },
-      { id: 'drinks', label: 'Drinks' },
-    ],
-  },
-  {
     id: 'furniture',
-    label: 'Furniture',
+    label: 'Room',
     subs: [
-      { id: 'chairs', label: 'Chairs' },
+      { id: 'walls', label: 'Walls' },
+      { id: 'floors', label: 'Floors' },
+      { id: 'rugs', label: 'Rugs' },
+      { id: 'seating', label: 'Seating' },
       { id: 'tables', label: 'Tables' },
       { id: 'beds', label: 'Beds' },
-      { id: 'plants', label: 'Plants' },
-      { id: 'lamps', label: 'Lamps' },
+      { id: 'storage', label: 'Storage' },
+      { id: 'kitchen', label: 'Kitchen' },
+      { id: 'bath', label: 'Bath' },
+      { id: 'decor', label: 'Decor' },
+      { id: 'addons', label: 'Table add-ons' },
     ],
   },
   {

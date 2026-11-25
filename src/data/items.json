@@ -1,1 +1,322 @@
-[]
+[
+ {
+  "id": "wall-sage",
+  "category": "furniture",
+  "subcategory": "walls",
+  "name": "Sage walls",
+  "price": 20,
+  "sprite": "icons/wall-sage"
+ },
+ {
+  "id": "wall-rose",
+  "category": "furniture",
+  "subcategory": "walls",
+  "name": "Rose walls",
+  "price": 30,
+  "sprite": "icons/wall-rose"
+ },
+ {
+  "id": "wall-blue",
+  "category": "furniture",
+  "subcategory": "walls",
+  "name": "Blue walls",
+  "price": 30,
+  "sprite": "icons/wall-blue"
+ },
+ {
+  "id": "floor-oak",
+  "category": "furniture",
+  "subcategory": "floors",
+  "name": "Oak planks",
+  "price": 20,
+  "sprite": "icons/floor-oak"
+ },
+ {
+  "id": "floor-walnut",
+  "category": "furniture",
+  "subcategory": "floors",
+  "name": "Walnut planks",
+  "price": 30,
+  "sprite": "icons/floor-walnut"
+ },
+ {
+  "id": "floor-checker",
+  "category": "furniture",
+  "subcategory": "floors",
+  "name": "Checker tiles",
+  "price": 25,
+  "sprite": "icons/floor-checker"
+ },
+ {
+  "id": "rug-sage",
+  "category": "furniture",
+  "subcategory": "rugs",
+  "name": "Sage woven rug",
+  "price": 15,
+  "sprite": "icons/rug-sage"
+ },
+ {
+  "id": "rug-rose",
+  "category": "furniture",
+  "subcategory": "rugs",
+  "name": "Rose woven rug",
+  "price": 15,
+  "sprite": "icons/rug-rose"
+ },
+ {
+  "id": "rug-blue",
+  "category": "furniture",
+  "subcategory": "rugs",
+  "name": "Blue woven rug",
+  "price": 15,
+  "sprite": "icons/rug-blue"
+ },
+ {
+  "id": "armchair",
+  "category": "furniture",
+  "subcategory": "seating",
+  "name": "Armchair",
+  "price": 25,
+  "sprite": "icons/armchair"
+ },
+ {
+  "id": "sofa",
+  "category": "furniture",
+  "subcategory": "seating",
+  "name": "Sofa",
+  "price": 40,
+  "sprite": "icons/sofa"
+ },
+ {
+  "id": "dining-chair",
+  "category": "furniture",
+  "subcategory": "seating",
+  "name": "Dining chair",
+  "price": 12,
+  "sprite": "icons/dining-chair"
+ },
+ {
+  "id": "bench",
+  "category": "furniture",
+  "subcategory": "seating",
+  "name": "Bench",
+  "price": 18,
+  "sprite": "icons/bench"
+ },
+ {
+  "id": "writing-desk",
+  "category": "furniture",
+  "subcategory": "tables",
+  "name": "Writing desk",
+  "price": 35,
+  "sprite": "icons/writing-desk"
+ },
+ {
+  "id": "coffee-table",
+  "category": "furniture",
+  "subcategory": "tables",
+  "name": "Coffee table",
+  "price": 18,
+  "sprite": "icons/coffee-table"
+ },
+ {
+  "id": "round-table",
+  "category": "furniture",
+  "subcategory": "tables",
+  "name": "Round table",
+  "price": 22,
+  "sprite": "icons/round-table"
+ },
+ {
+  "id": "dining-table",
+  "category": "furniture",
+  "subcategory": "tables",
+  "name": "Dining table",
+  "price": 30,
+  "sprite": "icons/dining-table"
+ },
+ {
+  "id": "single-bed",
+  "category": "furniture",
+  "subcategory": "beds",
+  "name": "Single bed",
+  "price": 35,
+  "sprite": "icons/single-bed"
+ },
+ {
+  "id": "double-bed",
+  "category": "furniture",
+  "subcategory": "beds",
+  "name": "Double bed",
+  "price": 50,
+  "sprite": "icons/double-bed"
+ },
+ {
+  "id": "nightstand",
+  "category": "furniture",
+  "subcategory": "beds",
+  "name": "Nightstand",
+  "price": 15,
+  "sprite": "icons/nightstand"
+ },
+ {
+  "id": "wardrobe",
+  "category": "furniture",
+  "subcategory": "storage",
+  "name": "Wardrobe",
+  "price": 40,
+  "sprite": "icons/wardrobe"
+ },
+ {
+  "id": "dresser",
+  "category": "furniture",
+  "subcategory": "storage",
+  "name": "Dresser",
+  "price": 25,
+  "sprite": "icons/dresser"
+ },
+ {
+  "id": "bookshelf",
+  "category": "furniture",
+  "subcategory": "storage",
+  "name": "Bookshelf",
+  "price": 30,
+  "sprite": "icons/bookshelf"
+ },
+ {
+  "id": "sideboard",
+  "category": "furniture",
+  "subcategory": "storage",
+  "name": "Sideboard",
+  "price": 28,
+  "sprite": "icons/sideboard"
+ },
+ {
+  "id": "storage-chest",
+  "category": "furniture",
+  "subcategory": "storage",
+  "name": "Storage chest",
+  "price": 15,
+  "sprite": "icons/storage-chest"
+ },
+ {
+  "id": "kitchen-counter",
+  "category": "furniture",
+  "subcategory": "kitchen",
+  "name": "Kitchen counter",
+  "price": 20,
+  "sprite": "icons/kitchen-counter"
+ },
+ {
+  "id": "kitchen-sink",
+  "category": "furniture",
+  "subcategory": "kitchen",
+  "name": "Kitchen sink",
+  "price": 25,
+  "sprite": "icons/kitchen-sink"
+ },
+ {
+  "id": "cooking-stove",
+  "category": "furniture",
+  "subcategory": "kitchen",
+  "name": "Cooking stove",
+  "price": 30,
+  "sprite": "icons/cooking-stove"
+ },
+ {
+  "id": "pantry-shelf",
+  "category": "furniture",
+  "subcategory": "kitchen",
+  "name": "Pantry shelf",
+  "price": 25,
+  "sprite": "icons/pantry-shelf"
+ },
+ {
+  "id": "bath-tub",
+  "category": "furniture",
+  "subcategory": "bath",
+  "name": "Bath tub",
+  "price": 45,
+  "sprite": "icons/bath-tub"
+ },
+ {
+  "id": "towel-stand",
+  "category": "furniture",
+  "subcategory": "bath",
+  "name": "Towel stand",
+  "price": 10,
+  "sprite": "icons/towel-stand"
+ },
+ {
+  "id": "vanity",
+  "category": "furniture",
+  "subcategory": "bath",
+  "name": "Vanity",
+  "price": 30,
+  "sprite": "icons/vanity"
+ },
+ {
+  "id": "floor-lamp",
+  "category": "furniture",
+  "subcategory": "decor",
+  "name": "Floor lamp",
+  "price": 20,
+  "sprite": "icons/floor-lamp"
+ },
+ {
+  "id": "potted-fern",
+  "category": "furniture",
+  "subcategory": "decor",
+  "name": "Potted fern",
+  "price": 10,
+  "sprite": "icons/potted-fern"
+ },
+ {
+  "id": "standing-clock",
+  "category": "furniture",
+  "subcategory": "decor",
+  "name": "Standing clock",
+  "price": 35,
+  "sprite": "icons/standing-clock"
+ },
+ {
+  "id": "fireplace",
+  "category": "furniture",
+  "subcategory": "decor",
+  "name": "Fireplace",
+  "price": 50,
+  "sprite": "icons/fireplace"
+ },
+ {
+  "id": "wall-shelf",
+  "category": "furniture",
+  "subcategory": "decor",
+  "name": "Shelf",
+  "price": 15,
+  "sprite": "icons/wall-shelf"
+ },
+ {
+  "id": "table-lamp",
+  "category": "furniture",
+  "subcategory": "addons",
+  "name": "Table lamp",
+  "price": 8,
+  "sprite": "icons/table-lamp"
+ },
+ {
+  "id": "flower-vase",
+  "category": "furniture",
+  "subcategory": "addons",
+  "name": "Flower vase",
+  "price": 6,
+  "sprite": "icons/flower-vase"
+ },
+ {
+  "id": "dish-rack",
+  "category": "furniture",
+  "subcategory": "addons",
+  "name": "Dish rack",
+  "price": 6,
+  "sprite": "icons/dish-rack"
+ }
+]
