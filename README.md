@@ -73,7 +73,7 @@ Then open <http://localhost:8000/pomodoro/> and allow camera access when asked. 
 
 ## Room art
 
-Furniture uses the COZY INTERIORS pixel-art pack at its large size (`src/assets/cozy/`). Its licence allows using the art in this game but not redistributing the files, so keep this repository private. Walls, floors and shop icons are drawn in code from the room art.
+Furniture uses the COZY INTERIORS pixel-art pack at its large size (`src/assets/cozy/`). Its licence allows using the art in this game but not redistributing the files, so keep this repository private. Walls, floors and shop icons are drawn in code from the room art. The slime's parts come from `SLIME PIXEL/`; after changing that art, run `python3 scripts/make-slime-assets.py` (needs Pillow).
 
 ## Layout
 

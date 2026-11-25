@@ -7,6 +7,8 @@ interface Props {
   price: number
   state?: ItemState
   requiredLevel?: number
+  /** Shown instead of the price on a locked card (defaults to the level it needs). */
+  lockedText?: string
   selected?: boolean
   /** 128x128 shop icon. Without one a placeholder shape shows. */
   icon?: string
@@ -30,6 +32,7 @@ export function ItemCard({
   price,
   state = 'default',
   requiredLevel,
+  lockedText,
   selected = false,
   icon,
   stampLands = false,
@@ -54,7 +57,7 @@ export function ItemCard({
         <span className="card__name">{name}</span>
         <span className="card__price">
           {state === 'locked' ? (
-            `Needs level ${requiredLevel}`
+            (lockedText ?? `Needs level ${requiredLevel}`)
           ) : (
             <>
               <StitchIcon />

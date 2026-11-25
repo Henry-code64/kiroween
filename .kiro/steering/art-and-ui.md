@@ -9,7 +9,9 @@
 - Shop cards show a 128x128 icon per item, made from the room art in `src/room/shopIcons.ts`, never the room sprite itself.
 
 ## Pixel art (slime and UI)
-- Slime sprites are 32x32 (placeholder 22x9 until real art arrives).
+- The room slime is layered art from `SLIME PIXEL/`, reduced to 64x64 parts in `src/assets/slime/` by `scripts/make-slime-assets.py`. In the room it stands 32x32 room pixels: one art pixel is half a room pixel, so the room canvas renders at display scale x device pixel ratio.
+- Frames 1 and 2 alternate every second; every layer uses the same frame number as the body. The art faces down-left; down-right is mirrored; the two up facings show the back (no eyes, mouth or moustache). The camera's back view draws under the body.
+- Layer and mood rules live in `src/core/slime.ts`.
 - Pixel sprites use `image-rendering: pixelated` and whole-number scaling.
 
 ## Sprites

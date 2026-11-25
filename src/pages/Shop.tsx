@@ -7,9 +7,13 @@ import { StitchIcon, StitchPill } from '../components/StitchPill'
 import { Tabs } from '../components/Tabs'
 import { CATALOG, shopState } from '../core/game'
 import { roomDef } from '../core/room'
+import { accessoryDef } from '../core/slime'
 import { useShopIcon } from '../room/shopIcons'
-import { SHOP_TABS, placeholderItems } from './shopData'
+import { SHOP_TABS } from './shopData'
 import type { GameStore } from './useGame'
+
+/** Developer tools show under `npm run dev`, or on any build opened with `?dev` in the address. */
+const DEV_TOOLS = import.meta.env.DEV || new URLSearchParams(window.location.search).has('dev')
 
 interface ShopItem {
   id: string
@@ -41,7 +45,7 @@ export function Shop({ store }: { store: GameStore }) {
   const items: ShopItem[] =
     catalog.length > 0
       ? catalog.map((i) => ({ id: i.id, name: i.name, price: i.price, requiredLevel: i.requiredLevel, state: shopState(game, i), real: true }))
-      : placeholderItems(sub.id).map((i) => ({ ...i, real: false }))
+      : []
   const selected = items.find((i) => i.id === selectedId) ?? items[0]
   const changeTab = (id: string) => {
     setTabId(id)
@@ -56,20 +60,24 @@ export function Shop({ store }: { store: GameStore }) {
     selected.state === 'owned'
       ? 'Owned'
       : selected.state === 'locked'
-        ? `Needs level ${selected.requiredLevel}`
+        ? accessoryDef(selected.id)
+          ? 'Unlocks when you finish a study session'
+          : `Needs level ${selected.requiredLevel}`
         : selected.state === 'unaffordable'
           ? 'Not enough stitches'
           : `Buy for ${selected.price} stitches`
   const kind = roomDef(selected.id)?.kind
+  const wearable = selected.real && selected.state === 'owned' && accessoryDef(selected.id) !== undefined
+  const wearing = game.wornItems.includes(selected.id)
+  const where = accessoryDef(selected.id) ? 'your slime wears it' : ((kind && WHERE[kind]) ?? 'goes in your room')
+  const priceText = accessoryDef(selected.id) ? 'A reward for finishing a study session' : `${selected.price} stitches`
   return (
     <main className="page page--shop">
       <h1>Shop</h1>
       <div className="shop__head">
         <Tabs label="Shop categories" tabs={SHOP_TABS} active={tab.id} onChange={changeTab} />
         <StitchPill amount={game.stitches} />
-        {import.meta.env.DEV && (
-          <Button onClick={() => dispatch({ type: 'grantStitches', amount: 100 })}>Add 100 stitches (dev only)</Button>
-        )}
+        {DEV_TOOLS && <Button onClick={() => dispatch({ type: 'grantStitches', amount: 100 })}>Add 100 stitches (dev only)</Button>}
       </div>
       <div className="shop__body">
         <aside className="sidebar" aria-label={`${tab.label} types`}>
@@ -104,13 +112,19 @@ export function Shop({ store }: { store: GameStore }) {
             <div>
               <p className="buybar__name">{selected.name}</p>
               <p className="small muted">
-                <StitchIcon /> {selected.price} stitches, {(kind && WHERE[kind]) ?? 'goes in your room'}
-                {selected.state === 'owned' && kind !== 'wall' && kind !== 'floor' ? '. Add it with Edit room on Home.' : ''}
+                {!accessoryDef(selected.id) && <StitchIcon />} {priceText}, {where}
+                {selected.state === 'owned' && kind !== undefined && kind !== 'wall' && kind !== 'floor' ? '. Add it with Edit room on Home.' : ''}
               </p>
             </div>
-            <Button variant="primary" disabled={!selected.real || selected.state !== 'default'} onClick={buy}>
-              {buyLabel}
-            </Button>
+            {wearable ? (
+              <Button variant="primary" onClick={() => dispatch({ type: 'toggleWear', id: selected.id })}>
+                {wearing ? `Take off ${selected.name.toLowerCase()}` : `Wear ${selected.name.toLowerCase()}`}
+              </Button>
+            ) : (
+              <Button variant="primary" disabled={!selected.real || selected.state !== 'default'} onClick={buy}>
+                {buyLabel}
+              </Button>
+            )}
           </Panel>
         </div>
       </div>
@@ -127,6 +141,7 @@ function ShopCard({ item, selected, stampLands, onSelect }: { item: ShopItem; se
       price={item.price}
       state={item.state}
       requiredLevel={item.requiredLevel}
+      lockedText={accessoryDef(item.id) ? 'Study reward' : undefined}
       icon={item.real ? icon : undefined}
       selected={selected}
       stampLands={stampLands}
