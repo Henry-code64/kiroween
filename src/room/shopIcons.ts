@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { roomDef, spriteKey } from '../core/room'
+import { accessoryDef, slimeLayers } from '../core/slime'
 import { ORIGIN, ROOM_VIEW } from '../core/roomLayout'
 import { drawBackScenery } from './roomScenery'
 import { loadSprite } from './roomSprites'
+import { composeSlime, loadSlimeParts } from './slimeArt'
 
 /**
  * Shop icons, 128x128, made in the browser from the room art: a framed tile with the piece at a
@@ -39,11 +41,11 @@ function fit(ctx: CanvasRenderingContext2D, src: CanvasImageSource, sx: number, 
   ctx.drawImage(src, sx, sy, sw, sh, Math.round((SIZE - w) / 2), Math.round((SIZE - h) / 2), w, h)
 }
 
-/** Visible bounds of an image. */
-function bounds(img: HTMLImageElement): [number, number, number, number] {
+/** Visible bounds of an image or canvas. */
+function bounds(img: HTMLImageElement | HTMLCanvasElement): [number, number, number, number] {
   const c = document.createElement('canvas')
-  c.width = img.naturalWidth
-  c.height = img.naturalHeight
+  c.width = img instanceof HTMLImageElement ? img.naturalWidth : img.width
+  c.height = img instanceof HTMLImageElement ? img.naturalHeight : img.height
   const g = c.getContext('2d', { willReadFrequently: true })!
   g.drawImage(img, 0, 0)
   const d = g.getImageData(0, 0, c.width, c.height).data
@@ -59,7 +61,21 @@ function bounds(img: HTMLImageElement): [number, number, number, number] {
   return x1 < 0 ? [0, 0, c.width, c.height] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1]
 }
 
+/** Clothes: the slime wearing the accessory, facing the player. */
+async function makeAccessoryIcon(id: string): Promise<string | undefined> {
+  const look = slimeLayers('happy', 'downLeft', 1, { idleMouth: 'happy', angryMouth: 'neutral' }, [id])
+  await loadSlimeParts(look.layers)
+  const art = document.createElement('canvas')
+  art.width = 64
+  art.height = 64
+  art.getContext('2d')!.drawImage(composeSlime(look), 0, 0)
+  const [c, ctx] = frame()
+  fit(ctx, art, ...bounds(art))
+  return c.toDataURL('image/png')
+}
+
 async function makeIcon(id: string): Promise<string | undefined> {
+  if (accessoryDef(id)) return makeAccessoryIcon(id)
   const def = roomDef(id)
   if (!def) return undefined
   const [c, ctx] = frame()

@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
+import { catalogItem, rewardFor } from '../core/game'
+import type { FocusReading } from '../core/slime'
 import { Button } from '../components/Button'
 import { RoomEditor, runEditCommand } from '../room/RoomEditor'
 import type { EditCommand } from '../room/RoomEditor'
@@ -40,6 +43,48 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
     setEditing((e) => !e)
     select(null)
   }
+  // Slime mood: a gift when a study session finishes, sad when one is stopped early, angry after
+  // two minutes of looking away while studying, happy while focused.
+  const [focus, setFocus] = useState<FocusReading>(null)
+  const [distractedMs, setDistractedMs] = useState(0)
+  // `n` makes each reaction a new value, so a repeat (sad twice) still restarts its 6 s.
+  const [reaction, setReaction] = useState<{ kind: 'gifting' | 'sad'; n: number } | null>(null)
+  const [unlocked, setUnlocked] = useState<string | null>(null)
+  const studying = timer.timer.phase === 'study' && !timer.timer.paused
+  const timerRunning = timer.timer.phase !== 'idle' && !timer.timer.paused
+  const prev = useRef(timer.timer)
+  useEffect(() => {
+    const before = prev.current
+    prev.current = timer.timer
+    if (before.phase !== 'study' || timer.timer.phase !== 'idle') return
+    const finished = timer.timer.finishedCount > before.finishedCount
+    setReaction((r) => ({ kind: finished ? 'gifting' : 'sad', n: (r?.n ?? 0) + 1 }))
+    if (finished) {
+      // Finishing a study session is the only way to unlock an accessory.
+      const roll = Math.random()
+      setUnlocked(rewardFor(game, roll))
+      dispatch({ type: 'finishStudy', roll })
+    }
+  }, [timer.timer, game, dispatch])
+  // The reaction ends on its own timer, so other timer updates cannot cancel it.
+  useEffect(() => {
+    if (!reaction) return
+    const id = setTimeout(() => {
+      setReaction(null)
+      setUnlocked(null)
+    }, REACTION_MS)
+    return () => clearTimeout(id)
+  }, [reaction])
+  useEffect(() => {
+    if (!studying) {
+      setDistractedMs(0)
+      return
+    }
+    const id = setInterval(() => setDistractedMs((d) => trackDistraction(d, true, focus, 1000)), 1000)
+    return () => clearInterval(id)
+  }, [studying, focus])
+  const mood = slimeMood({ reaction: reaction?.kind ?? null, studying, focus, distractedMs })
+
   const time = formatTime(timer.remainingSec)
   const { phase, paused } = timer.timer
   const label = phase === 'idle' ? 'not started' : paused ? 'paused' : phase === 'break' ? 'on a break' : 'studying'
@@ -65,11 +110,18 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
           onSelect={select}
           onMoveTo={(id, x, y) => dispatch({ type: 'moveTo', id, x, y })}
           onKeyCommand={command}
+          mood={mood}
+          walking={timerRunning}
           slimeOut={desktop.slimeOut}
           onCallBack={desktop.callBack}
         />
+        {reaction?.kind === 'gifting' && (
+          <p className="room-reward" role="status">
+            {unlocked ? `Session done! You unlocked: ${catalogItem(unlocked)?.name ?? unlocked}.` : 'Session done! You have every accessory.'}
+          </p>
+        )}
         <div className="hero__bottom">
-          <WebcamPanel open={consentOpen} onOpenChange={onConsentOpenChange} onConsent={onConsent} />
+          <WebcamPanel open={consentOpen} onOpenChange={onConsentOpenChange} onConsent={onConsent} onFocusChange={setFocus} />
         </div>
         <div className="hero__timer">
           {/* While editing, the editor takes the timer's place. The timer keeps running and shows in the pill. */}

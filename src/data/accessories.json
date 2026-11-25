@@ -1,0 +1,8 @@
+{
+ "hat": { "slot": "head", "art": "hat" },
+ "bow": { "slot": "head", "art": "bow" },
+ "sprout": { "slot": "head", "art": "sprout" },
+ "headphones": { "slot": "ears", "art": "headphone" },
+ "moustache": { "slot": "face", "art": "moustache", "frontOnly": true },
+ "camera": { "slot": "body", "art": "camera", "backArt": "camera-back", "backUnderBody": true }
+}

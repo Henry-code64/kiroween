@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import { Button } from '../components/Button'
-import { ROOM_SIZE, cellsOf, slimeCell } from '../core/room'
+import { ROOM_SIZE, cellsOf } from '../core/room'
 import { ROOM_VIEW, roomDrawList, toGrid, toScreen } from '../core/roomLayout'
 import type { DrawOp } from '../core/roomLayout'
 import type { SaveData } from '../core/save'
 import { roomDef } from '../core/room'
-import { SlimePlaceholder } from './SlimePlaceholder'
+import type { Mood } from '../core/slime'
 import { drawBackScenery, drawFrontWalls } from './roomScenery'
 import { isOpaqueAt, spriteImage } from './roomSprites'
+import { SLIME_ART, SLIME_PIVOT, SLIME_ROOM_SCALE, composeSlime, preloadSlime } from './slimeArt'
+import { useSlime } from './useSlime'
+import type { SlimeView } from './useSlime'
 
 // The load sequence plays once per page load, not on every return to Home.
 let introPlayed = false
@@ -24,6 +27,10 @@ interface Props {
   onMoveTo?: (id: string, x: number, y: number) => void
   /** Arrow keys, R and Delete while the room has keyboard focus. */
   onKeyCommand?: (command: EditCommand) => void
+  /** The slime's expression. */
+  mood?: Mood
+  /** The slime only walks while the timer runs. */
+  walking?: boolean
   /** The slime is popped out on the desktop (desktop wrapper only). */
   slimeOut?: boolean
   onCallBack?: () => void
@@ -34,22 +41,36 @@ interface Props {
  * It is drawn at the art's own pixel size (ROOM_VIEW) and shown at the largest whole-number scale
  * that fits its box, so it follows window resizes while its size in tiles never changes.
  */
-export function RoomCanvas({ game, editing = false, selectedId = null, onSelect, onMoveTo, onKeyCommand, slimeOut = false, onCallBack }: Props) {
+export function RoomCanvas({ game, editing = false, selectedId = null, onSelect, onMoveTo, onKeyCommand, mood = 'idle', walking = false, slimeOut = false, onCallBack }: Props) {
   const fit = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [scale, setScale] = useState(1)
   const [loaded, setLoaded] = useState(0) // bumps as sprites finish loading
   const [intro] = useState(() => !introPlayed)
+  const [dpr, setDpr] = useState(() => window.devicePixelRatio || 1)
+  const [drop, setDrop] = useState(() => (intro && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? -16 : 0))
+  const showSlime = !editing && !slimeOut
+  const slime = useSlime(game.placedItems, mood, game.wornItems, showSlime, walking)
   const drag = useRef<{ id: string; pointer: number; start: [number, number]; item: [number, number] } | null>(null)
 
   useEffect(() => {
     introPlayed = true
   }, [])
 
+  // Intro: after the 600 ms lamp glow the slime drops in, 6 hard steps over 360 ms.
+  useEffect(() => {
+    if (drop === 0) return
+    const timers = Array.from({ length: 6 }, (_, i) => setTimeout(() => setDrop(-16 + ((i + 1) * 16) / 6), 600 + i * 60))
+    return () => timers.forEach(clearTimeout)
+  }, [])
+
   useEffect(() => {
     const el = fit.current
     if (!el) return
-    const update = () => setScale(Math.max(1, Math.floor(Math.min(el.clientWidth / ROOM_VIEW.w, el.clientHeight / ROOM_VIEW.h))))
+    const update = () => {
+      setScale(Math.max(1, Math.floor(Math.min(el.clientWidth / ROOM_VIEW.w, el.clientHeight / ROOM_VIEW.h))))
+      setDpr(window.devicePixelRatio || 1)
+    }
     update()
     const ro = new ResizeObserver(update)
     ro.observe(el)
@@ -58,27 +79,47 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
 
   const ops = useMemo(() => roomDrawList(game), [game])
   const onSpriteLoad = useCallback(() => setLoaded((n) => n + 1), [])
+  useEffect(() => preloadSlime(onSpriteLoad), [onSpriteLoad])
   const wallStyle = roomDef(game.wallStyle)?.style ?? 'sage'
   const floorStyle = roomDef(game.floorStyle)?.style ?? 'oak'
 
+  // The canvas backing is the room view times the display scale and pixel ratio, so room pixels
+  // and the slime's half-size pixels both land on whole device pixels.
+  const k = scale * dpr
   useEffect(() => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx) return
+    const el = canvas.current
+    const ctx = el?.getContext('2d')
+    if (!el || !ctx) return
+    const w = Math.round(ROOM_VIEW.w * k)
+    const h = Math.round(ROOM_VIEW.h * k)
+    if (el.width !== w) el.width = w
+    if (el.height !== h) el.height = h
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, w, h)
+    ctx.setTransform(k, 0, 0, k, 0, 0)
     ctx.imageSmoothingEnabled = false
-    drawBackScenery(ctx, wallStyle, floorStyle)
+    ctx.drawImage(scenery(wallStyle, floorStyle), 0, 0)
+    // The slime goes in front of anything whose far corner is not past its own.
+    const slimeDepth = Math.max(...slime.cells.map(([x, y]) => x + y + 2))
+    let slimeDrawn = !showSlime
     let gridDrawn = false
     for (const o of ops) {
       if (editing && !gridDrawn && o.layer > 0) {
         drawGrid(ctx)
         gridDrawn = true
       }
+      if (!slimeDrawn && o.layer === 2 && o.depth > slimeDepth) {
+        drawSlime(ctx, slime, drop, onSpriteLoad)
+        slimeDrawn = true
+      }
       const img = spriteImage(o.sprite, onSpriteLoad)
       if (img) ctx.drawImage(img, o.x, o.y)
     }
     if (editing && !gridDrawn) drawGrid(ctx)
+    if (!slimeDrawn) drawSlime(ctx, slime, drop, onSpriteLoad)
     drawFrontWalls(ctx, wallStyle)
-    if (editing && selectedId) drawSelection(ctx, game, selectedId, getComputedStyle(canvas.current!).getPropertyValue('--lamp').trim() || '#f5b04a')
-  }, [ops, loaded, editing, selectedId, game, onSpriteLoad, wallStyle, floorStyle])
+    if (editing && selectedId) drawSelection(ctx, game, selectedId, getComputedStyle(el).getPropertyValue('--lamp').trim() || '#f5b04a')
+  }, [ops, loaded, editing, selectedId, game, onSpriteLoad, wallStyle, floorStyle, k, slime, showSlime, drop])
 
   /** Pointer position in room pixels. */
   const roomPoint = (e: PointerEvent<HTMLCanvasElement>): [number, number] => {
@@ -127,15 +168,10 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
     e.preventDefault()
   }
 
-  const [cx, cy] = slimeCell(game.placedItems)
-  const [sx, sy] = toScreen(cx + 0.5, cy + 0.5)
   const stageStyle = {
     '--scale': scale,
     width: `${ROOM_VIEW.w * scale}px`,
     height: `${ROOM_VIEW.h * scale}px`,
-    '--slime-x': `${sx * scale}px`,
-    '--slime-y': `${sy * scale}px`,
-    '--slime-w': `${22 * scale}px`, // the 22 px placeholder slime, one slime pixel per room pixel
   } as CSSProperties
 
   return (
@@ -143,11 +179,9 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
       <div className={intro ? 'room-stage intro' : 'room-stage'} data-editing={editing || undefined} style={stageStyle}>
         <canvas
           ref={canvas}
-          width={ROOM_VIEW.w}
-          height={ROOM_VIEW.h}
           className="room-canvas"
           role="img"
-          aria-label={editing ? 'Your room, editing. Select an item, then use the arrow keys to move it one tile, R to turn it, Delete to put it away.' : 'Your room'}
+          aria-label={editing ? 'Your room, editing. Select an item, then use the arrow keys to move it one tile, R to turn it, Delete to put it away.' : `Your room. Your slime looks ${MOOD_TEXT[mood]}.`}
           tabIndex={editing ? 0 : -1}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -163,12 +197,40 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
               Call slime back
             </Button>
           </div>
-        ) : (
-          !editing && <SlimePlaceholder />
-        )}
+        ) : null}
       </div>
     </div>
   )
+}
+
+const MOOD_TEXT: Record<Mood, string> = { idle: 'calm', happy: 'happy', angry: 'cross', sad: 'sad', gifting: 'proud, holding out a gift' }
+
+/** Back walls and floor at the room's own size, cached per style. */
+const sceneryCache = new Map<string, HTMLCanvasElement>()
+function scenery(wallStyle: string, floorStyle: string): HTMLCanvasElement {
+  const key = `${wallStyle}|${floorStyle}`
+  let c = sceneryCache.get(key)
+  if (!c) {
+    c = document.createElement('canvas')
+    c.width = ROOM_VIEW.w
+    c.height = ROOM_VIEW.h
+    drawBackScenery(c.getContext('2d')!, wallStyle, floorStyle)
+    sceneryCache.set(key, c)
+  }
+  return c
+}
+
+/** A flat pixel shadow under the slime, then the slime itself (64 px art at half a room pixel). */
+function drawSlime(ctx: CanvasRenderingContext2D, s: SlimeView, drop: number, onLoad: () => void) {
+  const [fx, fy] = toScreen(s.gx, s.gy)
+  const x = Math.round(fx * 2) / 2
+  const y = Math.round(fy * 2) / 2
+  ctx.fillStyle = 'rgba(60, 40, 28, 0.25)' // art colour, matches the pack's contact shadows
+  ctx.fillRect(x - 8, y - 1.5, 16, 3)
+  ctx.fillRect(x - 6, y - 2.5, 12, 5)
+  const pivotX = s.look.mirror ? SLIME_ART - SLIME_PIVOT.x : SLIME_PIVOT.x
+  const size = SLIME_ART * SLIME_ROOM_SCALE
+  ctx.drawImage(composeSlime(s.look, onLoad), x - pivotX * SLIME_ROOM_SCALE, y - SLIME_PIVOT.y * SLIME_ROOM_SCALE + drop, size, size)
 }
 
 /** The top-most placed item whose visible pixels are under (x, y). */

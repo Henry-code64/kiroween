@@ -1,12 +1,13 @@
 import { z } from 'zod'
 import { checkPlacement, isPlaceable, roomDef } from './room'
+import { accessoryDef } from './slime'
 import type { Placement } from './room'
 
 /**
  * Versioned save, stored as JSON under one localStorage key (the storage itself lives outside
  * src/core). Loading never throws: missing, malformed or inconsistent data gives a fresh save.
  */
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 export const SAVE_KEY = 'studySlime.save'
 
 export interface SaveData {
@@ -21,6 +22,8 @@ export interface SaveData {
   /** Owned wall and floor items currently used by the room. */
   wallStyle: string
   floorStyle: string
+  /** Owned accessories the slime wears, at most one per slot. */
+  wornItems: string[]
 }
 
 const count = z.number().int().min(0)
@@ -37,6 +40,7 @@ const schema = z.object({
   petColor: z.string(),
   wallStyle: z.string(),
   floorStyle: z.string(),
+  wornItems: z.array(z.string()),
 })
 
 /** The room a new player starts with. */
@@ -60,6 +64,7 @@ export function defaultSave(): SaveData {
     petColor: 'green',
     wallStyle: 'wall-sage',
     floorStyle: 'floor-oak',
+    wornItems: [],
   }
 }
 
@@ -69,6 +74,8 @@ export function isConsistent(s: SaveData): boolean {
   if (owned.size !== s.ownedItems.length) return false
   if (!owned.has(s.wallStyle) || roomDef(s.wallStyle)?.kind !== 'wall') return false
   if (!owned.has(s.floorStyle) || roomDef(s.floorStyle)?.kind !== 'floor') return false
+  const slots = s.wornItems.map((id) => accessoryDef(id)?.slot)
+  if (!s.wornItems.every((id) => owned.has(id)) || slots.some((slot) => slot === undefined) || new Set(slots).size !== slots.length) return false
   const ids = s.placedItems.map((p) => p.id)
   if (new Set(ids).size !== ids.length) return false
   if (!ids.every((id) => owned.has(id) && isPlaceable(id))) return false
@@ -97,11 +104,18 @@ export function migrateV1(data: unknown): SaveData | null {
   return { ...defaultSave(), stitches, exp, level, energy, petColor }
 }
 
+/** Version 2 had no accessories: the slime starts with none worn. */
+export function migrateV2(data: unknown): SaveData | null {
+  if (typeof data !== 'object' || data === null || (data as { version?: unknown }).version !== 2) return null
+  const parsed = schema.safeParse({ ...data, version: SAVE_VERSION, wornItems: [] })
+  return parsed.success && isConsistent(parsed.data) ? parsed.data : null
+}
+
 export function parseSave(raw: string | null): SaveData {
   if (raw === null) return defaultSave()
   try {
     const data: unknown = JSON.parse(raw)
-    const migrated = migrateV1(data)
+    const migrated = migrateV1(data) ?? migrateV2(data)
     if (migrated) return migrated
     const parsed = schema.safeParse(data)
     if (!parsed.success) return defaultSave()

@@ -223,9 +223,6 @@
 }
 
 .room-stage {
-  --pet-body: #3f9f4a;
-  --pet-light: #6fd17a;
-  --pet-eye: #102010;
   position: absolute;
   inset: 0;
   /* width and height are set inline: the fixed room view times the fit scale */
@@ -262,39 +259,6 @@
   );
 }
 
-.slime {
-  position: absolute;
-  left: var(--slime-x);
-  top: var(--slime-y);
-  width: var(--slime-w);
-  transform: translate(-50%, -100%);
-  pointer-events: none;
-}
-
-.slime__body {
-  display: block;
-  width: 100%;
-  height: auto;
-  transform-origin: 50% 100%;
-  shape-rendering: crispEdges;
-}
-
-.slime__fill {
-  fill: var(--pet-body);
-}
-
-.slime__light {
-  fill: var(--pet-light);
-}
-
-.slime__eye,
-.slime__mouth {
-  fill: var(--pet-eye);
-}
-
-.slime__tear {
-  fill: var(--bone-dim);
-}
 
 /* Shown instead of the slime while it is popped out on the desktop. */
 .room-note {
@@ -573,4 +537,20 @@
   min-height: 1.6em;
   margin: 0;
   color: var(--ember);
+}
+
+/* Shown in the room while the slime holds out its gift. */
+.room-reward {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--space) * 9);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--space) calc(var(--space) * 2);
+  background: var(--wall);
+  border: 3px solid var(--slime);
+  box-shadow: var(--shadow);
+  color: var(--slime);
+  font-weight: 700;
+  z-index: 1;
 }

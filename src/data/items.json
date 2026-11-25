@@ -318,5 +318,53 @@
   "name": "Dish rack",
   "price": 6,
   "sprite": "icons/dish-rack"
+ },
+ {
+  "id": "hat",
+  "category": "clothes",
+  "subcategory": "head",
+  "name": "Top hat",
+  "price": 30,
+  "sprite": "icons/hat"
+ },
+ {
+  "id": "bow",
+  "category": "clothes",
+  "subcategory": "head",
+  "name": "Bow",
+  "price": 15,
+  "sprite": "icons/bow"
+ },
+ {
+  "id": "sprout",
+  "category": "clothes",
+  "subcategory": "head",
+  "name": "Sprout",
+  "price": 10,
+  "sprite": "icons/sprout"
+ },
+ {
+  "id": "headphones",
+  "category": "clothes",
+  "subcategory": "extras",
+  "name": "Headphones",
+  "price": 25,
+  "sprite": "icons/headphones"
+ },
+ {
+  "id": "moustache",
+  "category": "clothes",
+  "subcategory": "extras",
+  "name": "Moustache",
+  "price": 12,
+  "sprite": "icons/moustache"
+ },
+ {
+  "id": "camera",
+  "category": "clothes",
+  "subcategory": "extras",
+  "name": "Camera",
+  "price": 35,
+  "sprite": "icons/camera"
  }
 ]
