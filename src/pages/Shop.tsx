@@ -3,7 +3,7 @@ import { Button } from '../components/Button'
 import { ItemCard } from '../components/ItemCard'
 import type { ItemState } from '../components/ItemCard'
 import { Panel } from '../components/Panel'
-import { StitchIcon, StitchPill } from '../components/StitchPill'
+import { CoinIcon, CoinPill } from '../components/CoinPill'
 import { Tabs } from '../components/Tabs'
 import { CATALOG, shopState } from '../core/game'
 import { roomDef } from '../core/room'
@@ -64,20 +64,20 @@ export function Shop({ store }: { store: GameStore }) {
           ? 'Unlocks when you finish a study session'
           : `Needs level ${selected.requiredLevel}`
         : selected.state === 'unaffordable'
-          ? 'Not enough stitches'
-          : `Buy for ${selected.price} stitches`
+          ? 'Not enough coins'
+          : `Buy for ${selected.price} coins`
   const kind = roomDef(selected.id)?.kind
   const wearable = selected.real && selected.state === 'owned' && accessoryDef(selected.id) !== undefined
   const wearing = game.wornItems.includes(selected.id)
   const where = accessoryDef(selected.id) ? 'your slime wears it' : ((kind && WHERE[kind]) ?? 'goes in your room')
-  const priceText = accessoryDef(selected.id) ? 'A reward for finishing a study session' : `${selected.price} stitches`
+  const priceText = accessoryDef(selected.id) ? 'A reward for finishing a study session' : `${selected.price} coins`
   return (
     <main className="page page--shop">
       <h1>Shop</h1>
       <div className="shop__head">
         <Tabs label="Shop categories" tabs={SHOP_TABS} active={tab.id} onChange={changeTab} />
-        <StitchPill amount={game.stitches} />
-        {DEV_TOOLS && <Button onClick={() => dispatch({ type: 'grantStitches', amount: 100 })}>Add 100 stitches (dev only)</Button>}
+        <CoinPill amount={game.coins} />
+        {DEV_TOOLS && <Button onClick={() => dispatch({ type: 'grantCoins', amount: 100 })}>Add 100 coins (dev only)</Button>}
       </div>
       <div className="shop__body">
         <aside className="sidebar" aria-label={`${tab.label} types`}>
@@ -112,7 +112,7 @@ export function Shop({ store }: { store: GameStore }) {
             <div>
               <p className="buybar__name">{selected.name}</p>
               <p className="small muted">
-                {!accessoryDef(selected.id) && <StitchIcon />} {priceText}, {where}
+                {!accessoryDef(selected.id) && <CoinIcon />} {priceText}, {where}
                 {selected.state === 'owned' && kind !== undefined && kind !== 'wall' && kind !== 'floor' ? '. Add it with Edit room on Home.' : ''}
               </p>
             </div>

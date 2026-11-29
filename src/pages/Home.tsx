@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
-import { catalogItem, rewardFor } from '../core/game'
+import { catalogItem, coinsForSession, rewardFor } from '../core/game'
 import type { FocusReading } from '../core/slime'
 import { Button } from '../components/Button'
 import { RoomEditor, runEditCommand } from '../room/RoomEditor'
@@ -50,6 +50,7 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
   // `n` makes each reaction a new value, so a repeat (sad twice) still restarts its 6 s.
   const [reaction, setReaction] = useState<{ kind: 'gifting' | 'sad'; n: number } | null>(null)
   const [unlocked, setUnlocked] = useState<string | null>(null)
+  const [earned, setEarned] = useState(0)
   const studying = timer.timer.phase === 'study' && !timer.timer.paused
   const timerRunning = timer.timer.phase !== 'idle' && !timer.timer.paused
   const prev = useRef(timer.timer)
@@ -63,7 +64,8 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
       // Finishing a study session is the only way to unlock an accessory.
       const roll = Math.random()
       setUnlocked(rewardFor(game, roll))
-      dispatch({ type: 'finishStudy', roll })
+      setEarned(coinsForSession(before.studyMinutes))
+      dispatch({ type: 'finishStudy', minutes: before.studyMinutes, roll })
     }
   }, [timer.timer, game, dispatch])
   // The reaction ends on its own timer, so other timer updates cannot cancel it.
@@ -117,7 +119,8 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
         />
         {reaction?.kind === 'gifting' && (
           <p className="room-reward" role="status">
-            {unlocked ? `Session done! You unlocked: ${catalogItem(unlocked)?.name ?? unlocked}.` : 'Session done! You have every accessory.'}
+            {`Session done! +${earned} ${earned === 1 ? 'coin' : 'coins'}. `}
+            {unlocked ? `You unlocked: ${catalogItem(unlocked)?.name ?? unlocked}.` : 'You have every accessory.'}
           </p>
         )}
         <div className="hero__bottom">

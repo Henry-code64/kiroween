@@ -6,9 +6,6 @@
 - Always offer "Start without webcam". The app must be fully usable without the camera.
 - Stop the camera stream when the timer ends, the user stops it, or the page closes.
 
-## Gentle mode
-- A Gentle mode with no jumpscare, no sudden sounds and no startling visuals. Away or distracted states get a soft nudge only.
-- The default behaviour must also avoid harsh effects. Any scare effect is opt-in and off in Gentle mode.
 
 ## Visual safety
 No flashing or strobing effects, at any rate. Keep fades and transitions smooth.

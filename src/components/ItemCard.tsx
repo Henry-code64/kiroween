@@ -1,4 +1,4 @@
-import { StitchIcon } from './StitchPill'
+import { CoinIcon } from './CoinPill'
 
 export type ItemState = 'default' | 'owned' | 'locked' | 'unaffordable'
 
@@ -60,9 +60,9 @@ export function ItemCard({
             (lockedText ?? `Needs level ${requiredLevel}`)
           ) : (
             <>
-              <StitchIcon />
+              <CoinIcon />
               {price}
-              <span className="visually-hidden"> stitches</span>
+              <span className="visually-hidden"> coins</span>
             </>
           )}
         </span>

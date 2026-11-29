@@ -1,6 +1,6 @@
 # Study Slime
 
-A Halloween-themed study timer with a pixel-art slime pet (Kiroween 2026, Frankenstein category). The pet lives in an isometric corner room. While you study, your webcam feeds a Teachable Machine model that runs in the browser and checks whether you are focused. Focused time earns stitches and EXP, which you spend in the Shop on food, furniture and clothes for the pet. Progress is saved in your browser. There are no accounts, and webcam video never leaves your device.
+A Halloween-themed study timer with a pixel-art slime pet (Kiroween 2026, Frankenstein category). The pet lives in an isometric corner room. While you study, your webcam feeds a Teachable Machine model that runs in the browser and checks whether you are focused. Focused time earns coins and EXP, which you spend in the Shop on food, furniture and clothes for the pet. Progress is saved in your browser. There are no accounts, and webcam video never leaves your device.
 
 ## Requirements
 
@@ -55,7 +55,7 @@ The overlay is click-through everywhere except the slime, the room miniature and
 
 The desktop app listens on `ws://127.0.0.1:47821` (falls back to 47822 to 47825), on this computer only. It accepts connections only from the website's own address (`PRODUCTION_ORIGIN` in `desktop/src/config.ts`, a placeholder for now, plus `http://localhost:5173` in development builds). Every message is checked, and anything unknown, malformed, binary, over 64 KB or too frequent closes the connection. A launch link carries a one-time token that skips the question once.
 
-The website sends only the timer and the pet state. It does not have stitches, levels, placed decor, Gentle mode or camera focus detection yet, so the desktop gets neutral values for those (Gentle mode on, no focus reading).
+The website sends only the timer and the pet state. It does not have coins, levels, placed decor, Gentle mode or camera focus detection yet, so the desktop gets neutral values for those (Gentle mode on, no focus reading).
 
 ### Notes
 
@@ -80,7 +80,7 @@ Furniture uses the COZY INTERIORS pixel-art pack at its large size (`src/assets/
 - `src/core`: pure game logic, no UI or DOM
 - `src/room`: canvas room and pet
 - `src/pages`: Home and Shop
-- `src/components`: shared UI (Button, Panel, Tabs, ItemCard, NavBar, StitchPill)
+- `src/components`: shared UI (Button, Panel, Tabs, ItemCard, NavBar, CoinPill)
 - `src/styles`: design tokens and layered CSS (see `.kiro/steering/design.md`)
 - `src/data`: item catalog JSON
 - `.kiro/steering`: project rules for Kiro

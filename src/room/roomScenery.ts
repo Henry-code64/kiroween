@@ -35,8 +35,6 @@ const FLOORS: Record<string, FloorPalette> = {
 const FLOOR_EDGE: Rgb = [120, 86, 58]
 const LOW_WALL_TOP: Rgb = [236, 228, 210]
 
-export const WALL_STYLES = Object.keys(WALLS)
-export const FLOOR_STYLES = Object.keys(FLOORS)
 
 function floorColour(style: FloorPalette, kind: string, u: number, v: number): Rgb {
   if (kind === 'checker') {

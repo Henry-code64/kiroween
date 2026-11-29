@@ -26,7 +26,7 @@ export function shopState(game: SaveData, item: CatalogItem): ShopState {
   if (game.ownedItems.includes(item.id)) return 'owned'
   if (accessoryDef(item.id)) return 'locked' // accessories are earned, not bought
   if (item.requiredLevel !== undefined && game.level < item.requiredLevel) return 'locked'
-  if (item.price > game.stitches) return 'unaffordable'
+  if (item.price > game.coins) return 'unaffordable'
   return 'default'
 }
 
@@ -46,6 +46,13 @@ export function rewardFor(game: SaveData, roll: number): string | null {
   return locked[Math.floor(r * locked.length)]
 }
 
+/** Coins a finished study session earns: one per whole minute studied. */
+export const COINS_PER_MINUTE = 1
+
+export function coinsForSession(minutes: number): number {
+  return Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes) * COINS_PER_MINUTE : 0
+}
+
 export type GameAction =
   | { type: 'buy'; id: string }
   /** Puts an owned, unplaced item in the first free spot. */
@@ -54,14 +61,18 @@ export type GameAction =
   | { type: 'moveTo'; id: string; x: number; y: number }
   | { type: 'rotate'; id: string }
   | { type: 'remove'; id: string }
-  /** A study session finished: unlock the accessory `rewardFor(state, roll)` picks and wear it. */
-  | { type: 'finishStudy'; roll: number }
+  /**
+   * A study session ran to the end: earn one coin per minute of the session, and unlock the
+   * accessory `rewardFor(state, roll)` picks and wear it. A session stopped early earns nothing,
+   * so it never sends this action.
+   */
+  | { type: 'finishStudy'; minutes: number; roll: number }
   /** Puts an owned accessory on the slime, or takes it off. */
   | { type: 'toggleWear'; id: string }
   /** Uses an owned wall or floor style. */
   | { type: 'useStyle'; id: string }
-  /** Development builds only (no way to earn stitches yet). */
-  | { type: 'grantStitches'; amount: number }
+  /** Developer tools only (`?dev`): add coins without studying. */
+  | { type: 'grantCoins'; amount: number }
 
 /** Pure reducer. Any action that is not allowed returns the same state object. */
 export function gameReducer(state: SaveData, action: GameAction): SaveData {
@@ -70,7 +81,7 @@ export function gameReducer(state: SaveData, action: GameAction): SaveData {
     case 'buy': {
       const item = catalogItem(action.id)
       if (!item || shopState(state, item) !== 'default') return state
-      const next = { ...state, stitches: state.stitches - item.price, ownedItems: [...state.ownedItems, item.id] }
+      const next = { ...state, coins: state.coins - item.price, ownedItems: [...state.ownedItems, item.id] }
       const kind = roomDef(item.id)?.kind
       if (kind === 'wall') next.wallStyle = item.id
       if (kind === 'floor') next.floorStyle = item.id
@@ -91,9 +102,12 @@ export function gameReducer(state: SaveData, action: GameAction): SaveData {
     case 'remove':
       return state.placedItems.some((p) => p.id === action.id) ? { ...state, placedItems: removeItem(state.placedItems, action.id) } : state
     case 'finishStudy': {
+      const earned = coinsForSession(action.minutes)
       const id = rewardFor(state, action.roll)
-      if (!id) return state
-      return { ...state, ownedItems: [...state.ownedItems, id], wornItems: toggleWorn(state.wornItems, id) }
+      if (!id && earned === 0) return state
+      const next = { ...state, coins: state.coins + earned }
+      if (!id) return next
+      return { ...next, ownedItems: [...state.ownedItems, id], wornItems: toggleWorn(state.wornItems, id) }
     }
     case 'toggleWear':
       if (!state.ownedItems.includes(action.id) || !accessoryDef(action.id)) return state
@@ -105,9 +119,9 @@ export function gameReducer(state: SaveData, action: GameAction): SaveData {
       if (kind === 'floor') return { ...state, floorStyle: action.id }
       return state
     }
-    case 'grantStitches': {
+    case 'grantCoins': {
       const amount = Math.trunc(action.amount)
-      return amount > 0 ? { ...state, stitches: state.stitches + amount } : state
+      return amount > 0 ? { ...state, coins: state.coins + amount } : state
     }
   }
 }

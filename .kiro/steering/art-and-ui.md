@@ -25,5 +25,4 @@ UI colours, type, shape and motion rules are in `design.md`. The room art uses i
 
 ## Motion and accessibility
 - Respect `prefers-reduced-motion`: stop idle bouncing and walking loops, and use static poses or simple fades.
-- No flashing or strobing (see safety-and-privacy.md).
 - All controls are keyboard reachable with visible focus and labels.

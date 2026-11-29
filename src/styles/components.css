@@ -100,22 +100,17 @@
   color: var(--night);
 }
 
-/* ---------- Stitch icon and pill ---------- */
-.stitch-icon {
+/* ---------- Coin icon and pill ---------- */
+.coin-icon {
   display: inline-block;
   flex: none;
-  width: 20px; /* 40px art at half size */
+  width: 20px; /* 10px pixel art at 2x */
   height: 20px;
-  background: var(--slime);
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
+  color: var(--slime);
+  vertical-align: -4px;
 }
 
-.stitch-pill {
+.coin-pill {
   display: inline-flex;
   align-items: center;
   gap: var(--space);

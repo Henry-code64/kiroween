@@ -14,8 +14,8 @@ export const actionArb: fc.Arbitrary<GameAction> = fc.oneof(
   fc.record({ type: fc.constant('remove' as const), id: fc.constantFrom(...ids) }),
   fc.record({ type: fc.constant('useStyle' as const), id: fc.constantFrom(...ids) }),
   fc.record({ type: fc.constant('toggleWear' as const), id: fc.constantFrom(...ids) }),
-  fc.record({ type: fc.constant('finishStudy' as const), roll: fc.double({ min: 0, max: 1, noNaN: true }) }),
-  fc.record({ type: fc.constant('grantStitches' as const), amount: fc.integer({ min: -50, max: 200 }) }),
+  fc.record({ type: fc.constant('finishStudy' as const), minutes: fc.integer({ min: 0, max: 120 }), roll: fc.double({ min: 0, max: 1, noNaN: true }) }),
+  fc.record({ type: fc.constant('grantCoins' as const), amount: fc.integer({ min: -50, max: 200 }) }),
 )
 
 describe('save', () => {
@@ -23,19 +23,23 @@ describe('save', () => {
     expect(isConsistent(defaultSave())).toBe(true)
   })
   it('falls back to a fresh save for missing or malformed data', () => {
-    for (const raw of [null, '', '{', '[]', '{"version":4}', JSON.stringify({ ...defaultSave(), stitches: -1 })]) {
+    for (const raw of [null, '', '{', '[]', '{"version":5}', JSON.stringify({ ...defaultSave(), coins: -1 })]) {
       expect(parseSave(raw)).toEqual(defaultSave())
     }
   })
   it('keeps progress from a version 1 save but gives it the new starter room', () => {
     const v1 = { version: 1, stitches: 42, exp: 7, level: 2, energy: 80, ownedItems: ['wall-cream', 'sunny-sofa'], placedItems: [{ id: 'sunny-sofa', x: 0, y: 0, rot: 1 }], petColor: 'blue', wallStyle: 'wall-cream', floorStyle: 'floor-oak' }
     const s = parseSave(JSON.stringify(v1))
-    expect(s).toEqual({ ...defaultSave(), stitches: 42, exp: 7, level: 2, energy: 80, petColor: 'blue' })
+    expect(s).toEqual({ ...defaultSave(), coins: 42, exp: 7, level: 2, energy: 80, petColor: 'blue' })
     expect(isConsistent(s)).toBe(true)
   })
   it('adds an empty accessory list to a version 2 save', () => {
-    const { wornItems: _, ...rest } = { ...defaultSave(), stitches: 5 }
-    expect(parseSave(JSON.stringify({ ...rest, version: 2 }))).toEqual({ ...defaultSave(), stitches: 5 })
+    const { wornItems: _, coins: __, ...rest } = defaultSave()
+    expect(parseSave(JSON.stringify({ ...rest, stitches: 5, version: 2 }))).toEqual({ ...defaultSave(), coins: 5 })
+  })
+  it('turns a version 3 balance of stitches into coins', () => {
+    const { coins: _, ...rest } = { ...defaultSave(), ownedItems: [...defaultSave().ownedItems, 'hat'], wornItems: ['hat'] }
+    expect(parseSave(JSON.stringify({ ...rest, stitches: 120, version: 3 }))).toEqual({ ...rest, coins: 120, version: 4 })
   })
   it('rejects two accessories in one slot, or one that is not owned', () => {
     const owned = { ...defaultSave(), ownedItems: [...defaultSave().ownedItems, 'hat', 'bow'] }

@@ -10,7 +10,7 @@ function load() {
   }
 }
 
-/** The one game store: owned items, the room and stitches. Saved to localStorage on every change. */
+/** The one game store: owned items, the room and coins. Saved to localStorage on every change. */
 export function useGame() {
   const [game, dispatch] = useReducer(gameReducer, undefined, load)
   useEffect(() => {
