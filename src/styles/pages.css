@@ -36,7 +36,10 @@
   padding: 0 calc(var(--space) * 2) calc(var(--space) * 2);
 }
 
+/* Below the room on narrower screens: the panel is centred, not stuck to the left. */
 .hero__timer {
+  display: grid;
+  justify-items: center;
   padding: calc(var(--space) * 2);
 }
 @media (min-width: 1024px) {
@@ -48,6 +51,7 @@
     grid-column: 1;
     grid-row: 1;
     align-self: center;
+    justify-items: stretch;
     /* clear the absolutely placed timer pill (top) and webcam button (bottom) */
     padding: calc(var(--space) * 12) calc(var(--space) * 2);
   }
@@ -135,11 +139,6 @@
   border: 3px solid var(--bone-dim);
 }
 
-.dot--focused {
-  background: var(--slime);
-  border-color: var(--slime);
-}
-
 .webcam {
   position: relative;
   margin-left: auto;
@@ -154,11 +153,6 @@
   width: 320px;
   max-width: calc(100vw - var(--space) * 6);
   z-index: 2;
-}
-
-.webcam__video {
-  width: 100%;
-  background: var(--night);
 }
 
 .webcam__live {
@@ -218,10 +212,6 @@
   }
 }
 
-.page--below-hero {
-  padding-top: calc(var(--space) * 6);
-}
-
 .room-stage {
   position: absolute;
   inset: 0;
@@ -240,23 +230,6 @@
 
 .room-stage[data-editing] .room-canvas {
   cursor: pointer;
-}
-
-.room-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* hard-edged bands around the lamp, not a soft gradient */
-  --glow-1: color-mix(in srgb, var(--lamp) 6%, transparent);
-  --glow-2: color-mix(in srgb, var(--lamp) 10%, transparent);
-  --glow-3: color-mix(in srgb, var(--lamp) 14%, transparent);
-  background: radial-gradient(
-    circle at 68.75% 44%,
-    var(--glow-3) 0 calc(var(--scale) * 16px),
-    var(--glow-2) calc(var(--scale) * 16px) calc(var(--scale) * 32px),
-    var(--glow-1) calc(var(--scale) * 32px) calc(var(--scale) * 48px),
-    transparent calc(var(--scale) * 48px)
-  );
 }
 
 

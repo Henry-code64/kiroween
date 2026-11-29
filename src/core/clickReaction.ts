@@ -1,7 +1,7 @@
 /**
  * Rapid-click detection for the pet. Pure: time is passed in.
  * 5 clicks within 2 seconds count as "rapid" (the pet gets dizzy). After that, a cooldown
- * stops it from retriggering. Clicking never earns stitches or EXP.
+ * stops it from retriggering. Clicking never earns coins or EXP.
  */
 export const RAPID_CLICK_COUNT = 5
 export const RAPID_CLICK_WINDOW_MS = 2000

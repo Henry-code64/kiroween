@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { CATALOG, gameReducer, lockedAccessories, rewardFor, shopState } from './game'
+import { CATALOG, coinsForSession, gameReducer, lockedAccessories, rewardFor, shopState } from './game'
 import { ROOM_DEFS } from './room'
 import { ACCESSORIES } from './slime'
 import { defaultSave, isConsistent } from './save'
@@ -28,14 +28,14 @@ describe('catalog', () => {
 })
 
 describe('buying', () => {
-  const rich = { ...defaultSave(), stitches: 100 }
+  const rich = { ...defaultSave(), coins: 100 }
   it('spends the price and owns the item', () => {
     const s = gameReducer(rich, { type: 'buy', id: 'sofa' })
-    expect(s.stitches).toBe(60) // sofa costs 40
+    expect(s.coins).toBe(60) // sofa costs 40
     expect(s.ownedItems).toContain('sofa')
     expect(shopState(s, CATALOG.find((i) => i.id === 'sofa')!)).toBe('owned')
   })
-  it('refuses when there are not enough stitches, and uses a bought wall right away', () => {
+  it('refuses when there are not enough coins, and uses a bought wall right away', () => {
     const poor = defaultSave()
     expect(gameReducer(poor, { type: 'buy', id: 'sofa' })).toBe(poor)
     expect(gameReducer(rich, { type: 'buy', id: 'wall-rose' }).wallStyle).toBe('wall-rose')
@@ -43,10 +43,10 @@ describe('buying', () => {
 })
 
 describe('accessories', () => {
-  const rich = { ...defaultSave(), stitches: 200 }
+  const rich = { ...defaultSave(), coins: 200 }
   const unlock = (s: typeof rich, id: string) => {
     const locked = lockedAccessories(s)
-    return gameReducer(s, { type: 'finishStudy', roll: locked.indexOf(id) / locked.length })
+    return gameReducer(s, { type: 'finishStudy', minutes: 25, roll: locked.indexOf(id) / locked.length })
   }
   it('cannot be bought, only unlocked by finishing a study session', () => {
     const hat = CATALOG.find((i) => i.id === 'hat')!
@@ -54,7 +54,7 @@ describe('accessories', () => {
     expect(gameReducer(rich, { type: 'buy', id: 'hat' })).toBe(rich)
     const s = unlock(rich, 'hat')
     expect(s.ownedItems).toContain('hat')
-    expect(s.stitches).toBe(200)
+    expect(s.coins).toBe(225) // unlocking is free; the 25 minutes earned 25 coins
     expect(shopState(s, hat)).toBe('owned')
   })
   it('wears what it unlocks, swaps within a slot, and takes it off', () => {
@@ -65,18 +65,27 @@ describe('accessories', () => {
     s = gameReducer(s, { type: 'toggleWear', id: 'camera' })
     expect(s.wornItems).toEqual(['bow'])
   })
-  it('unlocks at most one new accessory per session, and nothing once all are unlocked', () => {
+  it('earns one coin per minute of a finished session, even once every accessory is unlocked', () => {
+    expect(coinsForSession(25)).toBe(25)
+    expect(coinsForSession(0)).toBe(0)
+    expect(coinsForSession(-5)).toBe(0)
+    expect(coinsForSession(Number.NaN)).toBe(0)
+    let s = defaultSave()
+    for (let i = 0; i < 20; i++) s = gameReducer(s, { type: 'finishStudy', minutes: 1, roll: 0 })
+    expect(lockedAccessories(s)).toEqual([])
+    expect(gameReducer(s, { type: 'finishStudy', minutes: 55, roll: 0.5 }).coins).toBe(s.coins + 55)
+  })
+  it('unlocks at most one new accessory per session', () => {
     fc.assert(
       fc.property(fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { maxLength: 10 }), (rolls) => {
         let s = defaultSave()
         for (const roll of rolls) {
-          const next = gameReducer(s, { type: 'finishStudy', roll })
+          const next = gameReducer(s, { type: 'finishStudy', minutes: 25, roll })
           const added = next.ownedItems.filter((id) => !s.ownedItems.includes(id))
           expect(added.length).toBeLessThanOrEqual(1)
           if (added.length === 1) expect(rewardFor(s, roll)).toBe(added[0])
           s = next
         }
-        if (lockedAccessories(s).length === 0) expect(gameReducer(s, { type: 'finishStudy', roll: 0.5 })).toBe(s)
       }),
     )
   })
@@ -86,14 +95,14 @@ describe('accessories', () => {
 })
 
 describe('game properties', () => {
-  it('stitches never go negative, buying never spends more than owned, and the save stays consistent', () => {
+  it('coins never go negative, buying never spends more than owned, and the save stays consistent', () => {
     fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 40 }), (actions) => {
         let s = defaultSave()
         for (const a of actions) {
           const next = gameReducer(s, a)
-          expect(next.stitches).toBeGreaterThanOrEqual(0)
-          if (a.type === 'buy') expect(s.stitches - next.stitches).toBeLessThanOrEqual(s.stitches)
+          expect(next.coins).toBeGreaterThanOrEqual(0)
+          if (a.type === 'buy') expect(s.coins - next.coins).toBeLessThanOrEqual(s.coins)
           s = next
         }
         expect(isConsistent(s)).toBe(true)

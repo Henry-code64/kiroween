@@ -9,7 +9,7 @@ An array of items:
 | `category` | `"food"` \| `"furniture"` \| `"clothes"` | |
 | `subcategory` | string | e.g. `hat`, `top`, `bed`, `snack` |
 | `name` | string | Display name |
-| `price` | number | Stitches, integer >= 0 |
+| `price` | number | Coins, integer >= 0 |
 | `sprite` | string | Sprite key or path under `src/assets` |
 | `requiredLevel` | number, optional | Integer >= 1. Absent means no requirement |
 
@@ -20,8 +20,8 @@ Versioned JSON stored in localStorage under one key.
 
 ```json
 {
-  "version": 3,
-  "stitches": 0,
+  "version": 4,
+  "coins": 0,
   "exp": 0,
   "level": 1,
   "energy": 100,
@@ -34,7 +34,7 @@ Versioned JSON stored in localStorage under one key.
 }
 ```
 
-- `stitches`, `exp`, `energy` are non-negative integers. `level` is an integer >= 1 and derived from `exp` by a core function.
+- `coins`, `exp`, `energy` are non-negative integers. `level` is an integer >= 1 and derived from `exp` by a core function.
 - `ownedItems` has no duplicates. Every placed item id must be in `ownedItems`, and each item is placed at most once.
 - `placedItems`: `x`, `y` are the item's first tile; `rot` is 0 to 3 (facing SE, SW, NW, NE). Every placement must fit the room rules in `src/core/room.ts`.
 - `wallStyle` and `floorStyle` are owned wall and floor items.

@@ -13,7 +13,7 @@ Vite, React, TypeScript, plain Canvas 2D for the room and pet (no game engine). 
 
 ## Testing
 - Every core rule gets unit tests, next to the code as `*.test.ts`.
-- Add fast-check property tests where an invariant exists, e.g. stitches never go negative, level never decreases, save then load returns the same state, buying never spends more than owned.
+- Add fast-check property tests where an invariant exists, e.g. coins never go negative, level never decreases, save then load returns the same state, buying never spends more than owned.
 - `npm test` must pass before a commit is pushed.
 
 ## Commands

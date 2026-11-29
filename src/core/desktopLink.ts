@@ -43,7 +43,7 @@ export const snapshotSchema = z.strictObject({
     bubbleText: z.string().max(120).optional(),
   }),
   economy: z.strictObject({
-    stitches: z.number().int().nonnegative(),
+    coins: z.number().int().nonnegative(),
     level: z.number().int().min(1),
     expProgress: z.number().min(0).max(1),
   }),
@@ -95,12 +95,6 @@ function parseWith<T>(schema: z.ZodType<T>, raw: unknown): T | null {
 export const parseClientMessage = (raw: unknown) => parseWith<ClientMessage>(clientMessageSchema, raw)
 export const parseServerMessage = (raw: unknown) => parseWith<ServerMessage>(serverMessageSchema, raw)
 
-/** Same checks for data that is already an object (for example from a test or another process). */
-export function parseSnapshot(value: unknown): Snapshot | null {
-  const r = snapshotSchema.safeParse(value)
-  return r.success ? r.data : null
-}
-
 // ---------- snapshot builder (the selector over the website's state) ----------
 /** What the pet is doing, from the timer. The website decides this; the desktop only shows it. */
 export function petStateForTimer(t: TimerState): PetState {
@@ -127,16 +121,16 @@ export interface SnapshotExtras {
 }
 
 /**
- * The snapshot sent to the desktop. The website has no stitches, levels, placed decor, Gentle
+ * The snapshot sent to the desktop. The website has no coins, levels, placed decor, Gentle
  * mode setting or focus detection yet, so those are neutral defaults: Gentle mode ON (the safe
- * value, so no jumpscare can ever be sent), focus "noCamera", 0 stitches at level 1, no decor.
+ * value, so no jumpscare can ever be sent), focus "noCamera", 0 coins at level 1, no decor.
  */
 export function buildSnapshot(t: TimerState, extras: SnapshotExtras): Snapshot {
   return {
     timer: timerSnapshot(t),
     focus: extras.focus,
     pet: { state: petStateForTimer(t), mood: 'ok', energy: 100, colour: 'green', outfit: [] },
-    economy: { stitches: 0, level: 1, expProgress: 0 },
+    economy: { coins: 0, level: 1, expProgress: 0 },
     room: { placed: [] },
     settings: { gentleMode: true, roamWhileStudying: false },
     consent: { webcam: extras.webcam },

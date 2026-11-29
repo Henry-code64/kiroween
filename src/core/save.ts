@@ -7,12 +7,12 @@ import type { Placement } from './room'
  * Versioned save, stored as JSON under one localStorage key (the storage itself lives outside
  * src/core). Loading never throws: missing, malformed or inconsistent data gives a fresh save.
  */
-export const SAVE_VERSION = 3
+export const SAVE_VERSION = 4
 export const SAVE_KEY = 'studySlime.save'
 
 export interface SaveData {
   version: typeof SAVE_VERSION
-  stitches: number
+  coins: number
   exp: number
   level: number
   energy: number
@@ -29,7 +29,7 @@ export interface SaveData {
 const count = z.number().int().min(0)
 const schema = z.object({
   version: z.literal(SAVE_VERSION),
-  stitches: count,
+  coins: count,
   exp: count,
   level: z.number().int().min(1),
   energy: count,
@@ -55,7 +55,7 @@ const STARTER_PLACED: Placement[] = [
 export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
-    stitches: 0,
+    coins: 0,
     exp: 0,
     level: 1,
     energy: 100,
@@ -84,9 +84,16 @@ export function isConsistent(s: SaveData): boolean {
   return order.every((p, i) => checkPlacement(order.slice(0, i), p) === null)
 }
 
+/** Versions 1 to 3 called the currency "stitches"; version 4 calls it "coins". */
+function renameStitches(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null || !('stitches' in data)) return data
+  const { stitches, ...rest } = data as Record<string, unknown>
+  return { ...rest, coins: stitches }
+}
+
 const v1Progress = z.object({
   version: z.literal(1),
-  stitches: count,
+  coins: count,
   exp: count,
   level: z.number().int().min(1),
   energy: count,
@@ -95,27 +102,32 @@ const v1Progress = z.object({
 
 /**
  * Version 1 saves held Sunny Rooms items, which no longer exist. Keep the player's progress
- * (stitches, EXP, level, energy, pet colour) and give them the new starter room.
+ * (coins, EXP, level, energy, pet colour) and give them the new starter room.
  */
 export function migrateV1(data: unknown): SaveData | null {
   const v1 = v1Progress.safeParse(data)
   if (!v1.success) return null
-  const { stitches, exp, level, energy, petColor } = v1.data
-  return { ...defaultSave(), stitches, exp, level, energy, petColor }
+  const { coins, exp, level, energy, petColor } = v1.data
+  return { ...defaultSave(), coins, exp, level, energy, petColor }
 }
 
-/** Version 2 had no accessories: the slime starts with none worn. */
-export function migrateV2(data: unknown): SaveData | null {
-  if (typeof data !== 'object' || data === null || (data as { version?: unknown }).version !== 2) return null
-  const parsed = schema.safeParse({ ...data, version: SAVE_VERSION, wornItems: [] })
+/**
+ * Version 2 had no accessories (the slime starts with none worn). Version 3 is version 4 with
+ * the old currency name, already renamed by `renameStitches`.
+ */
+export function migrateV2orV3(data: unknown): SaveData | null {
+  if (typeof data !== 'object' || data === null) return null
+  const version = (data as { version?: unknown }).version
+  if (version !== 2 && version !== 3) return null
+  const parsed = schema.safeParse({ wornItems: [], ...data, version: SAVE_VERSION })
   return parsed.success && isConsistent(parsed.data) ? parsed.data : null
 }
 
 export function parseSave(raw: string | null): SaveData {
   if (raw === null) return defaultSave()
   try {
-    const data: unknown = JSON.parse(raw)
-    const migrated = migrateV1(data) ?? migrateV2(data)
+    const data = renameStitches(JSON.parse(raw))
+    const migrated = migrateV1(data) ?? migrateV2orV3(data)
     if (migrated) return migrated
     const parsed = schema.safeParse(data)
     if (!parsed.success) return defaultSave()

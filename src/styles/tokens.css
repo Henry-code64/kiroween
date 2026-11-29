@@ -1,7 +1,7 @@
 /*
  * Design tokens. Colour meaning:
  *   lamp  = you can act on this (buttons, links, focus ring, lamp glow)
- *   slime = focus detected, stitches, rewards, success
+ *   slime = focus detected, coins, rewards, success
  *   ember = angry pet, warnings
  *   bone / bone-dim = main / muted text
  * UI colours never change when the player recolours the slime.

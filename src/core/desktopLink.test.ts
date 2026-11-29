@@ -86,7 +86,7 @@ describe('snapshot builder', () => {
     const s = snap()
     expect(s.settings.gentleMode).toBe(true)
     expect(s.focus.status).toBe('noCamera')
-    expect(s.economy).toEqual({ stitches: 0, level: 1, expProgress: 0 })
+    expect(s.economy).toEqual({ coins: 0, level: 1, expProgress: 0 })
   })
 
   it('maps the timer to a pet state', () => {

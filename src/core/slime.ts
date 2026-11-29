@@ -24,7 +24,6 @@ export interface SlimeVariant {
   angryMouth: 'neutral' | 'sad'
 }
 
-export const IDLE_MOUTHS: readonly SlimeVariant['idleMouth'][] = ['happy', 'neutral']
 
 /** Idle mostly smiles: each idle mouth pick is happy this often, neutral otherwise. */
 export const IDLE_HAPPY_CHANCE = 0.75

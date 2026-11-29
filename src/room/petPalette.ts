@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 
 /** Palette swaps for the placeholder slime. The sprite is drawn once; only these colours change. */
 export interface Palette {
@@ -18,8 +17,3 @@ export function paletteColours(colour: string): Palette {
   return PALETTES[colour] ?? PALETTES.green
 }
 
-/** CSS variables for a slime colour (website SVG slime). */
-export function paletteStyle(colour: string): CSSProperties {
-  const p = paletteColours(colour)
-  return { '--pet-body': p.body, '--pet-light': p.light, '--pet-eye': p.eye } as CSSProperties
-}

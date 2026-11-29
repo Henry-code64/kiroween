@@ -8,7 +8,6 @@ export const DEV_ORIGIN = 'http://localhost:5173'
 
 /** WebSocket ports the website tries in order (M2). */
 export const WS_HOST = '127.0.0.1'
-export const WS_PORTS = [47821, 47822, 47823, 47824, 47825] as const
 
 /** Origins allowed to connect (M2). The dev origin is only allowed in development builds. */
 export function allowedOrigins(isPackaged: boolean): string[] {

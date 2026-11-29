@@ -89,7 +89,6 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
               <Button onClick={() => dispatch({ type: 'stop' })}>{`Stop ${noun}`}</Button>
             </>
           )}
-          <p className="small muted">Your video stays on your device.</p>
         </div>
       </div>
     </Panel>
