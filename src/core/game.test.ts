@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { CATALOG, coinsForSession, gameReducer, lockedAccessories, rewardFor, shopState } from './game'
+import { CATALOG, coinsForSession, gameReducer, lockedAccessories, minutesStudied, rewardFor, shopState } from './game'
 import { ROOM_DEFS } from './room'
 import { ACCESSORIES } from './slime'
 import { defaultSave, isConsistent } from './save'
@@ -106,6 +106,43 @@ describe('game properties', () => {
           s = next
         }
         expect(isConsistent(s)).toBe(true)
+      }),
+    )
+  })
+})
+
+describe('stopping a study session early', () => {
+  it('counts whole minutes studied', () => {
+    expect(minutesStudied(25, 25 * 60)).toBe(0)
+    expect(minutesStudied(25, 25 * 60 - 59)).toBe(0)
+    expect(minutesStudied(25, 25 * 60 - 60)).toBe(1)
+    expect(minutesStudied(25, 10 * 60 + 1)).toBe(14)
+    expect(minutesStudied(25, 0)).toBe(25)
+  })
+  it('handles bad input without going negative or past the study length', () => {
+    expect(minutesStudied(25, -5)).toBe(25)
+    expect(minutesStudied(25, 99999)).toBe(0)
+    expect(minutesStudied(25, Number.NaN)).toBe(0)
+    expect(minutesStudied(0, 10)).toBe(0)
+    expect(minutesStudied(Number.NaN, 10)).toBe(0)
+  })
+  it('pays one coin per minute studied and never unlocks an accessory', () => {
+    const s = defaultSave()
+    const next = gameReducer(s, { type: 'stopEarly', minutes: 7 })
+    expect(next.coins).toBe(s.coins + 7)
+    expect(next.ownedItems).toEqual(s.ownedItems)
+    expect(next.wornItems).toEqual(s.wornItems)
+  })
+  it('pays nothing for 0 minutes', () => {
+    const s = defaultSave()
+    expect(gameReducer(s, { type: 'stopEarly', minutes: 0 })).toBe(s)
+  })
+  it('never pays more than a finished session', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 120 }), fc.integer({ min: -100, max: 8000 }), (study, left) => {
+        const m = minutesStudied(study, left)
+        expect(m).toBeGreaterThanOrEqual(0)
+        expect(coinsForSession(m)).toBeLessThanOrEqual(coinsForSession(study))
       }),
     )
   })

@@ -1,6 +1,7 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
+import { minutesStudied } from '../core/game'
 import { formatTime, MAX_BREAK_MINUTES, MAX_MINUTES, MIN_BREAK_MINUTES, MIN_MINUTES } from '../core/timer'
 import { MinutesWheel } from './MinutesWheel'
 import type { TimerController } from './useTimer'
@@ -20,11 +21,40 @@ function statusLine(phase: string, paused: boolean, breakPending: boolean): stri
 /** Study timer: start, pause, resume, stop, and the break step after a session. */
 export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer: TimerController }) {
   const listRef = useRef<HTMLDivElement>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [confirming, setConfirming] = useState(false)
+  const resumeOnCancel = useRef(false)
   const idle = timer.phase === 'idle'
   const onBreak = timer.phase === 'break'
   const noun = onBreak ? 'break' : 'session'
   const isPreset = PRESETS.some((p) => p.study === timer.studyMinutes && p.rest === timer.breakMinutes)
 
+  const studying = timer.phase === 'study'
+  const coins = minutesStudied(timer.studyMinutes, remainingSec)
+  // The dialog is native <dialog>: it traps focus, closes on Escape and returns focus to Stop.
+  useEffect(() => {
+    const el = dialogRef.current
+    if (!el) return
+    if (confirming && studying && !el.open) el.showModal()
+    if ((!confirming || !studying) && el.open) el.close()
+  }, [confirming, studying])
+  // The session ended some other way while the dialog was open.
+  useEffect(() => {
+    if (!studying) setConfirming(false)
+  }, [studying])
+  const askToStop = () => {
+    resumeOnCancel.current = !timer.paused
+    if (!timer.paused) dispatch({ type: 'pause' })
+    setConfirming(true)
+  }
+  const keepStudying = () => {
+    setConfirming(false)
+    if (resumeOnCancel.current) dispatch({ type: 'resume' })
+  }
+  const stopSession = () => {
+    setConfirming(false)
+    dispatch({ type: 'stop' })
+  }
   return (
     <Panel as="section" className="timer" aria-labelledby="timer-title">
       <div className="timer__main">
@@ -86,11 +116,32 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
               <Button variant="primary" onClick={() => dispatch({ type: timer.paused ? 'resume' : 'pause' })}>
                 {timer.paused ? `Resume ${noun}` : `Pause ${noun}`}
               </Button>
-              <Button onClick={() => dispatch({ type: 'stop' })}>{`Stop ${noun}`}</Button>
+              <Button onClick={studying ? askToStop : () => dispatch({ type: 'stop' })}>{`Stop ${noun}`}</Button>
             </>
           )}
         </div>
       </div>
+      <dialog
+        ref={dialogRef}
+        className="confirm"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-text"
+        onCancel={(e) => {
+          e.preventDefault() // Escape means "keep studying"
+          keepStudying()
+        }}
+      >
+        <h2 id="confirm-title">Stop this session?</h2>
+        <p id="confirm-text">
+          {coins > 0
+            ? `You studied ${coins} ${coins === 1 ? 'minute' : 'minutes'} and will get ${coins} ${coins === 1 ? 'coin' : 'coins'}. Your slime will be sad.`
+            : 'You have studied less than a minute, so you will get no coins. Your slime will be sad.'}
+        </p>
+        <div className="confirm__actions">
+          <Button variant="primary" onClick={keepStudying}>Keep studying</Button>
+          <Button onClick={stopSession}>{coins > 0 ? `Stop and collect ${coins} ${coins === 1 ? 'coin' : 'coins'}` : 'Stop session'}</Button>
+        </div>
+      </dialog>
     </Panel>
   )
 }

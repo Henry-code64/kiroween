@@ -2,161 +2,261 @@
 
 ## Introduction
 
-Study Slime Pomodoro extends the existing root-level vanilla web app (`index.html`, `style.css`, `kiroween.js`), which currently runs a Teachable Machine pose model on the webcam. The feature adds a Pomodoro timer in one corner, a camera preview with pose detection in another corner, and a slime pet that fills most of the screen. The slime reacts to the user's study behavior: idle while the user studies, angry after more than 2 minutes of distraction, and sad when the user ends a session early. A completed session plays a reward animation and randomly unlocks a slime customisation overlay.
+Study Slime is a virtual pet study timer. A slime lives in an isometric room on the Home page. A Pomodoro-style timer sits beside the room (below it on narrow screens). An optional webcam check classifies whether the user is focused. Finishing a study session earns coins and unlocks a random accessory. Coins are spent in a separate Shop page on furniture and decor for the room. Everything runs in the browser and is saved in `localStorage`. There are no accounts and no backend.
 
-The root app is the base. The CRA React app in `kiroween/` is an unmodified template and is out of scope. The app does not run today. The code loads the model from `./my-pose-model/`, but the model files are in `ai detection/my-pose-model/`. The app also needs to be served over `http://localhost` for model loading and camera access.
+This document describes the app as it is built today. The first version of this spec described a vanilla JavaScript app with GIF animations and an early-end confirmation dialog. That app was replaced by the Vite, React and TypeScript app in `src/`. The old code is kept in `pomodoro/` and `legacy/` for reference only and is out of scope.
 
-The pose model has six classes: `study 1`, `thinking`, `thinking 2`, `distracted`, `study left hand`, `think left hand`.
+Items the product rules list as MUST but the app does not do yet are collected in Requirement 14 so they stay visible.
+
+Related specs: the desktop companion is covered by `.kiro/specs/desktop-companion` and `.kiro/specs/desktop-wrapper`. Room editing rules are in `.kiro/steering/art-and-ui.md` and `.kiro/steering/data-model.md`.
 
 ## Glossary
 
-- **App**: The root-level vanilla web application made of `index.html`, `style.css`, and `kiroween.js`.
-- **Local_Server**: A static HTTP server that serves the workspace root on `http://localhost`.
-- **Pose_Model**: The Teachable Machine pose model in `ai detection/my-pose-model/`.
-- **Pose_Detector**: The App component that reads the webcam and classifies each frame with the Pose_Model.
-- **Camera_Panel**: The corner panel that shows the webcam preview and the current detected class.
-- **Study_Class**: Any Pose_Model class labeled `study 1`, `thinking`, `thinking 2`, `study left hand`, or `think left hand`.
-- **Distracted_Class**: The Pose_Model class labeled `distracted`.
-- **Confidence_Threshold**: The minimum class probability of 0.7 required to accept a detection.
-- **Pomodoro_Timer**: The corner component that counts down a study session.
-- **Study_Session**: One countdown run of the Pomodoro_Timer from start to completion or early end.
-- **Session_Duration**: The length of a Study_Session, 25 minutes by default.
-- **Distraction_Time**: The continuous time during which the Pose_Detector reports the Distracted_Class during a running Study_Session.
-- **Distraction_Limit**: 120 seconds of Distraction_Time.
-- **Slime**: The pet character shown in the main area of the screen.
-- **Slime_Animation**: One of the GIF files in `slime animation copy/`: `idle_smile.gif`, `smile_to_angry.gif`, `smile_to_sad_angry.gif`, `smile_to_happy_closed.gif`, `smile_to_eyes_closed.gif`, `smile_to_neutral.gif`, `smile_to_gift.gif`.
-- **Accessory**: A customisation overlay image in `Slime customisation/` (`Headphone.png`, `love.png`, `hat.png`), pre-aligned to the Slime.
-- **Accessory_Collection**: The set of Accessories the user has unlocked, stored in browser `localStorage`.
-- **End_Button**: The button that requests an early end of a Study_Session.
-- **Confirm_Dialog**: The dialog that asks the user to confirm or cancel an early end.
-- **Reward_Animation**: The animation played when a Study_Session completes.
+- **App**: The Vite, React and TypeScript web app in `src/`.
+- **Home**: The page with the Room, the timer and the webcam box.
+- **Shop**: The page where the user buys room items and wears accessories.
+- **Room**: The fixed 8x8 tile isometric room drawn on a canvas.
+- **Slime**: The pet drawn from layered 64x64 art parts.
+- **Timer**: The study and break timer, a pure reducer in `src/core/timer.ts`.
+- **Phase**: One of `idle`, `study` or `break`.
+- **Study_Session**: A run of the Timer in the `study` phase.
+- **Break**: A run of the Timer in the `break` phase.
+- **Break_Pending**: The state after a Study_Session finishes by itself, in which the user chooses the break length and then starts or skips the Break.
+- **Focus_Model**: The Teachable Machine pose model bundled in `public/models/focus/`, running on PoseNet in `public/models/posenet/`.
+- **Focus_State**: One of `focused`, `looking away` or `away`, derived from the Focus_Model. It is unknown while the camera is off, loading, or has no stable reading.
+- **Distraction_Time**: Continuous time in a Study_Session during which the Focus_State is `looking away` or `away`.
+- **Angry_Limit**: 2 minutes of Distraction_Time.
+- **Mood**: One of `idle`, `happy`, `angry`, `sad` or `gifting`.
+- **Reaction**: A `gifting` or `sad` Mood that lasts 6 seconds and overrides other Moods.
+- **Coin**: The currency. One Coin is earned per whole minute of a finished Study_Session.
+- **Accessory**: A wearable item (`hat`, `bow`, `sprout`, `headphones`, `moustache`, `camera`) in `src/data/accessories.json`. Each has a slot: `head`, `ears`, `face` or `body`.
+- **Save**: The versioned JSON in `localStorage` under the key `studySlime.save`.
+- **Webcam_Consent**: One of `unknown`, `granted` or `declined`.
 
 ## Requirements
 
-### Requirement 1: Run the existing program
+### Requirement 1: Run and build the app
 
-**User Story:** As a user, I want the app to start without errors, so that I can use the study pet.
-
-#### Acceptance Criteria
-
-1. WHEN the user clicks the start control, THE App SHALL request the Pose_Model files (`model.json`, `metadata.json`, `weights.bin`) from `ai detection/my-pose-model/` relative to the workspace root, and SHALL finish loading them within 10 seconds.
-2. THE App SHALL be servable by a Local_Server started with one documented command run from the workspace root, and the App's start page SHALL be reachable at the Local_Server address within 5 seconds of the command being started.
-3. WHEN the user opens the App through the Local_Server and clicks the start control, THE App SHALL load the Pose_Model and then request webcam access within 1 second of the Pose_Model finishing loading.
-4. IF any Pose_Model file fails to load or does not finish loading within 10 seconds, THEN THE App SHALL display an error message naming the failed file path, SHALL NOT request webcam access, and SHALL keep the start control available for retry.
-5. IF webcam access is denied or unavailable, THEN THE App SHALL display an error message within 2 seconds stating whether access was denied or no webcam was found, and SHALL keep the Pomodoro_Timer usable.
-6. IF the App is opened from a `file://` address, THEN THE App SHALL display a message within 1 second of page load instructing the user to open the App through the Local_Server address, and SHALL NOT attempt to load the Pose_Model.
-7. WHEN the App page loads through the Local_Server, THE App SHALL load every Slime_Animation and Accessory image from paths that resolve when served from the workspace root, with 0 failed image requests.
-8. IF a Slime_Animation or Accessory image fails to load, THEN THE App SHALL display an error message naming the failed file path and SHALL keep the remaining App features usable.
-
-### Requirement 2: Screen layout
-
-**User Story:** As a user, I want the slime to dominate the screen with the timer and camera in corners, so that the pet is the focus.
+**User Story:** As a developer, I want standard commands to run, test and build the app, so that I can work on it and ship it.
 
 #### Acceptance Criteria
 
-1. THE App SHALL display the Slime in a main area that occupies at least 60% of the viewport width and at least 60% of the viewport height, measured at viewport sizes from 1024×600 pixels to 3840×2160 pixels.
-2. THE App SHALL display the Pomodoro_Timer in the top-left corner of the viewport, with its bounding box no more than 24 pixels from the top edge and no more than 24 pixels from the left edge.
-3. THE App SHALL display the Camera_Panel in the top-right, bottom-left, or bottom-right corner of the viewport, with its bounding box no more than 24 pixels from each of the two nearest viewport edges and in a different corner from the Pomodoro_Timer.
-4. WHEN the viewport is resized to a size from 1024×600 pixels to 3840×2160 pixels, THE App SHALL complete re-layout within 300 milliseconds and keep the Slime, the Pomodoro_Timer, and the Camera_Panel fully inside the viewport with 0 pixels of overlap between any two of their bounding boxes.
-5. IF the viewport is smaller than 1024×600 pixels, THEN THE App SHALL keep the Slime, the Pomodoro_Timer, and the Camera_Panel fully inside the viewport with 0 pixels of overlap between any two of their bounding boxes by reducing the Slime main area below 60% of the viewport width and height, and THE App SHALL NOT display scrollbars.
+1. THE App SHALL start with `npm run dev`, pass its tests with `npm test`, and build with `npm run build`.
+2. THE App SHALL load the Focus_Model and PoseNet from files bundled under `public/models/`, and SHALL NOT request any model, font or script from an external host.
+3. THE App SHALL load the Focus_Model only after the user has allowed the camera, so that a user who never enables the camera downloads no model files.
+4. IF the Focus_Model fails to load, THEN THE App SHALL show the message "Focus check could not load. You can keep studying." and SHALL keep the camera preview, the Timer and the rest of the App usable.
+5. IF a later attempt to load the Focus_Model is made after a failure, THEN THE App SHALL retry the load instead of reusing the failed result.
 
-### Requirement 3: Pomodoro timer
+### Requirement 2: Home layout
 
-**User Story:** As a student, I want a Pomodoro countdown, so that I can study in focused sessions.
-
-#### Acceptance Criteria
-
-1. THE Pomodoro_Timer SHALL display the remaining time in `MM:SS` format, with two-digit zero-padded minutes (00 to 120) and two-digit zero-padded seconds (00 to 59).
-2. THE Pomodoro_Timer SHALL use a Session_Duration of 25 minutes by default and SHALL display 25:00 before the first Study_Session starts.
-3. WHEN the user clicks the start control while no Study_Session is running, THE Pomodoro_Timer SHALL begin a Study_Session and decrease the displayed remaining time by 1 second every 1 second (±100 ms per tick).
-4. WHILE a Study_Session is running, THE Pomodoro_Timer SHALL display the End_Button and SHALL ignore further clicks on the start control.
-5. WHEN the user clicks the End_Button, THE Pomodoro_Timer SHALL stop the countdown, hide the End_Button, mark the Study_Session as ended early (not completed), and reset the displayed time to the current Session_Duration.
-6. WHEN the remaining time reaches 00:00, THE Pomodoro_Timer SHALL stop the countdown, hide the End_Button, mark the Study_Session as completed, and keep the display at 00:00 until the user starts a new Study_Session.
-7. WHERE the user selects a whole-number Session_Duration from 1 to 120 minutes inclusive, THE Pomodoro_Timer SHALL use the selected duration for the next Study_Session and SHALL NOT change the remaining time of a Study_Session already running.
-8. IF the user enters a Session_Duration that is below 1, above 120, non-numeric, empty, or not a whole number, THEN THE Pomodoro_Timer SHALL reject the value, keep the previous Session_Duration, and display an error message indicating that the allowed range is 1 to 120 whole minutes.
-9. User should have the ability to custmise the duration of study session, short break and long break
-
-### Requirement 4: Study detection and slime idle state
-
-**User Story:** As a student, I want the slime to stay calm while I study, so that I get feedback that I am on track.
+**User Story:** As a user, I want the room, timer and camera together on one page, so that I can study with the pet in view.
 
 #### Acceptance Criteria
 
-1. WHEN the Pose_Detector classifies a webcam frame and the highest class probability is greater than or equal to the Confidence_Threshold, THE Pose_Detector SHALL report that class as the current detected class within 500 milliseconds of the frame being captured.
-2. WHILE the webcam is streaming, THE Camera_Panel SHALL display the live webcam preview and the name of the current detected class, and SHALL update the displayed class name within 200 milliseconds of the current detected class changing.
-3. WHILE a Study_Session is running and the current detected class is a Study_Class, THE Slime SHALL alternate between  'smile_to_eyes_closed.gif', 'smile_to_happy_closed.gif' `idle_smile.gif` Slime_Animation in a continuous loop.
-4. WHEN the current detected class changes from a non-Study_Class to a Study_Class during a running Study_Session, THE Slime SHALL switch to the `idle_smile.gif` Slime_Animation within 500 milliseconds.
-5. WHILE the highest class probability of the classified frame is below the Confidence_Threshold, THE Pose_Detector SHALL keep the previous detected class unchanged.
-6. IF the Pose_Detector has not yet reported any class and the highest class probability is below the Confidence_Threshold, THEN THE Camera_Panel SHALL display a "no class detected" indication in place of the class name and popup saying that no user detected should come out to remind user to get back to study
-7. IF the webcam is unavailable or camera permission is denied, THEN THE Camera_Panel SHALL display an error indication stating that the camera cannot be accessed, THE Pose_Detector SHALL stop classifying, and THE Slime SHALL keep its current Slime_Animation. Pomodoro timer can still be used but user will not be rewarded.
+1. THE Home page SHALL show the Room canvas, a timer pill, the Timer panel, a button to edit the room, and the webcam box.
+2. THE timer pill SHALL show the remaining time as `MM:SS` and SHALL expose an accessible name stating the time and whether the Timer is not started, studying, paused or on a break.
+3. WHILE the viewport is at least 1024 pixels wide, THE Timer panel SHALL sit beside the Room. WHILE it is narrower, THE Timer panel SHALL sit below the Room.
+4. THE App SHALL provide a navigation bar with links to Home and Shop.
+5. WHILE the user is on the Shop page, THE Timer SHALL keep running, because the Timer state is held above both pages.
+6. THE Room canvas SHALL be drawn on a 256x192 view at the largest whole-number scale that fits, with pixelated rendering, and SHALL follow window resizes.
+7. THE App SHALL follow the visual rules in `.kiro/steering/design.md`: no rounded corners, no gradients, no blur, a visible 3px focus outline on every control, and controls at least 44px high.
 
-### Requirement 5: Distraction tracking
+### Requirement 3: Timer
 
-**User Story:** As a student, I want the app to notice when I am distracted for too long, so that I am nudged back to work.
-
-#### Acceptance Criteria
-
-1. WHILE a Study_Session is running and the current detected class is the Distracted_Class, THE Pose_Detector SHALL increase Distraction_Time by 1 second for every 1 second of elapsed time, with a measurement error of no more than 0.5 seconds per 60 seconds.
-2. WHEN the current detected class changes from the Distracted_Class to a Study_Class, THE Pose_Detector SHALL reset Distraction_Time to 0 seconds within 1 second of the class change.
-3. WHEN Distraction_Time exceeds the Distraction_Limit, THE Slime SHALL play the `smile_to_angry.gif` Slime_Animation once, starting within 500 milliseconds of the limit being exceeded, and then hold the angry state until criterion 4 applies.
-4. WHEN the Slime is in the angry state and the current detected class changes to a Study_Class, THE Slime SHALL play the `idle_smile.gif` Slime_Animation within 1 second of the class change.
-5. WHILE the Pomodoro_Timer is not running a Study_Session, THE Pose_Detector SHALL keep Distraction_Time unchanged at its current value, and WHEN a Study_Session ends, THE Pose_Detector SHALL reset Distraction_Time to 0 seconds.
-6. IF the webcam becomes unavailable during a Study_Session, THEN THE App SHALL display a camera-lost message within 2 seconds, stop accumulating Distraction_Time, and retain the Distraction_Time value reached at the moment of loss.
-7. IF the webcam becomes available again during a Study_Session after a camera loss, THEN THE App SHALL remove the camera-lost message within 2 seconds and resume classification, with Distraction_Time continuing from the retained value only while the current detected class is the Distracted_Class.
-
-### Requirement 6: Early end with double confirmation
-
-**User Story:** As a student, I want to confirm before quitting a session, so that I do not end it by accident.
+**User Story:** As a student, I want a study timer with breaks, so that I can study in focused blocks.
 
 #### Acceptance Criteria
 
-1. WHEN the user clicks the End_Button while a Study_Session is active, THE App SHALL display the Confirm_Dialog and pause the Pomodoro_Timer within 200 ms, retaining the remaining time at the moment of the click.
-2. THE Confirm_Dialog SHALL offer exactly one confirm control and exactly one cancel control, each with a visible text label.
-3. WHEN the user clicks the cancel control, THE App SHALL close the Confirm_Dialog within 200 ms and resume the Pomodoro_Timer from the paused remaining time, with the Study_Session still active.
-4. WHEN the user clicks the confirm control, THE App SHALL close the Confirm_Dialog, end the Study_Session, reset the Pomodoro_Timer to the Session_Duration, and play the `smile_to_sad_angry.gif` Slime_Animation once on the Slime, all within 500 ms.
-5. WHEN a Study_Session ends early, THE App SHALL grant zero Accessories and leave the user's existing Accessories unchanged.
-6. WHILE the Confirm_Dialog is displayed, THE Pose_Detector SHALL NOT accumulate Distraction_Time, and Distraction_Time recorded before the dialog opened SHALL remain unchanged.
-7. WHEN the user clicks the End_Button while the Confirm_Dialog is already displayed or while no Study_Session is active, THE App SHALL take no action and leave the Pomodoro_Timer state unchanged.
-8. IF the `smile_to_sad_angry.gif` Slime_Animation fails to load after the user clicks the confirm control, THEN THE App SHALL still end the Study_Session and reset the Pomodoro_Timer to the Session_Duration, and display the Slime in its idle state.
+1. THE Timer SHALL display the remaining time as `MM:SS` with two-digit zero-padded minutes and seconds.
+2. THE Timer SHALL default to 25 minutes of study and 5 minutes of break, and SHALL show 25:00 before the first Study_Session.
+3. THE Timer SHALL offer two presets, 25 study / 5 break and 55 study / 15 break, and a Custom option that focuses the minutes wheel.
+4. THE Timer SHALL provide a scrolling wheel to set the study length from 1 to 120 whole minutes, and the break length from 1 to 60 whole minutes.
+5. WHILE the Phase is `idle`, THE Timer SHALL allow the lengths and the presets to change. WHILE a Study_Session or Break is running or paused, THE Timer SHALL ignore changes to the lengths and disable the presets and the wheel.
+6. THE Timer SHALL round a requested length to a whole number, clamp it into the allowed range, and use the default for a value that is not a finite number.
+7. WHEN the user starts a Study_Session, THE Timer SHALL enter the `study` phase and store the time the phase ends, not a tick count.
+8. THE Timer SHALL work out the remaining time from the clock each time it is shown, so that a throttled background tab still shows the correct time. A tick that arrives after the end time SHALL end the Phase exactly once.
+9. WHILE a Study_Session or Break is running, THE Timer SHALL offer Pause and Stop. WHILE paused, THE Timer SHALL offer Resume and Stop. Pause SHALL freeze the remaining seconds, and Resume SHALL continue from them.
+10. WHEN a Study_Session reaches zero, THE Timer SHALL return to `idle`, set Break_Pending, and increase `finishedCount` by 1.
+11. WHILE Break_Pending is true, THE Timer SHALL show the break length on the wheel, allow it to change, and offer Start break and Skip break.
+12. WHEN the user starts the Break, THE Timer SHALL run it for the chosen break length. WHEN the Break reaches zero, THE Timer SHALL return to `idle`, with no Break_Pending, and increase `finishedCount` by 1.
+13. WHEN the user presses Stop during a Study_Session or Break, THE Timer SHALL return to `idle` at once, clear Break_Pending, and leave `finishedCount` unchanged. The Timer does not ask for confirmation.
+14. WHEN the user presses Skip break, THE Timer SHALL clear Break_Pending and return to the study length.
+15. THE Timer SHALL show a status line that describes the current state, for example "Session done. Choose your break time, then start the break or skip it."
 
-### Requirement 7: Session completion reward
+### Requirement 4: Webcam consent and privacy
 
-**User Story:** As a student, I want a reward when I finish a session, so that I feel motivated to study.
-
-#### Acceptance Criteria
-
-1. WHEN a Study_Session is completed, THE App SHALL play the Reward_Animation using the `smile_to_happy_closed.gif` Slime_Animation once, from its first frame to its last frame, within 500 milliseconds of completion.
-2. WHEN a Study_Session is completed, THE App SHALL stop the Distraction_Time accumulation, freeze the Distraction_Time value at its value at completion, and exit the angry state within 500 milliseconds of completion.
-3. WHEN a Study_Session is completed and at least one Accessory is not in the Accessory_Collection, THE App SHALL select exactly one Accessory, each with a probability of 1/N where N is the number of Accessories not in the Accessory_Collection.
-4. WHEN an Accessory is selected, THE App SHALL add the Accessory to the Accessory_Collection exactly once and display a message containing the name of the newly unlocked Accessory for at least 3 seconds.
-5. IF every Accessory is already in the Accessory_Collection when a Study_Session is completed, THEN THE App SHALL leave the Accessory_Collection unchanged and display a message indicating that all Accessories are unlocked for at least 3 seconds.
-6. IF the Accessory_Collection cannot be updated when an Accessory is selected, THEN THE App SHALL leave the Accessory_Collection unchanged and display an error message indicating that the reward could not be saved.
-
-### Requirement 8: Accessory overlay and persistence
-
-**User Story:** As a user, I want unlocked accessories to appear on my slime, so that my pet looks personalized.
+**User Story:** As a user, I want to know what the camera is used for before I allow it, so that I stay in control of my privacy.
 
 #### Acceptance Criteria
 
-1. WHEN the Accessory_Collection contains one or more Accessories, THE App SHALL render each Accessory as an image whose top-left position and width and height are identical to those of the Slime image, and stacked above the Slime image.
-2. WHEN the Slime_Animation changes, THE App SHALL keep every Accessory in the Accessory_Collection displayed over the Slime with no frame during the change in which any Accessory is hidden.
-3. WHEN an Accessory is added to the Accessory_Collection, THE App SHALL write the Accessory_Collection to `localStorage` within 100 ms.
-4. WHEN the App starts, THE App SHALL read the Accessory_Collection from `localStorage` and display every stored Accessory over the Slime within 1 second of start.
-5. IF the stored Accessory_Collection is missing, cannot be parsed, or contains an Accessory identifier that is not in the set of all defined Accessories, THEN THE App SHALL start with an empty Accessory_Collection and SHALL NOT display an error to the user.
-6. IF writing the Accessory_Collection to `localStorage` fails, THEN THE App SHALL keep the Accessory in the in-memory Accessory_Collection, keep it displayed over the Slime, and display a message indicating that the Accessory could not be saved.
-7. FOR ALL valid Accessory_Collections containing 0 to the total number of defined Accessories, writing to `localStorage` then reading back SHALL produce an equal Accessory_Collection, with the same Accessories in the same order (round-trip property).
-8. WHILE the App is displayed, THE App SHALL display the count of unlocked Accessories and the total count of defined Accessories in the form "unlocked / total", and SHALL update both values within 100 ms of a change to the Accessory_Collection.
+1. THE App SHALL NOT request camera access until the user has pressed a button that does so, after reading a plain-language explanation.
+2. THE explanation SHALL state that the camera is used to tell whether the user is focused, that video is analysed on the device only, and that it is never recorded, saved or sent.
+3. THE App SHALL offer "Allow camera" and "Start without webcam" together in the explanation.
+4. WHEN the user chooses "Start without webcam", THE App SHALL set Webcam_Consent to `declined`, close the explanation, and stay fully usable.
+5. WHEN the camera is allowed, THE App SHALL show a small live preview, set Webcam_Consent to `granted`, and offer "Turn off camera".
+6. IF the camera is blocked or unavailable, THEN THE App SHALL keep the explanation open and show "Camera unavailable or blocked. You can still study without it.".
+7. WHEN the user presses "Turn off camera", or the page unmounts the webcam box, THE App SHALL stop every camera track and stop the Focus_Model.
+8. THE App SHALL draw each frame to an off-screen canvas for the Focus_Model only, SHALL NOT store, record, upload or screenshot frames, and SHALL use only the resulting Focus_State.
+9. THE App SHALL NOT use the Focus_State when the camera is off. WHILE the camera is off, THE Timer SHALL work unchanged.
 
-### Requirement 9: Slime animation transitions
+### Requirement 5: Focus detection
 
-**User Story:** As a user, I want smooth, predictable slime reactions, so that the pet feels alive.
+**User Story:** As a student, I want the app to notice whether I am focused, so that my pet can react.
 
 #### Acceptance Criteria
 
-1. WHEN the slime state changes to idle, angry, sad, or reward, THE Slime SHALL start playing the mapped Slime_Animation from its first frame within 100 ms of the state change: idle to `idle_smile.gif`, angry to `smile_to_angry.gif`, sad to `smile_to_sad_angry.gif`, reward to `smile_to_happy_closed.gif`.
-2. WHEN the slime state changes while a non-idle Slime_Animation is playing, THE Slime SHALL stop the current Slime_Animation and start the Slime_Animation mapped to the new state, so that no more than one Slime_Animation is visible at any time.
-3. WHEN the sad Slime_Animation finishes playing once through its last frame, THE Slime SHALL return to the idle state within 100 ms.
-4. WHEN the Reward_Animation finishes playing once through its last frame, THE Slime SHALL return to the idle state within 100 ms.
-5. WHILE no Study_Session is running and neither the reward nor the sad Slime_Animation is playing, THE Slime SHALL loop the `idle_smile.gif` Slime_Animation.
-6. IF a Slime_Animation file fails to load, THEN THE Slime SHALL keep displaying the last successfully displayed Slime_Animation frame and SHALL remain in the new state.
-7.Transitioning from one state to another is by reversing the animation gif. For instance, 'smile_to_angry.gif' is playing and want to go back to idle, reverse the animation first before going to other animation.
+1. THE App SHALL classify one frame about every 200 milliseconds while the camera is on.
+2. THE App SHALL map the model labels `study 1`, `thinking`, `thinking 2`, `study left hand` and `think left hand` to `focused`, and the label `distracted` to `looking away`. A label that is not in either list SHALL give no reading.
+3. THE App SHALL accept a class only when its probability is at least 0.7. A weaker frame SHALL leave the shown Focus_State unchanged.
+4. WHEN PoseNet finds no pose, or its pose score is below 0.2, THE App SHALL read the frame as `away`.
+5. THE App SHALL change the shown Focus_State only after the same new reading has been seen on 3 frames in a row, so that the display does not flicker.
+6. THE webcam box SHALL show the current state as "Focused", "Looking away" or "Away from desk". It SHALL show "Loading focus check..." while the model loads, and "Looking for you..." until the first stable reading.
+7. IF one frame fails to classify, THEN THE App SHALL log the error and continue with the next frame.
+
+### Requirement 6: Slime moods
+
+**User Story:** As a student, I want the slime to react to how I study, so that I get feedback on my focus.
+
+#### Acceptance Criteria
+
+1. WHILE a Reaction is playing, THE Slime SHALL show that Reaction's Mood.
+2. WHILE a Study_Session is running and not paused, and Distraction_Time is at least the Angry_Limit, THE Slime SHALL be `angry`.
+3. WHILE a Study_Session is running and not paused, and the Focus_State is `focused`, THE Slime SHALL be `happy`.
+4. OTHERWISE, THE Slime SHALL be `idle`.
+5. WHILE a Study_Session is running and not paused, THE App SHALL add 1 second to Distraction_Time for each second in which the Focus_State is `looking away` or `away`.
+6. WHEN the Focus_State becomes `focused`, THE App SHALL reset Distraction_Time to 0.
+7. WHILE the Focus_State is unknown (camera off, loading or no reading), THE App SHALL keep Distraction_Time as it was.
+8. WHEN a Study_Session stops or is paused, THE App SHALL reset Distraction_Time to 0.
+9. WHEN a Study_Session finishes by itself, THE App SHALL start a `gifting` Reaction lasting 6 seconds.
+10. WHEN a Study_Session is stopped by hand before it ends, THE App SHALL start a `sad` Reaction lasting 6 seconds. Starting a second Reaction SHALL restart the 6 seconds.
+11. WHEN a Break ends or is stopped, THE App SHALL NOT start a Reaction.
+12. THE Slime SHALL use a different eye set per Mood (`neutral`, `happy`, `angry`, `cry`) and a mouth that depends on the Mood. Idle SHALL pick a happy mouth 75% of the time and a neutral one otherwise, and SHALL pick again every 1 to 2 minutes. Angry SHALL pick a neutral or sad mouth when the Mood starts.
+13. THE `gifting` Mood SHALL show the Slime holding a gift, facing down-left, towards the user.
+
+### Requirement 7: Rewards
+
+**User Story:** As a student, I want a reward when I finish a session, so that I feel motivated to study again.
+
+#### Acceptance Criteria
+
+1. WHEN a Study_Session finishes by itself, THE App SHALL add one Coin per whole minute of the session's study length to the Save.
+2. WHEN a Study_Session finishes by itself and at least one Accessory is not owned, THE App SHALL pick one of the unowned Accessories at random, with equal probability, add it to `ownedItems`, and put it on the Slime.
+3. WHEN an Accessory is put on, THE App SHALL take off any other Accessory in the same slot.
+4. WHEN a Study_Session finishes by itself and every Accessory is owned, THE App SHALL still add the Coins and leave `ownedItems` unchanged.
+5. THE App SHALL show a message for the length of the `gifting` Reaction, stating the Coins earned and either the name of the unlocked Accessory or "You have every accessory.".
+6. WHEN a Study_Session is stopped before it ends, or a Break ends, THE App SHALL NOT change Coins, `ownedItems` or `wornItems`.
+7. THE App SHALL NOT award Coins or Accessories for clicking the slime.
+8. THE App SHALL NOT make an Accessory available for purchase. It is earned only by finishing a Study_Session.
+9. THE random roll SHALL be passed into the pure reducer as an argument, so that rewards are testable.
+
+### Requirement 8: Shop
+
+**User Story:** As a user, I want to spend my Coins on items for my room, so that I can customise my pet's home.
+
+#### Acceptance Criteria
+
+1. THE Shop SHALL show a Room tab and a Clothes tab, a sidebar of sub-categories, a grid of item cards, the Coin balance, and a bar describing the selected item with a buy or wear button.
+2. THE Room tab SHALL have the sub-categories Walls, Floors, Rugs, Seating, Tables, Beds, Storage, Kitchen, Bath, Decor and Table add-ons. THE Clothes tab SHALL have Hats and bows, and Extras.
+3. THE catalog in `src/data/items.json` SHALL hold 46 items. Each item SHALL have a unique kebab-case `id`, a category of `food`, `furniture` or `clothes`, a subcategory, a name, an integer price of 0 or more, and a sprite.
+4. THE Shop SHALL show each item as one of four states: default, owned, locked, or unaffordable.
+5. WHEN the user buys an item in the default state, THE App SHALL subtract its price from Coins and add its id to `ownedItems`.
+6. WHEN the user buys a wall or floor style, THE App SHALL also use it for the Room.
+7. THE App SHALL NOT allow a purchase that is not in the default state, and SHALL NOT let Coins go below 0.
+8. WHEN an Accessory is owned, THE Shop SHALL offer "Wear" or "Take off" for it. WHEN an Accessory is not owned, THE Shop SHALL show it as locked with the text "Unlocks when you finish a study session".
+9. THE Shop SHALL show an item's 128x128 icon made from the room art, not the room sprite.
+10. WHEN an owned item can be placed, THE Shop SHALL tell the user to add it with Edit room on Home.
+11. WHERE the app runs under `npm run dev`, or the address has `?dev`, THE Shop SHALL offer "Add 100 coins (dev only)".
+
+### Requirement 9: Room and editing
+
+**User Story:** As a user, I want to arrange my room, so that the pet's home looks the way I like.
+
+#### Acceptance Criteria
+
+1. THE Room SHALL be a fixed 8x8 tile floor with tall walls on the two back sides and low walls on the two front sides. THE user SHALL NOT be able to change its size.
+2. THE App SHALL draw the walls and floors in code in the Sage, Rose and Blue palettes, and the furniture from the Cozy Interiors pack at its large size.
+3. A new Save SHALL own and place a sage wall, an oak floor, an armchair, a floor lamp, a potted fern and a sage rug in fixed positions.
+4. WHEN the user presses "Edit room", THE Home page SHALL replace the Timer panel with the room editor. THE Timer SHALL keep running and stay visible in the timer pill.
+5. THE room editor SHALL let the user put an owned item in the first free spot, move it, drag it to a tile, rotate it a quarter turn through the four facings (SE, SW, NW, NE), and put it away.
+6. THE room editor SHALL be usable by keyboard.
+7. THE App SHALL snap every placed item to whole tiles. Furniture and rugs SHALL cover the cells of their footprint. Table add-ons SHALL sit on one cell of a table top.
+8. THE App SHALL reject a placement that leaves the room, overlaps other furniture, or puts an add-on where there is no table top. A rejected command SHALL leave the Save unchanged.
+9. THE App SHALL place each owned item at most once.
+10. THE App SHALL let the user switch between owned wall styles and owned floor styles.
+
+### Requirement 10: Slime walking and art
+
+**User Story:** As a user, I want the slime to move around its room, so that it feels alive.
+
+#### Acceptance Criteria
+
+1. THE Slime SHALL be stacked from art layers in this order: body, face (eyes and mouth), then accessories ordered body, ears, face, head. Every layer in one draw SHALL use the same frame number.
+2. THE Slime SHALL alternate between frame 1 and frame 2 every second.
+3. THE Slime SHALL face down-left in the art. Facing down-right SHALL mirror the art. THE two up facings SHALL show the back, with no eyes, mouth or moustache.
+4. THE Slime SHALL walk only while a Study_Session or Break is running and not paused, and never during the `gifting` Mood.
+5. THE Slime SHALL stand still for a random 1 to 2 minutes, then take 4 one-tile steps, each in a random open direction. THE Slime SHALL avoid stepping straight back when it has another choice, and SHALL stop early if it is boxed in.
+6. THE Slime SHALL NOT step outside the Room or onto a tile covered by furniture. Rugs SHALL be walkable.
+7. WHEN the Mood changes, THE Slime SHALL stop walking and face down-left.
+8. THE Slime SHALL take one second to cross a tile, in 4 hard steps, with no easing.
+9. WHERE `prefers-reduced-motion` is set, THE App SHALL NOT walk the Slime or swap frames, and SHALL show a static pose.
+10. THE Slime art SHALL be drawn on the Room canvas at display scale times device pixel ratio, so that it stays sharp.
+11. THE App SHALL NOT show flashing or strobing effects.
+
+### Requirement 11: Save and persistence
+
+**User Story:** As a user, I want my progress kept in the browser, so that it is there when I come back.
+
+#### Acceptance Criteria
+
+1. THE App SHALL save the whole game to `localStorage` under `studySlime.save` each time it changes.
+2. THE Save SHALL be versioned JSON at version 4, with `coins`, `exp`, `level`, `energy`, `ownedItems`, `placedItems`, `petColor`, `wallStyle`, `floorStyle` and `wornItems`.
+3. THE App SHALL load the Save on start. Loading SHALL never throw. Missing, malformed or inconsistent data SHALL give a fresh default Save.
+4. THE Save SHALL be consistent only if: `ownedItems` has no duplicates; the wall and floor styles are owned walls and floors; every worn item is an owned Accessory with a distinct slot; every placed item is owned, placeable and placed once; and every placement fits the room rules.
+5. THE App SHALL migrate saves of versions 1, 2 and 3. Version 1 SHALL keep coins, EXP, level, energy and pet colour and get the starter room. Versions 2 and 3 SHALL get an empty `wornItems`. THE old currency name `stitches` SHALL be read as `coins`.
+6. IF `localStorage` is blocked or full, THEN THE App SHALL keep running with the in-memory game and SHALL NOT show an error.
+7. THE App SHALL keep one game store. THE UI and the canvas SHALL read it and send actions to pure reducers in `src/core`.
+8. THE App SHALL collect no personal data and use no accounts.
+
+### Requirement 12: Accessibility and motion
+
+**User Story:** As a user with different needs, I want the app to be usable by keyboard and to respect my motion settings.
+
+#### Acceptance Criteria
+
+1. THE App SHALL make every control reachable by keyboard, with a visible label and a visible focus outline.
+2. THE minutes wheel SHALL be a focusable listbox with an accessible name, "Study minutes" or "Break minutes", and SHALL report its selected option.
+3. THE Timer status line and the webcam focus line SHALL be live regions with `role="status"`.
+4. WHERE `prefers-reduced-motion: reduce` is set, THE App SHALL NOT play hops, wiggles or the room intro, and colour changes SHALL stay.
+5. THE App SHALL use text colours that meet WCAG AA, and SHALL NOT dim text with opacity.
+6. THE button labels SHALL start with a verb and say what happens, for example "Start session" and "Buy for 10 coins".
+
+### Requirement 13: Desktop companion link
+
+**User Story:** As a user, I want an optional desktop slime that follows my session, so that the pet is with me while I work in other windows.
+
+This requirement only lists what the web app must do. The desktop side is specified in `.kiro/specs/desktop-companion`.
+
+#### Acceptance Criteria
+
+1. THE App SHALL show a "Launch desktop slime" control on Home only where the desktop link is supported.
+2. WHEN the user presses it and Webcam_Consent is `unknown`, THE App SHALL show the camera question first and launch only after the user answers it either way.
+3. IF the user closes the camera question without answering, THEN THE App SHALL cancel the pending launch.
+4. WHILE the link is connected, THE App SHALL send the Timer state to the desktop, and the Room SHALL say the slime is out.
+5. WHILE the slime is out, THE Room SHALL offer "Call slime back".
+6. WHILE a Study_Session or Break is running, THE App SHALL set the desktop tray tooltip to the remaining time, and SHALL clear it when the Timer is idle.
+7. THE App SHALL send the neutral snapshot values documented in `src/core/desktopLink.ts` for data it does not yet have.
+
+### Requirement 14: Known gaps against the product scope
+
+**User Story:** As the team, I want the unfinished MUST items written down, so that they are not forgotten.
+
+These behaviours are required by `.kiro/steering/product.md`, but the app does not do them yet. They are not acceptance criteria for the current build.
+
+#### Acceptance Criteria
+
+1. THE App SHALL provide Demo Mode, which lets a viewer see the reward loop without waiting for a full session. **Not built.**
+2. THE App SHALL provide Gentle mode, which softens the angry reaction and any reminders. **Not built.** The desktop snapshot sends `gentleMode: true` as a placeholder.
+3. THE App SHALL gate items by `requiredLevel`. The check is built, but no catalog item sets it.
+4. THE App SHALL show a food category in the Shop. **Not built.** The catalog has no food items, and the Shop has no Food tab.
+5. THE App SHALL offer a way to change the pet colour. **Not built.** `petColor` is stored but always `green`.
+6. THE App SHALL ask the user to confirm before a Study_Session is stopped early. **Not built.** Stop takes effect at once.
