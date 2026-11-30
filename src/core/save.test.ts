@@ -15,6 +15,7 @@ export const actionArb: fc.Arbitrary<GameAction> = fc.oneof(
   fc.record({ type: fc.constant('useStyle' as const), id: fc.constantFrom(...ids) }),
   fc.record({ type: fc.constant('toggleWear' as const), id: fc.constantFrom(...ids) }),
   fc.record({ type: fc.constant('finishStudy' as const), minutes: fc.integer({ min: 0, max: 120 }), roll: fc.double({ min: 0, max: 1, noNaN: true }) }),
+  fc.record({ type: fc.constant('stopEarly' as const), minutes: fc.integer({ min: 0, max: 120 }) }),
   fc.record({ type: fc.constant('grantCoins' as const), amount: fc.integer({ min: -50, max: 200 }) }),
 )
 
