@@ -53,17 +53,6 @@ export function coinsForSession(minutes: number): number {
   return Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes) * COINS_PER_MINUTE : 0
 }
 
-/**
- * Whole minutes of a study session that have run: the study length minus the time left, rounded
- * down. Never negative and never more than the study length, so an early stop cannot earn more
- * than a finished session.
- */
-export function minutesStudied(studyMinutes: number, remainingSec: number): number {
-  if (!Number.isFinite(studyMinutes) || studyMinutes <= 0) return 0
-  const left = Number.isFinite(remainingSec) ? Math.min(Math.max(remainingSec, 0), studyMinutes * 60) : studyMinutes * 60
-  return Math.floor((studyMinutes * 60 - left) / 60)
-}
-
 export type GameAction =
   | { type: 'buy'; id: string }
   /** Puts an owned, unplaced item in the first free spot. */
@@ -78,8 +67,6 @@ export type GameAction =
    * so it never sends this action.
    */
   | { type: 'finishStudy'; minutes: number; roll: number }
-  /** A study session was stopped early and confirmed: one coin per whole minute studied, no accessory. */
-  | { type: 'stopEarly'; minutes: number }
   /** Puts an owned accessory on the slime, or takes it off. */
   | { type: 'toggleWear'; id: string }
   /** Uses an owned wall or floor style. */
@@ -121,10 +108,6 @@ export function gameReducer(state: SaveData, action: GameAction): SaveData {
       const next = { ...state, coins: state.coins + earned }
       if (!id) return next
       return { ...next, ownedItems: [...state.ownedItems, id], wornItems: toggleWorn(state.wornItems, id) }
-    }
-    case 'stopEarly': {
-      const earned = coinsForSession(action.minutes)
-      return earned > 0 ? { ...state, coins: state.coins + earned } : state
     }
     case 'toggleWear':
       if (!state.ownedItems.includes(action.id) || !accessoryDef(action.id)) return state
