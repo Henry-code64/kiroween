@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
-import { catalogItem, coinsForSession, minutesStudied, rewardFor } from '../core/game'
+import { catalogItem, coinsForSession, rewardFor } from '../core/game'
 import type { FocusReading } from '../core/slime'
 import { Button } from '../components/Button'
 import { RoomEditor, runEditCommand } from '../room/RoomEditor'
 import type { EditCommand } from '../room/RoomEditor'
 import type { GameStore } from './useGame'
-import { displaySeconds, formatTime } from '../core/timer'
+import { formatTime } from '../core/timer'
 import { DesktopLinkControls } from '../desktop/DesktopLinkControls'
 import type { DesktopLink } from '../desktop/useDesktopLink'
 import { RoomCanvas } from '../room/RoomCanvas'
@@ -66,13 +66,8 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
       setUnlocked(rewardFor(game, roll))
       setEarned(coinsForSession(before.studyMinutes))
       dispatch({ type: 'finishStudy', minutes: before.studyMinutes, roll })
-    } else {
-      // Stopped early (the Stop button asks first): one coin per whole minute studied, no accessory.
-      const minutes = minutesStudied(before.studyMinutes, displaySeconds(before, Date.now()))
-      setUnlocked(null)
-      setEarned(coinsForSession(minutes))
-      dispatch({ type: 'stopEarly', minutes })
     }
+    // Stopped early (the Stop button asks first): the slime is sad and nothing is awarded.
   }, [timer.timer, game, dispatch])
   // The reaction ends on its own timer, so other timer updates cannot cancel it.
   useEffect(() => {
@@ -128,9 +123,6 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
             {`Session done! +${earned} ${earned === 1 ? 'coin' : 'coins'}. `}
             {unlocked ? `You unlocked: ${catalogItem(unlocked)?.name ?? unlocked}.` : 'You have every accessory.'}
           </p>
-        )}
-        {reaction?.kind === 'sad' && earned > 0 && (
-          <p className="room-reward" role="status">{`Session stopped. +${earned} ${earned === 1 ? 'coin' : 'coins'} for your study time.`}</p>
         )}
         <div className="hero__bottom">
           <WebcamPanel open={consentOpen} onOpenChange={onConsentOpenChange} onConsent={onConsent} onFocusChange={setFocus} />

@@ -1,6 +1,6 @@
 # Design system
 
-Direction: a dark violet night room lit by one warm lamp. Pixel-art look: hard edges, no rounded corners, no blurry shadows. Tokens live in `src/styles/tokens.css`. Always use the variables, never raw hex in components.
+Direction: Pixel-art look: hard edges, no rounded corners, no blurry shadows. Tokens live in `src/styles/tokens.css`. Always use the variables, never raw hex in components.
 
 ## Colour meaning (strict)
 - `--lamp` amber: you can act on this. Buttons, links, focus ring, selected/hover borders, lamp glow. It is the only warm colour in the UI.

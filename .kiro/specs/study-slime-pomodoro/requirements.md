@@ -4,9 +4,7 @@
 
 Study Slime is a virtual pet study timer. A slime lives in an isometric room on the Home page. A Pomodoro-style timer sits beside the room (below it on narrow screens). An optional webcam check classifies whether the user is focused. Finishing a study session earns coins and unlocks a random accessory. Coins are spent in a separate Shop page on furniture and decor for the room. Everything runs in the browser and is saved in `localStorage`. There are no accounts and no backend.
 
-This document describes the app as it is built today. The first version of this spec described a vanilla JavaScript app with GIF animations and an early-end confirmation dialog. That app was replaced by the Vite, React and TypeScript app in `src/`. The old code is kept in `pomodoro/` and `legacy/` for reference only and is out of scope.
-
-Items the product rules list as MUST but the app does not do yet are collected in Requirement 14 so they stay visible.
+This document describes the app as it is built today: the Vite, React and TypeScript app in `src/`. The earlier vanilla JavaScript version in `pomodoro/` and `legacy/` is out of scope.
 
 Related specs: the desktop companion is covered by `.kiro/specs/desktop-companion` and `.kiro/specs/desktop-wrapper`. Room editing rules are in `.kiro/steering/art-and-ui.md` and `.kiro/steering/data-model.md`.
 
@@ -28,7 +26,8 @@ Related specs: the desktop companion is covered by `.kiro/specs/desktop-companio
 - **Angry_Limit**: 2 minutes of Distraction_Time.
 - **Mood**: One of `idle`, `happy`, `angry`, `sad` or `gifting`.
 - **Reaction**: A `gifting` or `sad` Mood that lasts 6 seconds and overrides other Moods.
-- **Coin**: The currency. One Coin is earned per whole minute of a finished Study_Session.
+- **Coin**: The currency. One Coin is earned per whole minute of a Study_Session that finishes by itself. A Study_Session stopped early earns nothing.
+- **Confirm_Dialog**: The dialog that asks the user to confirm stopping a Study_Session early.
 - **Accessory**: A wearable item (`hat`, `bow`, `sprout`, `headphones`, `moustache`, `camera`) in `src/data/accessories.json`. Each has a slot: `head`, `ears`, `face` or `body`.
 - **Save**: The versioned JSON in `localStorage` under the key `studySlime.save`.
 - **Webcam_Consent**: One of `unknown`, `granted` or `declined`.
@@ -79,9 +78,10 @@ Related specs: the desktop companion is covered by `.kiro/specs/desktop-companio
 10. WHEN a Study_Session reaches zero, THE Timer SHALL return to `idle`, set Break_Pending, and increase `finishedCount` by 1.
 11. WHILE Break_Pending is true, THE Timer SHALL show the break length on the wheel, allow it to change, and offer Start break and Skip break.
 12. WHEN the user starts the Break, THE Timer SHALL run it for the chosen break length. WHEN the Break reaches zero, THE Timer SHALL return to `idle`, with no Break_Pending, and increase `finishedCount` by 1.
-13. WHEN the user presses Stop during a Study_Session or Break, THE Timer SHALL return to `idle` at once, clear Break_Pending, and leave `finishedCount` unchanged. The Timer does not ask for confirmation.
-14. WHEN the user presses Skip break, THE Timer SHALL clear Break_Pending and return to the study length.
-15. THE Timer SHALL show a status line that describes the current state, for example "Session done. Choose your break time, then start the break or skip it."
+13. WHEN the user presses Stop during a Break, THE Timer SHALL return to `idle` at once, clear Break_Pending, and leave `finishedCount` unchanged. A Break needs no confirmation.
+14. WHEN the user presses Stop during a Study_Session, THE App SHALL open the Confirm_Dialog as in Requirement 14, and SHALL stop the Study_Session only after the user confirms. A stopped Study_Session SHALL return the Timer to `idle`, clear Break_Pending, and leave `finishedCount` unchanged.
+15. WHEN the user presses Skip break, THE Timer SHALL clear Break_Pending and return to the study length.
+16. THE Timer SHALL show a status line that describes the current state, for example "Session done. Choose your break time, then start the break or skip it."
 
 ### Requirement 4: Webcam consent and privacy
 
@@ -128,7 +128,7 @@ Related specs: the desktop companion is covered by `.kiro/specs/desktop-companio
 7. WHILE the Focus_State is unknown (camera off, loading or no reading), THE App SHALL keep Distraction_Time as it was.
 8. WHEN a Study_Session stops or is paused, THE App SHALL reset Distraction_Time to 0.
 9. WHEN a Study_Session finishes by itself, THE App SHALL start a `gifting` Reaction lasting 6 seconds.
-10. WHEN a Study_Session is stopped by hand before it ends, THE App SHALL start a `sad` Reaction lasting 6 seconds. Starting a second Reaction SHALL restart the 6 seconds.
+10. WHEN the user confirms stopping a Study_Session before it ends, THE App SHALL start a `sad` Reaction lasting 6 seconds, and THE Slime SHALL return to `idle` when the 6 seconds are over. Starting a second Reaction SHALL restart the 6 seconds.
 11. WHEN a Break ends or is stopped, THE App SHALL NOT start a Reaction.
 12. THE Slime SHALL use a different eye set per Mood (`neutral`, `happy`, `angry`, `cry`) and a mouth that depends on the Mood. Idle SHALL pick a happy mouth 75% of the time and a neutral one otherwise, and SHALL pick again every 1 to 2 minutes. Angry SHALL pick a neutral or sad mouth when the Mood starts.
 13. THE `gifting` Mood SHALL show the Slime holding a gift, facing down-left, towards the user.
@@ -139,12 +139,12 @@ Related specs: the desktop companion is covered by `.kiro/specs/desktop-companio
 
 #### Acceptance Criteria
 
-1. WHEN a Study_Session finishes by itself, THE App SHALL add one Coin per whole minute of the session's study length to the Save.
+1. WHEN a Study_Session finishes by itself, THE App SHALL add one Coin per whole minute of the session's study length to the Save, and SHALL show the amount earned.
 2. WHEN a Study_Session finishes by itself and at least one Accessory is not owned, THE App SHALL pick one of the unowned Accessories at random, with equal probability, add it to `ownedItems`, and put it on the Slime.
 3. WHEN an Accessory is put on, THE App SHALL take off any other Accessory in the same slot.
 4. WHEN a Study_Session finishes by itself and every Accessory is owned, THE App SHALL still add the Coins and leave `ownedItems` unchanged.
 5. THE App SHALL show a message for the length of the `gifting` Reaction, stating the Coins earned and either the name of the unlocked Accessory or "You have every accessory.".
-6. WHEN a Study_Session is stopped before it ends, or a Break ends, THE App SHALL NOT change Coins, `ownedItems` or `wornItems`.
+6. WHEN the user confirms stopping a Study_Session before it ends, or a Break ends or is stopped, THE App SHALL NOT change Coins, `ownedItems` or `wornItems`.
 7. THE App SHALL NOT award Coins or Accessories for clicking the slime.
 8. THE App SHALL NOT make an Accessory available for purchase. It is earned only by finishing a Study_Session.
 9. THE random roll SHALL be passed into the pure reducer as an argument, so that rewards are testable.
@@ -246,17 +246,21 @@ This requirement only lists what the web app must do. The desktop side is specif
 6. WHILE a Study_Session or Break is running, THE App SHALL set the desktop tray tooltip to the remaining time, and SHALL clear it when the Timer is idle.
 7. THE App SHALL send the neutral snapshot values documented in `src/core/desktopLink.ts` for data it does not yet have.
 
-### Requirement 14: Known gaps against the product scope
+### Requirement 14: Stopping a study session early
 
-**User Story:** As the team, I want the unfinished MUST items written down, so that they are not forgotten.
-
-These behaviours are required by `.kiro/steering/product.md`, but the app does not do them yet. They are not acceptance criteria for the current build.
+**User Story:** As a student, I want to be asked before I quit a session, and told that I will not be rewarded, so that I do not quit by accident.
 
 #### Acceptance Criteria
 
-1. THE App SHALL provide Demo Mode, which lets a viewer see the reward loop without waiting for a full session. **Not built.**
-2. THE App SHALL provide Gentle mode, which softens the angry reaction and any reminders. **Not built.** The desktop snapshot sends `gentleMode: true` as a placeholder.
-3. THE App SHALL gate items by `requiredLevel`. The check is built, but no catalog item sets it.
-4. THE App SHALL show a food category in the Shop. **Not built.** The catalog has no food items, and the Shop has no Food tab.
-5. THE App SHALL offer a way to change the pet colour. **Not built.** `petColor` is stored but always `green`.
-6. THE App SHALL ask the user to confirm before a Study_Session is stopped early. **Not built.** Stop takes effect at once.
+1. WHEN the user presses Stop during a Study_Session, THE App SHALL pause the Timer at that moment, keeping the remaining time, and open the Confirm_Dialog.
+2. THE Confirm_Dialog SHALL show the title "Stop session?" and the text "A session stopped midway won't award you any coins."
+3. THE Confirm_Dialog SHALL offer exactly two controls: "Keep studying" and "Stop without coins".
+4. WHEN the user presses "Keep studying" or Escape, THE App SHALL close the Confirm_Dialog and resume the Timer from the paused remaining time, with the Study_Session still running. IF the Timer was already paused before Stop was pressed, THEN it SHALL stay paused.
+5. WHEN the user presses "Stop without coins", THE App SHALL close the Confirm_Dialog, return the Timer to `idle` at the full study length, and start the `sad` Reaction.
+6. WHEN a Study_Session is stopped early, THE App SHALL NOT add Coins, unlock an Accessory, or change `wornItems`.
+7. THE Slime SHALL be `sad` for 6 seconds after the user confirms, then return to `idle`.
+8. WHILE the Confirm_Dialog is open, the Timer is paused, so THE App SHALL NOT add Distraction_Time and SHALL reset it to 0 as in Requirement 6.
+9. WHEN the Confirm_Dialog opens, THE App SHALL move keyboard focus to "Keep studying". WHEN it closes, THE App SHALL move focus to the Stop control, or to the Start control if the session was stopped.
+10. THE Confirm_Dialog SHALL open as a modal where the browser supports it. IF the browser cannot open a modal dialog, THEN THE App SHALL show the Confirm_Dialog as a plain popup with the same text, controls and Escape behaviour, so that Stop always shows the question.
+11. IF the Study_Session ends while the Confirm_Dialog is open, THEN THE App SHALL close the dialog.
+12. THE App SHALL NOT ask for confirmation when stopping a Break.

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
-import { minutesStudied } from '../core/game'
 import { formatTime, MAX_BREAK_MINUTES, MAX_MINUTES, MIN_BREAK_MINUTES, MIN_MINUTES } from '../core/timer'
 import { MinutesWheel } from './MinutesWheel'
 import type { TimerController } from './useTimer'
@@ -30,13 +29,27 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
   const isPreset = PRESETS.some((p) => p.study === timer.studyMinutes && p.rest === timer.breakMinutes)
 
   const studying = timer.phase === 'study'
-  const coins = minutesStudied(timer.studyMinutes, remainingSec)
-  // The dialog is native <dialog>: it traps focus, closes on Escape and returns focus to Stop.
+  const stopRef = useRef<HTMLButtonElement>(null)
+  const startRef = useRef<HTMLButtonElement>(null)
+  // Native <dialog>: showModal traps focus and closes on Escape. Where showModal is missing or
+  // fails, the dialog is opened as a plain popup instead, so Stop always shows the question.
   useEffect(() => {
     const el = dialogRef.current
     if (!el) return
-    if (confirming && studying && !el.open) el.showModal()
-    if ((!confirming || !studying) && el.open) el.close()
+    if (confirming && studying && !el.open) {
+      try {
+        el.showModal()
+      } catch {
+        el.setAttribute('open', '')
+      }
+      el.querySelector<HTMLButtonElement>('button')?.focus()
+    }
+    if ((!confirming || !studying) && el.open) {
+      el.close?.()
+      el.removeAttribute('open')
+      // Back to Stop after "Keep studying"; to Start once the session has stopped.
+      ;(stopRef.current ?? startRef.current)?.focus()
+    }
   }, [confirming, studying])
   // The session ended some other way while the dialog was open.
   useEffect(() => {
@@ -106,7 +119,7 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
         <div className="timer__start">
           {idle ? (
             <>
-              <Button variant="primary" onClick={() => dispatch({ type: 'start' })}>
+              <Button ref={startRef} variant="primary" onClick={() => dispatch({ type: 'start' })}>
                 {timer.breakPending ? 'Start break' : 'Start session'}
               </Button>
               {timer.breakPending && <Button onClick={() => dispatch({ type: 'stop' })}>Skip break</Button>}
@@ -116,7 +129,7 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
               <Button variant="primary" onClick={() => dispatch({ type: timer.paused ? 'resume' : 'pause' })}>
                 {timer.paused ? `Resume ${noun}` : `Pause ${noun}`}
               </Button>
-              <Button onClick={studying ? askToStop : () => dispatch({ type: 'stop' })}>{`Stop ${noun}`}</Button>
+              <Button ref={stopRef} onClick={studying ? askToStop : () => dispatch({ type: 'stop' })}>{`Stop ${noun}`}</Button>
             </>
           )}
         </div>
@@ -130,16 +143,19 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
           e.preventDefault() // Escape means "keep studying"
           keepStudying()
         }}
+        onKeyDown={(e) => {
+          // The plain-popup fallback gets no cancel event, so handle Escape here too.
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            keepStudying()
+          }
+        }}
       >
-        <h2 id="confirm-title">Stop this session?</h2>
-        <p id="confirm-text">
-          {coins > 0
-            ? `You studied ${coins} ${coins === 1 ? 'minute' : 'minutes'} and will get ${coins} ${coins === 1 ? 'coin' : 'coins'}. Your slime will be sad.`
-            : 'You have studied less than a minute, so you will get no coins. Your slime will be sad.'}
-        </p>
+        <h2 id="confirm-title">Stop session?</h2>
+        <p id="confirm-text">A session stopped midway won't award you any coins.</p>
         <div className="confirm__actions">
           <Button variant="primary" onClick={keepStudying}>Keep studying</Button>
-          <Button onClick={stopSession}>{coins > 0 ? `Stop and collect ${coins} ${coins === 1 ? 'coin' : 'coins'}` : 'Stop session'}</Button>
+          <Button onClick={stopSession}>Stop without coins</Button>
         </div>
       </dialog>
     </Panel>

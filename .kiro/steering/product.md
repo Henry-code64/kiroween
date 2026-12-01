@@ -5,8 +5,10 @@ Kiroween 2026 hackathon, Frankenstein category.
 ## Concept
 A virtual pet study timer website with a slime pet. The pet lives in an customizeable isometric room. The timer sits beside the slime room or below when the screen is minimised. A webcam running a Teachable Machine model (in-browser, TensorFlow.js) classifies `focused`, `distracted`, `away`. 
 - Focused means that the user is detected to be studying. 
-- Distracted is when the user is doing something else beside studying. 
-- Away is when the user is not seen on the screen. These are spent in a separate Shop page on food, furniture and clothes for the pet. Progress is saved locally in the browser. No accounts, no backend. A desktop wrapper around the same web code is a possible stretch goal.
+- Distracted is when the camera is detecting user doing something else beside being focused
+- Away is when the user is not seen on the screen. 
+
+User is awarded with coins when finishing a study session. These are spent in a separate Shop page furniture and clothes for the pet. Progress is saved locally in the browser. No accounts, no backend. A desktop wrapper around the same web code is a possible stretch goal.
 
 
 ## Core loop
