@@ -16,9 +16,34 @@
   "permissions": {
     "rules": [
       {
+        "capability": "fs_read",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "**/.env",
+          "**/.env.*"
+        ],
+        "effect": "deny"
+      },
+      {
         "capability": "fs_write",
         "match": [
           "./.kiro/specs/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "match": [
+          "brainstorming",
+          "documentation",
+          "architecture",
+          "graphify"
         ],
         "effect": "allow"
       }
