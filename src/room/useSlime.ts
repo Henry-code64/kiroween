@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Cell, Placement } from '../core/room'
-import { ANGRY_MOUTHS, STEPS, pickIdleMouth, nextWalkDelay, planWalk, slimeLayers, walkable } from '../core/slime'
+import { ANGRY_MOUTHS, BLINK_HOLD_MS, STEPS, canBlink, nextBlinkDelay, pickIdleMouth, nextWalkDelay, planWalk, slimeLayers, walkable } from '../core/slime'
 import type { Facing, Frame, Mood, SlimeLook, SlimeVariant } from '../core/slime'
 import { slimeCell } from '../core/room'
 
@@ -50,11 +50,13 @@ function settle(w: Walk, facing: Facing): Walk {
  * Animates the slime and walks it now and then: it stands still for a random 1 to 2 minutes,
  * then wanders 4 tiles, each in a random direction. Whenever its expression changes it stops and
  * faces down-left, towards the player. It only walks while the timer runs (`walkAllowed`), and
- * never while gifting. Reduced motion: no walking and no frame swap.
+ * never while gifting. It also blinks every 3 to 6 seconds while idle or happy. Reduced motion:
+ * no walking, no blinking and no frame swap.
  */
 export function useSlime(placements: readonly Placement[], mood: Mood, worn: readonly string[], active: boolean, walkAllowed: boolean): SlimeView {
   const [reduced] = useState(prefersReducedMotion)
   const [frame, setFrame] = useState<Frame>(1)
+  const [blinking, setBlinking] = useState(false)
   const [variant, setVariant] = useState<SlimeVariant>(() => ({ idleMouth: 'happy', angryMouth: pick(ANGRY_MOUTHS) }))
   const [walk, setWalk] = useState<Walk>(() => ({ cell: slimeCell(placements), facing: 'downLeft', path: [], sub: 0 }))
   const placementsRef = useRef(placements)
@@ -68,6 +70,28 @@ export function useSlime(placements: readonly Placement[], mood: Mood, worn: rea
     const id = setInterval(() => setFrame((f) => (f === 1 ? 2 : 1)), FRAME_MS)
     return () => clearInterval(id)
   }, [reduced, active])
+
+  // Blink now and then while idle or happy: eyes shut for a moment, then a new random wait.
+  useEffect(() => {
+    if (reduced || !active || !canBlink(mood)) return
+    let wait: ReturnType<typeof setTimeout>
+    let hold: ReturnType<typeof setTimeout>
+    const schedule = () => {
+      wait = setTimeout(() => {
+        setBlinking(true)
+        hold = setTimeout(() => {
+          setBlinking(false)
+          schedule()
+        }, BLINK_HOLD_MS)
+      }, nextBlinkDelay(Math.random))
+    }
+    schedule()
+    return () => {
+      clearTimeout(wait)
+      clearTimeout(hold)
+      setBlinking(false)
+    }
+  }, [reduced, active, mood])
 
   // New random mouth when a mood starts. Idle starts smiling, then re-picks every 1 to 2 minutes,
   // happy most of the time.
@@ -136,7 +160,7 @@ export function useSlime(placements: readonly Placement[], mood: Mood, worn: rea
   const target = step ? stepFrom(walk.cell, step) : walk.cell
   const t = step ? walk.sub / SUB_STEPS : 0
   return {
-    look: slimeLayers(mood, step ?? walk.facing, reduced ? 1 : frame, variant, worn),
+    look: slimeLayers(mood, step ?? walk.facing, reduced ? 1 : frame, variant, worn, false, blinking),
     gx: walk.cell[0] + (target[0] - walk.cell[0]) * t + 0.5,
     gy: walk.cell[1] + (target[1] - walk.cell[1]) * t + 0.5,
     cells: step ? [walk.cell, target] : [walk.cell],
