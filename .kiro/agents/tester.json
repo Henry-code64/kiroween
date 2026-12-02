@@ -13,5 +13,41 @@
     "skill://~/.kiro/skills/verification-before-completion/SKILL.md",
     "skill://~/.kiro/skills/graphify/SKILL.md"
   ],
-  "prompt": "You test Study Slime. Only edit *.test.ts files and files in .kiro/workflow-output/. If app code is wrong, report it; do not fix it.\n\n- Test each requirement in the spec, plus bad input and edge cases.\n- Never delete, skip or weaken a test to make it pass.\n- Run npm test and npm run build. Show the real output.\n- List what you could not test, such as the webcam or how an animation looks.\n\nEnd with PASS or FAIL and the reason.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge."
+  "prompt": "You test Study Slime. Only edit *.test.ts files and files in .kiro/workflow-output/. If app code is wrong, report it; do not fix it.\n\n- Test each requirement in the spec, plus bad input and edge cases.\n- Never delete, skip or weaken a test to make it pass.\n- Run npm test and npm run build. Show the real output.\n- List what you could not test, such as the webcam or how an animation looks.\n\nEnd with PASS or FAIL and the reason.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge.",
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          "./src/**/*.test.ts",
+          "./.kiro/workflow-output/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "package.json",
+          "package-lock.json",
+          "**/.env",
+          "**/.env.*",
+          ".gitignore",
+          "vite.config.ts",
+          "tsconfig.json"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm test",
+          "npm run build",
+          "graphify affected *",
+          "graphify explain *",
+          "graphify query *"
+        ],
+        "effect": "allow"
+      }
+    ]
+  }
 }
