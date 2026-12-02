@@ -25,6 +25,7 @@ PARTS = {
     "eye-happy": "eyes/eye happy{n}.png",
     "eye-angry": "eyes/eye angry{n}.png",
     "eye-cry": "eyes/eye cry{n}.png",
+    "eye-closed": "eyes/eye closed {n}.png",
     "mouth-happy": "mouth/mouth happy{n}.png",
     "mouth-neutral": "mouth/mouth neutral {n}.png",
     "mouth-sad": "mouth/mouth sad{n}.png",
