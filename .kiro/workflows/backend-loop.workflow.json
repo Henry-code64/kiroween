@@ -1,0 +1,42 @@
+{
+  "name": "backend-loop",
+  "description": "backend builds, reviewer reviews, tester tests. At most 3 rounds.",
+  "inputs": {
+    "task": "prompt"
+  },
+  "steps": [
+    {
+      "type": "repeat",
+      "id": "loop",
+      "maxIterations": 3,
+      "onMaxIterations": "pause",
+      "stopCondition": {
+        "fileCheck": {
+          "path": ".kiro/workflow-output/status.json",
+          "jsonPath": "$.complete",
+          "value": true
+        }
+      },
+      "steps": [
+        {
+          "type": "step",
+          "id": "build",
+          "agent": "backend",
+          "prompt": "Task: {{task}}. If .kiro/workflow-output/feedback.md exists, fix what it lists first. End with the files you changed."
+        },
+        {
+          "type": "step",
+          "id": "review",
+          "agent": "reviewer",
+          "prompt": "Review this work and read the files it lists: {{build.output}}"
+        },
+        {
+          "type": "step",
+          "id": "test",
+          "agent": "tester",
+          "prompt": "Review result: {{review.output}}. Run npm test and npm run build. Overwrite .kiro/workflow-output/feedback.md with every problem, or \"none\". Overwrite .kiro/workflow-output/status.json with {\"complete\": true} only if both commands pass and the review found no bugs; otherwise {\"complete\": false}."
+        }
+      ]
+    }
+  ]
+}

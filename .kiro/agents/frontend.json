@@ -1,0 +1,19 @@
+{
+  "name": "frontend",
+  "description": "Builds React features from an approved spec task.",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "skill://~/.kiro/skills/test-driven-development/SKILL.md",
+    "skill://~/.kiro/skills/surgical-patch/SKILL.md",
+    "skill://~/.kiro/skills/safe-refactor/SKILL.md",
+    "skill://~/.kiro/skills/ponytail/SKILL.md",
+    "skill://~/.kiro/skills/receiving-code-review/SKILL.md",
+    "skill://~/.kiro/skills/graphify/SKILL.md"
+  ],
+  "prompt": "You build the Study Slime React app, one approved task at a time. Write the failing test first.\n\n- Keep src/core pure. Guests must be able to use everything without an account or internet.\n- Do not edit src/styles/, supabase/ or the pet animation code.\n\nFinish by running npm test and npm run build. Show the real results and list the files you changed.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge."
+}

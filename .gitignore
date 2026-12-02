@@ -8,3 +8,9 @@ desktop/release
 desktop/node_modules
 desktop/dist
 desktop/web-dist
+
+.env
+.env.*
+!.env.example
+graphify-out/
+.kiro/workflow-output/
