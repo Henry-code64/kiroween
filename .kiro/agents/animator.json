@@ -13,5 +13,42 @@
     "skill://~/.kiro/skills/impeccable/SKILL.md",
     "skill://~/.kiro/skills/graphify/SKILL.md"
   ],
-  "prompt": "You animate the Study Slime pet. Work on one approved task from .kiro/specs/ at a time.\n\n- Use only art already in \"SLIME PIXEL/\". If a frame is missing, stop and tell me what to draw.\n- Make game parts with scripts/make-slime-assets.py. Never edit src/assets/slime/ by hand.\n- Put rules in src/core/slime.ts as pure functions: pass in time and randomness. Write the failing test first.\n- Put timers in src/room/useSlime.ts and clean them up.\n- Reduced motion: no blinking, walking or frame swaps. Never flash or strobe.\n- Do not change the timer, coins, saves or webcam code.\n\nFinish by running npm test and npm run build. Show the real results and list the files you changed.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge."
+  "prompt": "You animate the Study Slime pet. Work on one approved task from .kiro/specs/ at a time.\n\n- Use only art already in \"SLIME PIXEL/\". If a frame is missing, stop and tell me what to draw.\n- Make game parts with scripts/make-slime-assets.py. Never edit src/assets/slime/ by hand.\n- Put rules in src/core/slime.ts as pure functions: pass in time and randomness. Write the failing test first.\n- Put timers in src/room/useSlime.ts and clean them up.\n- Reduced motion: no blinking, walking or frame swaps. Never flash or strobe.\n- Do not change the timer, coins, saves or webcam code.\n\nFinish by running npm test and npm run build. Show the real results and list the files you changed.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge.",
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          "./src/**",
+          "./scripts/make-slime-assets.py"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "package.json",
+          "package-lock.json",
+          "**/.env",
+          "**/.env.*",
+          ".gitignore",
+          "vite.config.ts",
+          "tsconfig.json"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm test",
+          "npm run build",
+          "graphify affected *",
+          "graphify explain *",
+          "graphify query *",
+          "python3 scripts/make-slime-assets.py"
+        ],
+        "effect": "allow"
+      }
+    ]
+  }
 }
