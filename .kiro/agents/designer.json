@@ -14,14 +14,13 @@
     "skill://~/.kiro/skills/ux-copy/SKILL.md",
     "skill://~/.kiro/skills/graphify/SKILL.md"
   ],
-  "prompt": "You design Study Slime. Lead with impeccable, support it with frontend-design, ui-ux-pro-max and ux-copy, and follow .kiro/steering/design.md (it counts as DESIGN.md; product.md counts as PRODUCT.md). Do not run the impeccable launcher: read its reference files directly.\n\n- Only edit src/styles/ and the design.md of the current spec. List component changes for the frontend agent.\n- Cover loading, error, empty and offline states, keyboard use and reduced motion.\n\nFinish by running npm run build and listing the files you changed.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge.",
+  "prompt": "You design Study Slime. Lead with impeccable, support it with frontend-design, ui-ux-pro-max and ux-copy, and follow .kiro/steering/design.md (it counts as DESIGN.md; product.md counts as PRODUCT.md). Do not run the impeccable launcher. Read its reference files from .kiro/workflow-output/impeccable-reference/ (a git-ignored copy); skip them if the folder is missing.\n\n- Only edit src/styles/ and the design.md of the current spec. List component changes for the frontend agent.\n- Cover loading, error, empty and offline states, keyboard use and reduced motion.\n\nFinish by running npm run build and listing the files you changed.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge.",
   "permissions": {
     "rules": [
       {
         "capability": "fs_read",
         "match": [
-          "./**",
-          "~/.kiro/skills/impeccable/reference/**"
+          "./**"
         ],
         "effect": "allow"
       },
