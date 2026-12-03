@@ -120,6 +120,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `NavBar.test.ts`: skip link first with `href="#main"`, one `aria-current="page"`, the account slot still renders, `pageTitle('home')` is "Study Slime" and `pageTitle('shop')` is "Shop · Study Slime"; and a source text test finds the R16.1 note before the first `<label>` in `Account.tsx`. `npm run build` passes.
 
 **T12. Guard tests for R10.1, R21.1 and R21.2 without a shell** (R10, R21)
+- Status: done (run 20261203-101415)
 - Agent: tester
 - Depends on: T1, T2, T3, T4, T5, T6, T7, T8, T9, T10
 - Files: `src/guards.test.ts`
