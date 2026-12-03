@@ -80,12 +80,19 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Do: Remove `setInterval(...evalInteractive, 50)`. Add the one-shot release timer using `releaseDelay`. Change `frame` to use `frameDt` and `loopDelay`, stop when the delay is null, and add `wake()` as in "Loop and input" in design.md. Call `wake()` from `handle`, `pointerdown`, `mousemove` and `visibilitychange`. Read `matchMedia('(prefers-reduced-motion: reduce)')` into `actor.reducedMotion` at init (also for the actor made in `init`) and on change. Keep the 100 ms hold, press-keeps-clickable and bubble behaviour as they are.
 - Check: `npm run build` passes. `npm test` passes. `main.ts` has no `setInterval`.
 
-**T11. Remove the placeholder** (R1, R13)
+**T11. Remove the placeholder's users** (R1, R13)
 - Agent: animator
 - Depends on: T9, T10
-- Files: src/room/slimeCanvas.ts, src/room/slimeSprite.ts, src/overlay/actor.ts
-- Do: First search `src/` for users of `slimeSprite`, `drawSlime`, `slimeSprite(` and `FACES` outside the two files. Remove them from `slimeCanvas.ts` (the sprite cache, the old `SlimeLook` and `DrawSlime`, the old `drawSlime`, the `rgba` glow, the `petPalette` import if nothing else there uses it). Delete `src/room/slimeSprite.ts` only if nothing else imports it. In `actor.ts` remove the `Face` import and the `Pose` fields `face`, `ember`, `squashX`, `squashY`; keep `drawBook` and `drawZ` in `slimeCanvas.ts`. Do not touch `petPalette.ts`.
-- Check: `npm run build` passes. `npm test` passes. No file in `src/` mentions `slimeSprite`.
+- Files: src/room/slimeCanvas.ts, src/overlay/actor.ts
+- Do: Cut the last users of the placeholder, and leave the file itself for T21. In `slimeCanvas.ts` remove the `slimeSprite` import, the sprite cache, the old `SlimeLook` and `DrawSlime`, the old `drawSlime`, the `rgba` glow, and the `petPalette` import if nothing else there uses it. Keep `drawArtSlime`, `drawBook` and `drawZ`. In `actor.ts` remove the `Face` import and the `Pose` fields `face`, `ember`, `squashX`, `squashY`. Do not touch `petPalette.ts`. Do not rename an import or re-export to hide it: the code that used the placeholder must be removed, not respelled. Then search `src/` for `slimeSprite`, `drawSlime`, `FACES`, `SLIME_ROWS` and `HIGHLIGHT_ROWS`. The only file that may still use them is `src/room/slimeSprite.ts` itself. If another file under `src/room/` uses them (for example a Shop or Home file), remove that use too and list the file in your result. If a file outside `src/room/` and `src/overlay/` uses them, stop and report it instead of editing it.
+- Check: `npm run build` passes. `npm test` passes. A search of `src/` for `slimeSprite` finds only `src/room/slimeSprite.ts` and test files. No file imports `./slimeSprite` or `../room/slimeSprite`, by any relative path.
+
+**T21. Delete the placeholder file** (R1)
+- Agent: animator
+- Depends on: T11
+- Files: src/room/slimeSprite.ts
+- Do: Delete `src/room/slimeSprite.ts` (write no replacement, no empty file, no re-export). Then search `src/` for `slimeSprite`, `SLIME_ROWS`, `HIGHLIGHT_ROWS` and `FACES`. Any hit in a non-test file means T11 left a user: remove that use (the file is an animator file, or report it if it is not). Do not change a name or a pattern to dodge a search.
+- Check: `src/room/slimeSprite.ts` does not exist. `npm run build` passes. `npm test` passes. A search of `src/` for `slimeSprite` finds nothing except the guard test from T19.
 
 ## Tests
 
@@ -133,21 +140,21 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 
 **T18. Actor tests** (R6, R7, R8, R11, R12)
 - Agent: tester
-- Depends on: T11
+- Depends on: T21
 - Files: src/overlay/actor.test.ts
 - Do: Import `SlimeActor` and drive it with fixed `dt` (0.033) and `now`. Cases: `SPEED_ROAM`, `SPEED_STUDY_ROAM` and `SPEED_ANGRY` equal 40, 15 and 130 (import from `../core/roam`). Study with roam off reaches `studySpot` and stays. Angry reaches `screenCentre`. `sendHome` ends with `atHome` true and calls `onHome` once; `comeOut` sets `atHome` false. `setView` with the same state keeps the waypoint: `update` once, then `setView(same)`, then `update` again and check `pos` moved on the same line (compare the direction of two moves); `setView` with a new state clears it. Property (fast-check, 300 steps, seeds, work areas, states `idle`, `walk`, `study`, `angry`): the box stays inside the logical canvas and, while `trip.phase` is `outside`, does not overlap `roomRect`. Drag to the four corners and drop above the miniature: the box stays on screen and out of the miniature after landing. Reduced motion: `idle` and `walk` never change `pos`; `angry` is at `screenCentre` after one update; `sendHome` gives `atHome` within 2 updates; a drop lands in one update; `pose(now).hop` is false; a `dizzy` pose has the same `look` for `now` 0 and 150; `pose().faceKind` is `idle` for `dizzy`.
 - Check: `npm test` passes and the file has at least 10 tests.
 
 **T19. Overlay source tests** (R1, R9, R10, R11, R13)
 - Agent: tester
-- Depends on: T11
+- Depends on: T21
 - Files: src/overlay/main.test.ts
-- Do: Read `src/overlay/main.ts`, `src/overlay/actor.ts` and `src/room/slimeCanvas.ts` as text with `node:fs`, as `Home.test.ts` does (do not import `main.ts`; it needs a DOM). Check: no `slimeSprite` anywhere under `src/`; `main.ts` uses `preloadSlime`, `overlayLook`, `drawArtSlime`, `slimeDrawRect`, `loopDelay`, `frameDt` and `releaseDelay`; no `setInterval`; exactly one `clearRect(0, 0, stage.width, stage.height)`; `drawBook` and `drawZ` are still exported by `slimeCanvas.ts`; no `rgba(`, `globalAlpha`, `shadowBlur` or `filter` in the three files; `main.ts` reads `prefers-reduced-motion` and `visibilityState`.
+- Do: Read `src/overlay/main.ts`, `src/overlay/actor.ts` and `src/room/slimeCanvas.ts` as text with `node:fs`, as `Home.test.ts` does (do not import `main.ts`; it needs a DOM). Check: `src/room/slimeSprite.ts` does not exist (`existsSync` is false); no non-test `.ts` or `.tsx` file under `src/` (walk the folder, skip files ending `.test.ts` or `.test.tsx`) contains `slimeSprite`, written plainly; `main.ts` uses `preloadSlime`, `overlayLook`, `drawArtSlime`, `slimeDrawRect`, `loopDelay`, `frameDt` and `releaseDelay`; no `setInterval`; exactly one `clearRect(0, 0, stage.width, stage.height)`; `drawBook` and `drawZ` are still exported by `slimeCanvas.ts`; no `rgba(`, `globalAlpha`, `shadowBlur` or `filter` in the three files; `main.ts` reads `prefers-reduced-motion` and `visibilityState`.
 - Check: `npm test` passes.
 
 **T20. Coverage review** (R1 to R14)
 - Agent: tester
-- Depends on: T11, T12, T13, T14, T15, T16, T17, T18, T19
+- Depends on: T21, T12, T13, T14, T15, T16, T17, T18, T19
 - Files: src/overlay/slimeArtCoverage.test.ts
 - Do: Make one test that reads the test files from T12 to T19 and its own file as text and joins them. For each of R1 to R14 check that the joined text contains the token (`R1` to `R14`, whole word) in a comment or `describe` title; build the message yourself (`missing coverage for R${n}`). Read the other files first. For an R with no token, add a `describe('R<n> coverage', ...)` block in this file with a real check from that requirement's test line in requirements.md. Add one for R14: read `.kiro/specs/desktop-slime-art/tasks.md` and check every path on a `- Files:` line starts with `src/`. The package list is already checked by `src/guards.test.ts`; do not repeat it. Do not edit the other test files. Do not run shell commands.
 - Check: `npm test` passes. A missing token fails with a message naming the R number.

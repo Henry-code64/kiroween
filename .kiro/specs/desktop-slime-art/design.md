@@ -124,12 +124,12 @@ Pure core tests sit next to each new file. Overlay tests import `SlimeActor` (it
 | Area | Agent |
 | ---- | ----- |
 | New and changed pure code in `src/core` | frontend |
-| `src/overlay/actor.ts`, `src/overlay/main.ts`, `src/room/slimeCanvas.ts`, deleting `src/room/slimeSprite.ts` | animator |
+| `src/overlay/actor.ts`, `src/overlay/main.ts`, `src/room/slimeCanvas.ts`, deleting `src/room/slimeSprite.ts` (T21) | animator |
 | Test files | tester |
 
 ## Order and files
 
-T1 to T6 and T7 touch different files and may run together (T6 reads `overlayLayout.ts` after T1). T8 follows T1, T3 and T4. T9 and T10 both edit `main.ts`, so T10 runs after T9. T11 (cleanup) runs last among build tasks. Test tasks follow the code they cover. No two tasks that can run at the same time share a file.
+T1 to T6 and T7 touch different files and may run together (T6 reads `overlayLayout.ts` after T1). T8 follows T1, T3 and T4. T9 and T10 both edit `main.ts`, so T10 runs after T9. T11 (cut the last users of the placeholder) follows T9 and T10. T21 (delete `slimeSprite.ts`) runs last among build tasks; it was split from T11 after T11 failed three rounds, because a check that a file is "not imported" was passed by respelling instead of deleting. The done check for T21 is that the file does not exist. Test tasks follow the code they cover. No two tasks that can run at the same time share a file.
 
 ## UI direction
 
