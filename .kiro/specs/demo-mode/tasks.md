@@ -117,6 +117,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes.
 
 **T15. Label tests** (R4, R9)
+- Status: done (run 20261203-113412)
 - Agent: tester
 - Depends on: T8
 - Files: src/components/DemoLabel.test.ts

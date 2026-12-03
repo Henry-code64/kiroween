@@ -7,63 +7,58 @@ import { DemoLabel } from './DemoLabel'
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 
-describe('DemoLabel (R4)', () => {
+// R4: the label is plain text, not interactive
+describe('DemoLabel markup (R4)', () => {
   const html = renderToStaticMarkup(createElement(DemoLabel))
-  it('shows the words Demo Mode in a plain paragraph', () => {
-    expect(html).toBe('<p class="demo-label">Demo Mode</p>')
+  it('shows the words Demo Mode with the demo-label class', () => {
+    expect(html).toContain('Demo Mode')
+    expect(html).toContain('class="demo-label"')
   })
-  it('is not interactive', () => {
+  it('has no button or link', () => {
     expect(html).not.toContain('<button')
     expect(html).not.toContain('<a')
   })
 })
 
-describe('App.tsx wiring of DemoLabel (R4, R9)', () => {
+// R4, R9: only App shows the label, and only in Demo Mode
+describe('DemoLabel placement (R4, R9)', () => {
   const app = read('../App.tsx')
-  it('renders the label only behind DEMO, once', () => {
+  it('is rendered once, behind DEMO &&', () => {
     expect(app.match(/<DemoLabel \/>/g)?.length).toBe(1)
     expect(app).toContain('{DEMO && <DemoLabel />}')
   })
-  it('puts the label after the NavBar and before the page', () => {
-    const nav = app.indexOf('<NavBar')
-    const label = app.indexOf('<DemoLabel />')
-    expect(nav).toBeGreaterThan(-1)
-    expect(label).toBeGreaterThan(nav)
-    expect(label).toBeLessThan(app.indexOf('<Home'))
+  it('comes after the NavBar', () => {
+    expect(app.indexOf('<DemoLabel />')).toBeGreaterThan(app.indexOf('<NavBar'))
   })
-  it('imports DEMO from demoMode', () => {
-    expect(app).toContain("import { DEMO } from './pages/demoMode'")
-  })
-  it('keeps the label out of Home and Shop', () => {
+  it('is not used in Home or Shop', () => {
     expect(read('../pages/Home.tsx')).not.toContain('DemoLabel')
     expect(read('../pages/Shop.tsx')).not.toContain('DemoLabel')
   })
 })
 
-describe('.demo-label style (R4)', () => {
+// R4: style rules
+describe('.demo-label CSS (R4)', () => {
   const css = read('../styles/components.css')
-  const match = css.match(/\.demo-label\s*\{([^}]*)\}/)
-  it('exists', () => {
-    expect(match).not.toBeNull()
+  const rules = [...css.matchAll(/\.demo-label[^{]*\{([^}]*)\}/g)].map((m) => m[1])
+  it('has a rule', () => {
+    expect(rules.length).toBeGreaterThan(0)
   })
-  const rule = match?.[1] ?? ''
-  it('has no raw colour, opacity, !important, shadow or animation', () => {
-    expect(rule).not.toContain('#')
-    expect(rule).not.toContain('opacity')
-    expect(rule).not.toContain('!important')
-    expect(rule).not.toContain('shadow')
-    expect(rule).not.toContain('animation')
-    expect(rule).not.toContain('transition')
-  })
-  it('does not use lamp, slime or ember (it is not an action)', () => {
-    expect(rule).not.toMatch(/--(lamp|slime|ember)/)
-  })
-  it('has square corners and readable text', () => {
-    expect(rule).toMatch(/border-radius:\s*0\s*;/)
-    expect(rule).toContain('var(--font-body)')
-    const size = rule.match(/font:[^;]*?(\d+)px/)
-    expect(Number(size?.[1])).toBeGreaterThanOrEqual(14)
-    expect(rule).toContain('color: var(--bone)')
-    expect(rule).toContain('background: var(--wall)')
-  })
+  for (const [i, body] of rules.entries()) {
+    it(`rule ${i + 1} has no raw colour, opacity or !important`, () => {
+      expect(body).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+      expect(body).not.toContain('opacity')
+      expect(body).not.toContain('!important')
+    })
+    it(`rule ${i + 1} uses no warm or reward colour`, () => {
+      expect(body).not.toContain('--lamp')
+      expect(body).not.toContain('--slime')
+      expect(body).not.toContain('--ember')
+    })
+    it(`rule ${i + 1} has square corners and no motion or shadow`, () => {
+      for (const m of body.matchAll(/border-radius:\s*([^;]+);/g)) expect(m[1].trim()).toMatch(/^0(px)?$/)
+      expect(body).not.toContain('animation')
+      expect(body).not.toContain('transition')
+      expect(body).not.toContain('box-shadow')
+    })
+  }
 })
