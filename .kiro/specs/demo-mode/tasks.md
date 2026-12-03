@@ -12,6 +12,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm run build` passes. `src/guards.test.ts` (core purity) still passes. `scaledNow(1000, 0, 1)` is 1000 and `scaledNow(1000, 0, 6)` is 6000.
 
 **T2. Demo flag** (R1)
+- Status: done (run 20261203-111214)
 - Agent: frontend
 - Depends on: T1
 - Files: src/pages/demoMode.ts
