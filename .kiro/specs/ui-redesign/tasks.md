@@ -57,6 +57,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `timer.test.ts`: readout font, size and tabular-nums; pill and wheel item font and tabular-nums; paused colour; `.timer__side` columns; the `data-phase` two-column rule; the wheel hover and focus-within rule; `.webcam__panel` has no `position: absolute`; no new transition or animation; every `var(--x)` exists in `tokens.css`. `rules.test.ts` still passes. `npm run build` passes.
 
 **T4. Shop CSS** (R3, R11, R20)
+- Status: done (run 20261203-094352)
 - Agent: designer
 - Depends on: T3
 - Files: `src/styles/pages.css`, `src/styles/shop.test.ts`
