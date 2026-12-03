@@ -8,10 +8,10 @@ Tests run in node only: pure functions, `renderToStaticMarkup` with `createEleme
 
 Order and parallel work:
 - Chain on `pages.css` (one after another): T1, T2, T3, T4.
-- T5 touches only `account.css` and can run next to the chain.
+- T5 also edits `pages.css` and runs after T4.
 - After T3: T6 (TimerPanel) and T8 (WebcamPanel) can run at the same time. After T4: T9 (Shop). They touch different files.
 - T7 (Home) waits for T6 because Home passes a new prop to `TimerPanel`.
-- T10 touches `AccountPanel.tsx`, `NavBar.tsx` and `App.tsx`. It waits for U11, T5 and T9.
+- T10 touches `Account.tsx`, `NavBar.tsx` and `App.tsx`. It waits for T5 and T9.
 - T11 is the coverage review and runs last.
 
 ## Steps for the user
@@ -25,10 +25,10 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - U5. Shop with 0 coins: the notice shows and Start studying goes to Home. An owned item shows no price. (B5)
 - U6. Tab through Home and Shop at every size: the skip link is first and moves focus to the page, the focus ring shows on every control, no focus hides behind the buy bar, no target is under 44px. (B6)
 - U7. Webcam: open the setup box, press Escape, and check focus returns to "Set up webcam". Reopen it and check focus lands on "Allow camera". Block the camera: the error shows with Try again. Allow it: the preview and a status word show. Stop the session: the camera turns off. (B7)
-- U8. Account panel: closed by default with a status word. It opens by itself for a conflict and for a logout or delete question, and you can still close and reopen it by hand. (R15.3)
-- U9. Offline in DevTools: Home and Shop still work, Account shows Offline and a disabled form. With `prefers-reduced-motion: reduce`: no intro, no hover lift, no coin rise, colour changes remain. (B8, B9)
+- U8. Sign-in dialog at 375px and 1280px: the note is above the fields, nothing scrolls sideways, every mode (sign in, new account, forgot password) opens, and Escape closes it. (R16, R19)
+- U9. Offline in DevTools: Home and Shop still work, and signing in shows an error in the form. With `prefers-reduced-motion: reduce`: no intro, no hover lift, no coin rise, colour changes remain. (B8, B9)
 - U10. Contrast: spot-check status text and badges at 4.5:1 or more (`--ember` on `--night`, `--bone-dim` on `--wall`). (B10)
-- U11. Before any task starts: wait until the other runs that change `AccountPanel.tsx`, `App.tsx`, `useCloud.ts` and `account.css` are finished and merged into `kiro-agents`.
+- U11. Done: the other runs are finished and merged into `kiro-agents` (sign-in dialog, `fa181a0`).
 
 ## Tasks
 
@@ -36,7 +36,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Agent: designer
 - Depends on: U11
 - Files: `src/styles/base.css`, `src/styles/components.css`, `src/styles/rules.test.ts`, `src/styles/shell.test.ts`
-- Do: Write `rules.test.ts` first (A1). It reads `base.css`, `components.css`, `pages.css` and `account.css` with comments removed and asserts: no `!important`, no `gradient`, no `blur(`, no raw hex or `rgb(`/`hsl(`, no `font-size` below 14px, every `border-radius` value is 0, and `opacity` appears only in the rule `.card--locked .card__sprite`. It must pass on today's files. Then write `shell.test.ts` and change the CSS as in `design.md` section 4: `.skip-link` and `.notice` (with `--ok` and `--error`) in `base.css`; in `components.css` the `.nav__inner` (56px, padding 16px, 64px and 24px from 768px), `.nav__link` (8px padding below 768px, `[aria-current='page']` gets `background: var(--wall-light)`), `.nav__brand` (16px below 480px) and `.card` (padding `var(--space)` below 768px). Reuse tokens only. No transition on `.skip-link`.
+- Do: Write `rules.test.ts` first (A1). It reads `base.css`, `components.css` and `pages.css` with comments removed and asserts: no `!important`, no `gradient`, no `blur(`, no raw hex or `rgb(`/`hsl(`, no `font-size` below 14px, every `border-radius` value is 0, and `opacity` appears only in the rule `.card--locked .card__sprite`. It must pass on today's files. Then write `shell.test.ts` and change the CSS as in `design.md` section 4: `.skip-link` and `.notice` (with `--ok` and `--error`) in `base.css`; in `components.css` the `.nav__inner` (56px, padding 16px, 64px and 24px from 768px), `.nav__link` (8px padding below 768px, `[aria-current='page']` gets `background: var(--wall-light)`), `.nav__brand` (16px below 480px) and `.card` (padding `var(--space)` below 768px). Reuse tokens only. No transition on `.skip-link`.
 - Check: `npm test` runs `rules.test.ts` and `shell.test.ts` (skip-link position and focus rule, notice modifiers, nav padding and height at both widths, current-page background). `npm run build` passes.
 
 **T2. Home frame and room editor CSS** (R1, R2, R3, R7, R8)
@@ -50,8 +50,8 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Agent: designer
 - Depends on: T2
 - Files: `src/styles/pages.css`, `src/styles/timer.test.ts`
-- Do: Write `timer.test.ts` first. In `pages.css` apply the rows of `design.md` section 4 for: `.timer` (no max-width below 1024px, padding 16px at 480px and below), `.timer__main`, `.timer__side` (grid `144px 1fr`, gap 24px, 16px at 480px and below, two-column panel from 600px to 1023px with `border-left`), `.timer__start` (grid, two equal columns for `data-phase` study and break), `.timer__readout` (64px, `var(--font-body)`, tabular-nums, `data-paused` colour), `.timer__status`, `.wheel` (`:hover` and `:focus-within` lamp border, `.wheel__band::after` "min"), `.webcam-slot`, `.webcam` and `.webcam__panel` (no `position: absolute`, no `margin-left: auto`, `max-width: 420px`), `.webcam__list`, `.webcam__live`. Leave `.timer-pill` and `.wheel__item` fonts as they are (Open question 2).
-- Check: `npm test` runs `timer.test.ts`: readout font, size and tabular-nums; paused colour; `.timer__side` columns; the `data-phase` two-column rule; the wheel hover and focus-within rule; `.webcam__panel` has no `position: absolute`; no new transition or animation; every `var(--x)` exists in `tokens.css`. `rules.test.ts` still passes. `npm run build` passes.
+- Do: Write `timer.test.ts` first. In `pages.css` apply the rows of `design.md` section 4 for: `.timer` (no max-width below 1024px, padding 16px at 480px and below), `.timer__main`, `.timer__side` (grid `144px 1fr`, gap 24px, 16px at 480px and below, two-column panel from 600px to 1023px with `border-left`), `.timer__start` (grid, two equal columns for `data-phase` study and break), `.timer__readout` (64px, `var(--font-body)`, tabular-nums, `data-paused` colour), `.timer__status`, `.wheel` (`:hover` and `:focus-within` lamp border, `.wheel__band::after` "min"), `.webcam-slot`, `.webcam` and `.webcam__panel` (no `position: absolute`, no `margin-left: auto`, `max-width: 420px`), `.webcam__list`, `.webcam__live`. Set `.timer-pill` and `.wheel__item` to `var(--font-body)` with tabular-nums, same sizes (R6.5).
+- Check: `npm test` runs `timer.test.ts`: readout font, size and tabular-nums; pill and wheel item font and tabular-nums; paused colour; `.timer__side` columns; the `data-phase` two-column rule; the wheel hover and focus-within rule; `.webcam__panel` has no `position: absolute`; no new transition or animation; every `var(--x)` exists in `tokens.css`. `rules.test.ts` still passes. `npm run build` passes.
 
 **T4. Shop CSS** (R3, R11, R20)
 - Agent: designer
@@ -60,12 +60,12 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Do: Write `shop.test.ts` first (A4). In `pages.css` apply the Shop rows of `design.md` section 4: `.shop__head` (title and coin pill on row 1, tabs on their own row), the new `.sidebar__select` (48px, `display: none` from 768px), `.sidebar--long .sidebar__list` (`display: none` below 768px), `.sidebar--short .sidebar__list` (no bottom padding, thin scrollbar), `.grid` (144px below 768px, 176px from 768px) and `.grid > li` (`scroll-margin-bottom: 120px`, `align-self: start`), `.buybar` (sticky at `bottom: 0`, no wrap, padding 8px 16px, `margin: 0 -16px`, name 16px below 768px; from 768px as today), `.page--shop` (72px bottom padding).
 - Check: `npm test` runs `shop.test.ts`: `.buybar` is sticky below 768px with padding of 16px or less; `.grid > li` has `scroll-margin-bottom`; `.sidebar__select` is 48px high and hidden from 768px; `.sidebar--long .sidebar__list` hidden below 768px; both `.grid` minimums. `rules.test.ts` still passes. `npm run build` passes.
 
-**T5. Account panel CSS** (R15, R17, R19)
+**T5. Sign-in dialog CSS** (R19, R20)
 - Agent: designer
-- Depends on: U11
-- Files: `src/styles/account.css`, `src/styles/account.test.ts`
-- Do: Re-read `account.css` and `account.test.ts` first, because other runs changed them. Keep every class and rule they added. Then apply the `account.css` rows of `design.md` section 4: `.account__summary`, `.account__badge`, `.account__fine`, and the status lines with a full `var(--border)` instead of `border-left` (synced `--slime`, offline dashed with `--bone-dim` colour, error `--ember`, conflict `--ember` border with `--bone` bold text). Update `account.test.ts` where the design changes it (the status modifier cases now check `border-color`; no `border-left` on `.account__status*`; the new classes are in the list). Keep the 48px input and 44px status checks.
-- Check: `npm test` runs `account.test.ts` with the new expectations, and `rules.test.ts` (when T1 has run) still passes on `account.css`. `npm run build` passes.
+- Depends on: T4
+- Files: `src/styles/pages.css`, `src/styles/components.css`, `src/styles/account.test.ts`
+- Do: Read `src/pages/Account.tsx` and `src/components/NavBar.tsx`, then critique the dialog and the nav with the impeccable references. Write `account.test.ts` first. Improve only `.account-form` (and its parts) and how the nav holds the sign-in button and the `role="status"` save error at 375px, as in R19. Style the status `<span>` as a child of the nav list, because it has no class. Do not change markup or the shared `.confirm` rules of the stop dialog. Reuse tokens, no new animation.
+- Check: `npm test` runs `account.test.ts` (input height and border, label size, no fixed width over 327px, nav wrapping rule) and `rules.test.ts`. `npm run build` passes.
 
 **T6. Timer panel shows only usable controls** (R5)
 - Agent: frontend
@@ -95,12 +95,12 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Do: Write the tests first (A9, A10). Create `shopDetail.ts`, pure: `shopDetail({ state, kind, isAccessory, price })` returning `{ text, showCoin }` with the owned texts of R13.2 and R13.3 and today's text for items not owned (R13.4); `buyLabel(state, price, coins, isAccessory, level)` as in R12.3; `pickSelected(items, id)` returning the item with that id, else the first item, else null. Edit `Shop.tsx`: `<main id="main" className="page page--shop">`; `.shop__head` with the `<h1>` and `CoinPill` first and the tabs after; a `.notice` for an empty sub-category and for 0 coins (R12.1, R12.2) with "Start studying" calling an optional `onNavigate` prop, shown only when the prop is given (T10 passes it); `sidebar--long` with a native `<select>` plus the button list when the tab has more than 4 sub-categories, else `sidebar--short`; use `shopDetail` and `buyLabel`; never read `selected` when it is null. Keep the Buy, Wear and Take off rules and the dev button. Render `Shop` in the test with a store of `defaultSave()` and a no-op dispatch.
 - Check: `npm test` runs the tests: owned text for each kind with no price or "coins" (property test over kinds), `buyLabel` for every state with the exact difference (property test), `pickSelected([], '')` is null, `Shop` markup with 0 coins has the notice and with 130 coins does not, an empty sub-category renders without throwing, the Room tab has a select and the Clothes tab has none. If `Shop` cannot be imported in node, test the notice texts through `shopDetail.ts` instead and say so in the final report. `npm run build` passes.
 
-**T10. Account panel disclosure, skip link and page titles** (R14, R15, R16, R17, R18)
+**T10. Privacy note, skip link and page titles** (R14, R15, R16)
 - Agent: frontend
-- Depends on: U11, T5, T9
-- Files: `src/components/AccountPanel.tsx`, `src/components/AccountPanel.test.ts`, `src/components/NavBar.tsx`, `src/components/NavBar.test.ts`, `src/App.tsx`
-- Do: First re-read `AccountPanel.tsx`, `ConflictChoice.tsx`, `AccountPanel.test.ts`, `App.tsx` and `useCloud.ts` as they are now, because other agents changed them. Keep all behaviour, props, statuses, texts, choices (conflict, owner, logout, delete), and every test. Do not edit `ConflictChoice.tsx`, `useCloud.ts` or any file other runs added. Write the new tests first (A11, A13), then change `AccountPanel.tsx`: wrap the panel in `<details>` with `<summary className="account__summary">` holding the `<h2>` and `<span className="account__badge">` (badge words of R15.2); keep the existing content inside, in this order: lead, fine print, sign-in form or signed-in line, every choice and question, the status line last; split the note into the lead and fine print of R16.1 and keep any sentence other runs added in the fine print. Keep the `open` state in `useState`, set from whether attention is needed on first render, with an `onToggle` handler, and an effect that sets it to true when the attention flag changes from false to true (status `error`, `invalid`, `conflict`, `ask-owner`, or any waiting conflict, owner, logout or delete question the file has). It must not reopen while the flag stays true. In `NavBar.tsx` add the skip link before the `<header>` and export a pure `pageTitle(page)`. In `App.tsx` wrap `AccountPanel` in `<footer className="foot">`, pass `onNavigate={setPage}` to `Shop`, and set `document.title` from `pageTitle` in an effect.
-- Check: `npm test` runs the tests: the details element, the badge for every status, `open` present for each of the four statuses and for a conflict and an owner question and absent for the others, the note and fine print before the first `<button`, `<input` and `<form`, one `role="status"` after the last button, the offline disabled field and button, skip link first with `href="#main"`, one `aria-current="page"`, `pageTitle('home')` is "Study Slime" and `pageTitle('shop')` is "Shop · Study Slime". All earlier `AccountPanel.test.ts` cases still pass. Reopen-by-hand is left to U8. `npm run build` passes.
+- Depends on: T5, T9
+- Files: `src/pages/Account.tsx`, `src/components/NavBar.tsx`, `src/components/NavBar.test.ts`, `src/App.tsx`
+- Do: Write `NavBar.test.ts` first (A13). In `NavBar.tsx` add the skip link before the `<header>` and export a pure `pageTitle(page)`. Keep the `account` prop. In `App.tsx` pass `onNavigate={setPage}` to `Shop` and set `document.title` from `pageTitle` in an effect. In `Account.tsx` add only the note of R16.1. Do not edit `useCloudSave.ts`, `supabase.ts` or any sign-in handler.
+- Check: `npm test` runs `NavBar.test.ts`: skip link first with `href="#main"`, one `aria-current="page"`, the account slot still renders, `pageTitle('home')` is "Study Slime" and `pageTitle('shop')` is "Shop · Study Slime"; and a source text test finds the R16.1 note before the first `<label>` in `Account.tsx`. `npm run build` passes.
 
 **T11. Coverage review of every requirement** (R1 to R22)
 - Agent: tester

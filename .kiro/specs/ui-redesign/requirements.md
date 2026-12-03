@@ -1,6 +1,6 @@
 # UI redesign: requirements
 
-Turns `design.md` (sections 2 to 7) into testable requirements. It replaces `ui-polish`, which will be deleted, so the owned-item texts of its R8.2 and R8.3 are copied into R13. The account-panel rules of `cloud-save/requirements.md` (R14, R15 and the conflict, logout and delete choices) are kept in R15 to R19.
+Turns `design.md` (sections 2 to 7) into testable requirements. It replaces `ui-polish`, which will be deleted, so the owned-item texts of its R8.2 and R8.3 are copied into R13. The account panel it was written for was replaced by the sign-in dialog, so R15 to R19 cover that dialog.
 
 No code, steering file or `design.md` was changed to write this.
 
@@ -9,9 +9,9 @@ No code, steering file or `design.md` was changed to write this.
 This run could not ask. Each question has the choice that changes least, and the spec uses it.
 
 1. **A button label without a verb.** Steering `design.md` says button labels start with a verb. The design copy "Need 15 more coins" for an unaffordable item does not. Used: "Earn 15 more coins". The existing label "Owned" has the same problem and is left as it is (disabled button, today's text). Alternative: the owner relaxes the rule for disabled buttons.
-2. **Timer digits outside the readout.** Steering says all timer numbers use Atkinson Hyperlegible (readout, hero timer pill, minutes wheel). `design.md` changes only the 64px readout. Used: only the readout changes. The pill (`.timer-pill`) and the wheel items (`.wheel__item`) stay in Pixelify Sans, as today. Alternative: add those two rules to T3.
-3. **The sync status is not announced while the account panel is closed.** The `role="status"` line sits inside the closed `<details>`, and browsers do not announce hidden content. Used: keep one `role="status"` line as today, show the status word in the closed summary, and open the panel by itself for every state that needs a decision (R15.3). Alternative: put `role="status"` on the summary badge, which changes the cloud-save R14 test that expects one status line, last in the panel.
-4. **Text other runs add to the account panel.** Other agents are changing `AccountPanel.tsx` (logout and delete questions, possibly a sentence about deleting the online save). Used: any sentence they add to the privacy note goes into the fine print, and their controls and questions go inside the opened details, between the sign-in form and the status line. T10 re-reads the file to see what exists.
+2. **Timer digits outside the readout.** Decided by the owner: all timer numbers use Atkinson Hyperlegible, so the pill and the wheel items change too (R6.5).
+3. Void: the account panel it was about was removed.
+4. Void: the account panel it was about was removed.
 5. **Where the running status word goes.** The sketch in `design.md` puts it above the readout. The table says the order is title, readout, presets. Used: the sketch (title, status word, readout). Tests check that the word exists, not where it is.
 6. **Sizes off the 8-step spacing scale.** `design.md` uses a 56px nav height and `scroll-margin-bottom: 120px`. Steering lists the spacing scale as 8, 16, 24, 32, 48, 72. Used: as written, because they are a height and an offset, not gaps.
 7. **Focus and Escape cannot be tested in node.** Focus moving to "Allow camera", Escape returning focus to "Set up webcam", and the skip link target are checked in the browser (U7, U6). The node tests check the markup and the source text.
@@ -19,7 +19,6 @@ This run could not ask. Each question has the choice that changes least, and the
 ## Steering conflicts
 
 - Question 1: button labels need a verb. The spec follows the steering rule.
-- Question 2: timer digits in the pill and the wheel already break the Atkinson rule. Not changed here.
 - `product.md`: Demo Mode and Gentle mode (MUST) have no UI yet, and the redesign adds none. The desktop pop-out controls (LATER) already exist and are kept untouched. The redesign starts no new item from a tier.
 - No conflict found with colour meaning, motion, privacy or the CSS rules. The design adds no font, package, image, colour or token.
 
@@ -63,6 +62,7 @@ Each requirement names how it is checked. A1 to A13 and B1 to B10 are the checks
 - R6.2 `.timer__side` is a grid of 144px and 1fr. From 600px to 1023px the timer panel is two columns with the side column separated by a left border. Check: CSS text test.
 - R6.3 `.timer[data-phase='study'] .timer__start` and `.timer[data-phase='break'] .timer__start` have two equal columns. Check: CSS text test.
 - R6.4 `.wheel` has a `--lamp` border on `:hover` and `:focus-within`. `.wheel__band::after` shows the unit "min" in `--bone-dim`, 14px. Check: CSS text test.
+- R6.5 `.timer-pill` and `.wheel__item` use `var(--font-body)` with `font-variant-numeric: tabular-nums`. Sizes stay as today. Check: CSS text test.
 
 **R7. Reward in the page flow.**
 - R7.1 After a finished session, `Home.tsx` renders the reward line inside `.hero__timer`, above the panel, with `role="status"` and class `room-reward`. Text: "Session done! +12 coins. You unlocked: Bow." With one coin it says "coin". When no accessory is left it says "You have every accessory." Check: A7 (source) and the `.room-reward` CSS text test.
@@ -113,42 +113,29 @@ Each requirement names how it is checked. A1 to A13 and B1 to B10 are the checks
 - R14.4 `document.title` is "Study Slime" on Home and "Shop · Study Slime" on Shop. The title comes from an exported pure function in `NavBar.tsx`. Check: unit test of that function.
 - R14.5 `.nav__inner` is 56px high below 768px and 64px from 768px. `.nav__brand` is 16px below 480px and 24px above. Check: CSS text test.
 
-**R15. Account panel: shape and opening** (keeps cloud-save R14 intent: the panel never blocks play).
-- R15.1 `AccountPanel` renders a `<details>` with a `<summary class="account__summary">` holding the `<h2 class="account__title">Online save</h2>` and `<span class="account__badge">`. It is closed by default. Check: A11.
-- R15.2 The badge says: "Not signed in" (signed-out), "Checking…" (checking), "Saved online" (synced), "Offline" (offline, or signed out with the browser offline), "Needs attention" (error, invalid, conflict, ask-owner). Check: A11.
-- R15.3 The `<details>` is open when it first renders, and opens by itself when the state changes into one of: status `error`, `invalid`, `conflict` or `ask-owner`; a conflict or owner question waiting for the player; a logout question; a delete question. While the state stays the same, the player can still open and close it by hand, and the panel does not reopen. Check: A11 (open attribute in the markup for each case, absent otherwise) and U8.
-- R15.4 The panel renders nothing when the status is `off`. It sits in the same column as the page, at most 70ch wide, in `<footer class="foot">` in `App.tsx`, on Home and Shop. Check: A11, CSS text test.
-- R15.5 The behaviour, props and statuses of `AccountPanel`, `useCloud` and `App` that exist when T10 starts are kept. Check: the existing `AccountPanel.test.ts` cases still pass, updated only where the markup changes.
+**R15. Sign-in stays as it works today.**
+- R15.1 `Account.tsx` keeps every mode (sign in, create account, reset, new password), field, `autoComplete`, button, handler and `role="status"` line. `useCloudSave.ts`, `supabase.ts` and `src/core/cloudSave.ts` are not edited. Check: diff review (T11).
+- R15.2 With no Supabase settings, `Account` renders nothing. Check: existing behaviour kept.
 
-**R16. Privacy note before any sign-in control** (cloud-save R14).
-- R16.1 Inside the details, the note comes before every `<button>`, `<input>` and `<form>`. It is split in two: a lead (`.account__note`, 16px) "Optional. Keep a copy of your progress online and use it on other devices." and a fine print (`.account__fine`, 14px, `--bone-dim`) "We store your progress and your sign-in email. We never send or save anything from your camera." Check: A11.
-- R16.2 Together they say what is uploaded (game progress), what is not (anything from the camera), and what personal data is stored (the sign-in email). Any extra sentence that exists in the note when T10 starts is kept in the fine print (Open question 4). Check: A11.
-- R16.3 The player can ignore the panel and keep playing as a guest. Check: the panel is closed by default and no other control depends on it.
+**R16. Privacy note before any sign-in field.**
+- R16.1 In the sign-in and create-account forms, before the first `<label>`, a `<p class="small muted">` reads "Optional. We store your progress and your sign-in email. We never send or save anything from your camera." Check: source or markup test.
 
-**R17. Status and offline** (cloud-save R14 and R15).
-- R17.1 The panel has exactly one element with `role="status"`, after every button in the panel. Its text for each status is unchanged: signed-out "Not signed in. Your progress is saved on this device."; checking "Checking your online save…"; synced "Saved online"; offline "You are offline. Your progress is saved on this device."; error "We could not reach your online save. Your progress on this device is safe."; invalid "We could not read your online save. Your progress on this device is safe."; conflict "Your online save and this device differ. Nothing was changed."; ask-owner "This device has progress from another account." A one-off sign-in message still shows there only while signed out. Check: A11.
-- R17.2 The status is words first. Each modifier has a full 3px border, not a left bar: synced `--slime`; offline dashed `--bone-dim`; error and invalid `--ember`; conflict and ask-owner `--ember` border with `--bone` bold text. Check: A5.
-- R17.3 When the browser is offline, the email field and the "Send sign-in link" button are disabled and `aria-describedby="account-status"` points to the reason. Nothing else in the app changes. Check: A11.
+**R17. Void.** It described the removed account panel.
 
-**R18. Choices in the account panel** (cloud-save D1, D2, D4, R16, R17; they stay as built).
-- R18.1 Conflict: the two saves show side by side (coins, level, last change), one secondary button each ("Use this device's save", "Use online save"), neither primary, with the note that the save not picked is kept as a backup on this device. When the device progress came from another account, the panel says so. Check: existing `AccountPanel.test.ts` cases.
-- R18.2 Another account's progress: "Use this device's progress" first, then "Start fresh". Check: existing test.
-- R18.3 Logout and delete questions that exist when T10 starts keep their wording, order (the safe choice first), confirmation and results. Logout asks "Keep progress on this device" or "Clear this device" and says when the last change is not online yet. Delete uses a verb label, asks for confirmation in a second row, signs out after it succeeds, and leaves the player signed in with a message that nothing was deleted when it fails. Check: the tests of those other runs still pass.
-- R18.4 Every choice sits between the sign-in or signed-in line and the status line, inside the details. Check: A11.
+**R18. Void.** It described the removed account panel.
 
-**R19. Account styles.**
-- R19.1 `account.css` defines `.account__summary` (flex row, 48px min height, no list marker, `::-webkit-details-marker` hidden), `.account__badge` (14px, `--bone-dim`), `.account__fine`, and keeps every class that `account.test.ts` lists. Check: A5 and `account.test.ts`.
-- R19.2 `.account__status*` has no `border-left`. Check: A5.
-- R19.3 Under 480px the choices stack and the account buttons fill the row, as today. Check: `account.test.ts`.
+**R19. Sign-in dialog look.**
+- R19.1 `.account-form` labels are at least 14px, its inputs are 48px high with `var(--border)`, and its width fits a 375px screen with no sideways scroll. Check: CSS text test, U8.
+- R19.2 At 375px the nav with the sign-in button has no sideways scroll, and a save error in the nav wraps and does not push the links off screen. Check: CSS text test, U8.
 
 **R20. Design-system guards.**
-- R20.1 In `base.css`, `components.css`, `pages.css` and `account.css`: no `!important`, no `gradient`, no `blur(`, no raw hex or `rgb`/`hsl` colour, no `font-size` below 14px, every `border-radius` is 0, and `opacity` appears only in the existing `.card--locked .card__sprite` rule. Check: A1.
+- R20.1 In `base.css`, `components.css` and `pages.css`: no `!important`, no `gradient`, no `blur(`, no raw hex or `rgb`/`hsl` colour, no `font-size` below 14px, every `border-radius` is 0, and `opacity` appears only in the existing `.card--locked .card__sprite` rule. Check: A1.
 - R20.2 New CSS adds no animation, `@keyframes` or transition, and does not set `outline`. Every var(--name) it uses exists in `tokens.css`. Check: CSS text tests.
 - R20.3 New interactive elements are 44px or more (buttons and the select 48px). Check: CSS text tests.
 - R20.4 Reduced motion: no new movement. The existing `.coin-pop` and hover rules in `motion.css` already apply. Check: U9.
 
 **R21. What does not change.**
-- R21.1 Not edited: `src/core`, `src/cloud`, `src/pages/useGame.ts`, `useTimer.ts`, `useSessionReward.ts`, `useCloud.ts`, `tokens.css`, `motion.css`, steering files, and the room and slime art and `RoomCanvas`. Check: review of the diff (T11).
+- R21.1 Not edited: `src/core`, `src/cloud`, `src/pages/useGame.ts`, `useTimer.ts`, `useSessionReward.ts`, `useCloudSave.ts`, `supabase.ts`, `tokens.css`, `motion.css`, steering files, and the room and slime art and `RoomCanvas`. Check: review of the diff (T11).
 - R21.2 No new font, package, image, colour or token. `docs/ASSETS.md` needs no entry. Check: T11.
 - R21.3 The save format, coins, EXP, the confirm dialog, "Start without webcam", whole-number room scaling and 128px shop icons are unchanged. Check: existing tests pass.
 
@@ -160,7 +147,7 @@ Each requirement names how it is checked. A1 to A13 and B1 to B10 are the checks
 - Changing timer rules, coins, EXP, the save format, camera logic or sync logic.
 - A new font, package, token, colour, image or sound.
 - The room art, the slime art, `RoomCanvas` and room scaling.
-- Pill and wheel fonts (Open question 2) and any steering change.
+- Any steering change.
 - New entrance animations, spinners, shimmer or tours.
 - Browser test tooling (jsdom, Playwright). Tests run in node only.
 - Running the launcher or viewing the app in a browser. That is the user's part (U1 to U10).
