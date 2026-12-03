@@ -29,12 +29,26 @@
 - Do: new file. Unit tests: `setStudyMinutes` and `setBreakMinutes` at 0, 1, max, max + 1, NaN; both ignored when not idle; `preset` sets both. fast-check property: each set action leaves the other field unchanged and results stay within 1-120 and 1-60.
 - Check: `npm test` passes and lists the new file.
 
-**T5. Panel markup tests: wheels, ids, order, pressed states, break step** (R1, R3, R4, R6, R7, R8)
+**T5. Panel markup tests: Custom wheels, order and unique ids** (R1, R6, R7)
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/TimerPanel.test.tsx
-- Do: new file using `renderToStaticMarkup` and a hand-built `TimerController`. Cases: (a) `initialCustom: true` gives two listboxes named "Study minutes" and "Break minutes", both visible labels, `tabindex="0"` on both, and "Start session" appears in the markup before both listboxes; (b) a preset chosen (`initialCustom: false`, 25/5) gives one listbox; (c) pressed states: Custom open at 25/5 gives Custom `aria-pressed="true"` and 25/5 `aria-pressed="false"`; Custom closed at 25/5 gives the reverse; Custom closed at 30/5 gives Custom true and both presets false; (d) `breakPending: true` gives one listbox named "Break minutes" plus "Start break" and "Skip break"; (e) `phase: 'study'` gives no listbox; (f) with Custom open, no duplicate `id` values and each `aria-activedescendant` exists exactly once.
-- Check: `npm test` passes and lists the new file.
+- Do: rework after 3 failed rounds. The file does not exist yet: the earlier attempts tried to cover seven cases at once and never wrote it. Write the file first, with only the cases below; pressed states, break step and running phase belong to T9 and T10. Do not run any command other than the loop's own `npm test`; if a command is refused, do not retry, just write the file. Use `import { renderToStaticMarkup } from 'react-dom/server'`, `import { createElement } from 'react'`, `import { initTimer } from '../core/timer'` and `import type { TimerController } from './useTimer'` (type import only, so `useTimer.ts` does not run). Helper in the file: `const ctl = (over = {}): TimerController => ({ timer: { ...initTimer(), ...over }, dispatch: () => {}, nowMs: 0, remainingSec: 1500, finishCount: 0 })` and `const html = (c: TimerController, initialCustom?: boolean) => renderToStaticMarkup(createElement(TimerPanel, { timer: c, initialCustom }))`. Cases: (a) `initialCustom: true` gives `aria-label="Study minutes"` and `aria-label="Break minutes"` once each on `role="listbox"` elements, both visible label texts, two `tabindex="0"`; (b) in the same markup `html.indexOf('Start session')` is lower than the index of both `aria-label="Study minutes"` and `aria-label="Break minutes"`, and the study listbox comes before the break listbox; (c) `initialCustom: false` with 25/5 gives exactly one `role="listbox"`; (d) with Custom open, every `id="..."` value is unique, `aria-activedescendant="study-wheel-25"` and `"break-wheel-5"` each appear once, and the ids `study-wheel-25` and `break-wheel-5` each appear once as an element id. If `initTimer()` does not default to 25/5, pass `studyMinutes: 25, breakMinutes: 5` in `over`.
+- Check: `npm test` passes and lists `src/pages/TimerPanel.test.tsx`.
+
+**T9. Panel markup tests: pressed states** (R3)
+- Agent: tester
+- Depends on: T3
+- Files: src/pages/TimerPanel.pressed.test.tsx
+- Do: new file, separate from T5 so both can run at once. Same imports and `ctl`/`html` helper as in T5 (copy them, do not import from the T5 file). Find each button by its text with a regex on the markup, for example `/<button[^>]*aria-pressed="(true|false)"[^>]*>\s*<span>25 \/ 5<\/span>/`; if the attribute order differs, match with a small function that returns the `aria-pressed` value of the button containing a given text. Cases: Custom open at 25/5 gives Custom `true` and 25/5 `false`; Custom closed at 25/5 gives Custom `false` and 25/5 `true`; Custom closed at 55/15 gives 55/15 `true` and 25/5 `false`; Custom closed at 30/5 gives Custom `true` and both presets `false`.
+- Check: `npm test` passes and lists `src/pages/TimerPanel.pressed.test.tsx`.
+
+**T10. Panel markup tests: break step and running phases** (R4, R8)
+- Agent: tester
+- Depends on: T3
+- Files: src/pages/TimerPanel.phases.test.tsx
+- Do: new file. Same imports and helper as in T5 (copy them). Cases: (a) `breakPending: true` (phase `idle`) gives exactly one `role="listbox"` with `aria-label="Break minutes"`, the texts "Start break" and "Skip break", and no "Start session" and no "Presets"; (b) `phase: 'study'` gives no `role="listbox"`; (c) `phase: 'break'` gives no `role="listbox"`; (d) `phase: 'study', paused: true` gives no `role="listbox"`. Pass `initialCustom: true` in (b) to (d) to show that running phases hide the wheels even when Custom was open.
+- Check: `npm test` passes and lists `src/pages/TimerPanel.phases.test.tsx`.
 
 **T6. Panel dispatch tests: each wheel dispatches only its own action** (R2, R4, R9)
 - Agent: tester
@@ -55,7 +69,7 @@
 
 **T8. Final coverage review and wheel markup tests** (R1, R6, R7)
 - Agent: tester
-- Depends on: T5, T6, T7
+- Depends on: T5, T6, T7, T9, T10
 - Files: src/pages/MinutesWheel.test.tsx
-- Do: compare requirements.md R1 to R9 with the tests from T4 to T7 and list any case not covered as a comment at the top of the new file. Add tests for `MinutesWheel`: default ids are `wheel-<n>`, `idPrefix` changes them, `compact` adds `wheel--compact`, `aria-label` and `tabindex` are set, and `disabled` gives `tabindex="-1"`.
+- Do: compare requirements.md R1 to R9 with the tests from T4 to T7, T9 and T10 and list any case not covered as a comment at the top of the new file. Add tests for `MinutesWheel`: default ids are `wheel-<n>`, `idPrefix` changes them, `compact` adds `wheel--compact`, `aria-label` and `tabindex` are set, and `disabled` gives `tabindex="-1"`.
 - Check: `npm test` passes and lists the new file.
