@@ -77,6 +77,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes and the file has at least 8 tests.
 
 **T10. Angry timing tests** (R3, R9)
+- Status: done (run 20261203-112811)
 - Agent: tester
 - Depends on: T1
 - Files: src/core/demoMood.test.ts
