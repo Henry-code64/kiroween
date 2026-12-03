@@ -125,6 +125,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes.
 
 **T16. Scope guard tests** (R9, R10, R11)
+- Status: done (run 20261203-113818)
 - Agent: tester
 - Depends on: T8, U1
 - Files: src/pages/demoScope.test.ts
