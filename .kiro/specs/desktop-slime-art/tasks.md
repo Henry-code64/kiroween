@@ -179,6 +179,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes.
 
 **T20. Coverage review** (R1 to R14)
+- Status: done (run 20261203-194930)
 - Agent: tester
 - Depends on: T21, T12, T13, T14, T15, T16, T17, T18, T19, T22, T23
 - Files: src/overlay/slimeArtCoverage.test.ts
