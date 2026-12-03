@@ -35,6 +35,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `src/guards.test.ts` passes. `overlayLook('closed', 'downLeft', 1, { held: false, blinking: false }).layers` contains `eye-closed-1`.
 
 **T5. Frame swap and blink** (R5, R12)
+- Status: done (run 20261203-144846)
 - Agent: frontend
 - Files: src/core/overlayAnim.ts
 - Do: Add `FRAME_MS`, `frameAt`, `BlinkState`, `initBlink` and `stepBlink` as in design.md. Use `nextBlinkDelay` and `BLINK_HOLD_MS` from `./slime`. Time and `rand` are arguments.
