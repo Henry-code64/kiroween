@@ -3,10 +3,11 @@
 U1 comes first and gates every build task. After U1, T1 and T2 touch different files and can run at the same time. T3 and T4 follow one after the other.
 
 - U1. Done 2026-12-03: the owner said to build the rift before Demo Mode and Gentle mode exist.
+- U3. T1 failed 3 rounds with no code written: the agent's `fs_write` and shell calls were refused with "permission request failed before it was answered". This is an environment fault, not a plan fault. Allow `fs_write` for `src/core/` and `src/styles/` (and the shell commands the loop uses) in the backend agent's permission rules, or start the loop with those tools trusted. Then re-run T1. The agent should stop after the first refused call and report it, not re-plan.
 
 **T1. Pure rift rule and state** (R1, R2, R3, R4, R7)
 - Agent: backend
-- Depends on: U1
+- Depends on: U1, U3
 - Files: `src/core/rift.ts`, `src/core/rift.test.ts`
 - Do: Export `RIFT_MS = 720`, `RIFT_CLEANUP_MS = 1000`, `riftShouldPlay(prev: TimerPhase, next: TimerPhase, opts: { reducedMotion: boolean; playing: boolean }): boolean`, the type `RiftState = { prev: TimerPhase; key: number; seq: number }`, `initialRiftState(phase)`, `nextRiftState(state, next, reducedMotion)` and `clearRiftState(state)` as described in `design.md` (Technical notes). `riftShouldPlay` is true only when `prev !== next`, `next` is `study` or `break`, `reducedMotion` is false and `playing` is false. `nextRiftState` always sets `prev` to `next`, and starts a rift (`seq + 1`, `key = seq`) only when `riftShouldPlay` is true with `playing: state.key > 0`. `clearRiftState` sets `key` to 0 and keeps `seq`. Import only the `TimerPhase` type from `./timer`. No DOM, no `window`, no clock.
 - Check: `npm test` passes. `rift.test.ts` has unit cases for `riftShouldPlay` (idle to study, idle to break, study to idle, break to idle, same phase, reduced motion, playing). It also runs `nextRiftState` through sequences: first state plays nothing; idle to study starts key 1; a second phase change while key is 1 leaves key and seq unchanged (R7); after `clearRiftState` the next start gives key 2, not 1; staying on the same phase (pause, resume) plays nothing; study to idle plays nothing; reduced motion plays nothing; a state built with `initialRiftState('study')` and then given `study` plays nothing (returning from the Shop). One fast-check property: over any list of phases, `key` never decreases between a start and the next clear, `seq` never decreases, and `key` is 0 or equals `seq`.

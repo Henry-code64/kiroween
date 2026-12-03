@@ -64,3 +64,4 @@ Each one was answered with the option that changes least.
 4. **Demo Mode and Gentle mode.** No code for them was found in `src`. Assumed they use the same timer phases and so need nothing extra.
 5. **Order of the Start press and the rift.** Assumed the rift mounts right after the phase change and the timer starts at once. It is never awaited.
 6. **Testing the hook.** The project has no DOM test library and no new package is allowed. Assumed: the hook's logic lives in pure functions in `src/core/rift.ts`, which tests run for real. The hook itself stays a thin wrapper checked by a source read.
+7. **T1 failed three rounds.** The agent could not write files (permission refused, no user to approve). Assumed: the plan is unchanged and the cause is the agent's permissions. U3 in `tasks.md` asks the owner to fix that, and T1 now depends on it. The intended `rift.ts` and `rift.test.ts` content from the last report matches T1 and needs no change.
