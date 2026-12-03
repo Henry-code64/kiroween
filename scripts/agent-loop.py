@@ -3,6 +3,8 @@
 
   python3 scripts/agent-loop.py frontend "Do task 1 of .kiro/specs/<name>/tasks.md"
   python3 scripts/agent-loop.py planner "Spec this feature: ..."     (one run, then you approve)
+  python3 scripts/agent-loop.py feature <spec> "Idea"                (all loops, idea to finished feature)
+  python3 scripts/agent-loop.py feature <spec>                       (continue an existing spec)
   python3 scripts/agent-loop.py auto <spec>                          (every ready task of a spec)
   python3 scripts/agent-loop.py tasks <spec>                         (list task states, no credits)
   python3 scripts/agent-loop.py graph                                (redraw only, no credits)
@@ -15,6 +17,11 @@ auto reads .kiro/specs/<spec>/tasks.md, gives each ready task to the agent it na
 commits it and fast-forwards the local kiro-agents branch, so the next agent builds on it. It stops at
 the first task that does not pass, when only blocked tasks are left, or near 40 Kiro runs. Run it again
 to continue. A task waits for the tasks and user steps (U1, U2...) it depends on.
+
+feature connects the loops in LOOPS: design, plan, build, check. Each loop's result picks the next loop, so a
+task that fails three rounds or a gap found by the final check goes back to the planner. It ends at you: when
+the feature is ready, when only your steps are left, or when a limit is reached. A failed attempt is kept on a
+local branch failed/<run>. You approve the result and push to main yourself.
 
 Each agent works in ../kiroween-agents/<name>. Output goes to .kiro/workflow-output/ (git ignores it):
 graph.html, runs.jsonl, lessons-proposed.md and one folder of full logs per run.
@@ -36,6 +43,14 @@ BUILDERS = ("frontend", "backend", "designer", "animator")
 MAX_ROUNDS = 3
 AGENT_TIMEOUT_S = 15 * 60
 MAX_AUTO_RUNS = 40
+MAX_VISITS = 3  # times one feature run may enter the same loop
+# The graph of loops: who works inside each one, and which loop follows each result. graph.html is drawn from this.
+LOOPS = {
+    "design": ("designer, reviewer", {"pass": "plan", "fail": "you"}),
+    "plan": ("planner, reviewer", {"pass": "build", "fail": "you"}),
+    "build": ("builder, reviewer, tester", {"pass": "check", "fail": "plan", "blocked": "you"}),
+    "check": ("tests, reviewer", {"pass": "you", "fail": "plan"}),
+}
 RUNS_PER_TASK = 3 * MAX_ROUNDS + 1
 NO_FINDER = ("--", ".", ":(exclude,glob)**/.DS_Store")  # tracked here, and Finder rewrites them
 COMMANDS = ("npm test", "npm run build")
@@ -73,7 +88,13 @@ def verdict(text):
     return bool(found) and found[-1] == "PASS"
 
 
+class TaskFailed(SystemExit):
+    """A task that used all its rounds. The feature graph sends it back to the planner."""
+
+
 class Run:
+    total = 0  # Kiro runs by this process, all loops together
+
     def __init__(self, agent, task):
         self.id, self.agent, self.task = time.strftime("%Y%m%d-%H%M%S"), agent, task
         self.cwd, self.n = folder(agent), 0
@@ -94,6 +115,7 @@ class Run:
         code, raw = sh(cmd, self.cwd, AGENT_TIMEOUT_S)
         raw = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", raw)
         self.n += 1
+        Run.total += 1
         (self.dir / f"{self.n:02d}-{agent}.txt").write_text(raw)
         text = "\n".join(x for x in raw.splitlines() if not re.match(r"\[(tool|denied|INFO)\]", x)).strip()
         ok = code == 0 and bool(text) and (verdict(text) if judge else True)
@@ -159,17 +181,17 @@ def draw():
     rows = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
     last = [x for x in rows if x["run"] == rows[-1]["run"]] if rows else []
     state = {x["step"]: x["ok"] for x in last}
-    builder = last[0]["builder"] if last and last[0]["builder"] in BUILDERS else "builder"
+    builder = last[0]["builder"] if last else "builder"
     colour = lambda s: {True: "#2e7d4f", False: "#b3402e", None: "#a8740a"}[state[s]] if s in state else "#4a4a5a"
-    nodes = [("planner", "planner"), ("you", "you approve"), (builder, builder), ("checks", "test + build"), ("reviewer", "reviewer"), ("tester", "tester"), ("done", "ready for you")]
+    nodes = [(builder, builder), ("checks", "test + build"), ("reviewer", "reviewer"), ("tester", "tester"), ("done", "finished")]
     svg = ""
     for i, (key, label) in enumerate(nodes):
         x = 10 + i * 140
         svg += f'<rect x="{x}" y="70" width="110" height="44" rx="6" fill="{colour(key)}"/><text x="{x + 55}" y="97">{label}</text>'
         if i:
             svg += f'<path d="M{x - 30} 92H{x - 4}" marker-end="url(#a)"/>'
-    svg += '<path d="M765 70V35H345V66" marker-end="url(#a)"/><text x="555" y="27">problems go back, at most 3 rounds</text>'
-    svg += '<path d="M905 114V160H65V118" marker-end="url(#a)"/><text x="485" y="180">lessons you approve reach every agent</text>'
+    svg += '<path d="M485 70V35H65V66" marker-end="url(#a)"/><text x="275" y="27">problems go back, at most 3 rounds</text>'
+    svg += '<path d="M625 114V160H65V118" marker-end="url(#a)"/><text x="345" y="180">lessons you approve reach every agent</text>'
     runs = {}
     for x in rows:
         runs.setdefault(x["run"], []).append(x)
@@ -180,12 +202,46 @@ def draw():
         cells = (k, v[0]["builder"], v[0]["task"][:120], max(x["round"] for x in v), sum(x["denied"] for x in v), result)
         table += "<tr>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in cells) + "</tr>"
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "graph.html").write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="10"><title>Agent loop</title>
+    loops_title, loops_svg = draw_loops()
+    (OUT / "graph.html").write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="10"><title>Agent loops</title>
 <style>body{{font:16px system-ui;background:#16161e;color:#eee;margin:24px}}svg{{width:100%;max-width:1000px}}text{{fill:#fff;font-size:14px;text-anchor:middle}}path{{stroke:#aaa;fill:none;stroke-width:2}}td,th{{text-align:left;padding:6px 12px;border-bottom:1px solid #444}}</style>
-<h1>Agent loop</h1><p>Latest run. Green: passed. Red: failed. Amber: running. Grey: not reached.</p>
-<svg viewBox="0 0 980 195" role="img" aria-label="Planner, you, builder, checks, reviewer, tester, you. Problems go back to the builder."><defs><marker id="a" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L5 3L0 6" /></marker></defs>{svg}</svg>
+<h1>Connected loops</h1><p>{loops_title} Green: passed. Red: failed or stopped. Amber: running. Grey: not reached.</p>
+{loops_svg}
+<h2>Inside the latest loop</h2>
+<svg viewBox="0 0 980 195" role="img" aria-label="Builder, checks, reviewer, tester, finished. Problems go back to the builder."><defs><marker id="a" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L5 3L0 6" /></marker></defs>{svg}</svg>
 <h2>Runs</h2><p>Fewer rounds over time means the lessons are working.</p>
 <table><tr><th>Run<th>Agent<th>Task<th>Rounds<th>Refused commands<th>Result</tr>{table}</table></html>""")
+
+
+def draw_loops():
+    """The graph of loops, straight from LOOPS, coloured by the latest feature run."""
+    log = OUT / "loops.jsonl"
+    rows = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+    last = [x for x in rows if x["run"] == rows[-1]["run"]] if rows else []
+    state = {x["loop"]: x["result"] for x in last}
+    names = [*LOOPS, "you"]
+    svg, over, under = "", 0, 0
+    for i, name in enumerate(names):
+        x, result = 10 + i * 195, state.get(name, "")
+        fill = {"": "#4a4a5a", "running": "#a8740a", "pass": "#2e7d4f"}.get(result, "#b3402e")
+        svg += f'<rect x="{x}" y="100" width="150" height="56" rx="6" fill="{fill}"/><text x="{x + 75}" y="124">{name}</text>'
+        svg += f'<text x="{x + 75}" y="145" style="font-size:11px">{LOOPS[name][0] if name in LOOPS else "approve, push to main"}</text>'
+        ways = {}
+        for res, to in LOOPS[name][1].items() if name in LOOPS else ():
+            ways.setdefault(names.index(to), []).append(res)
+        for j, results in ways.items():
+            label, end = "/".join(results), 10 + j * 195
+            if j == i + 1:
+                svg += f'<path d="M{x + 150} 128H{end - 4}" marker-end="url(#a)"/><text x="{x + 172}" y="120" style="font-size:11px">{label}</text>'
+            elif j < i:
+                y, over = 70 - over * 30, over + 1
+                svg += f'<path d="M{x + 75} 100V{y}H{end + 35 + over * 25}V96" marker-end="url(#a)"/><text x="{(x + end) / 2 + 75}" y="{y - 6}" style="font-size:11px">{name} {label}</text>'
+            else:
+                y, under = 250 - under * 30, under + 1
+                svg += f'<path d="M{x + 75} 156V{y}H{end + 130 - under * 25}V160" marker-end="url(#a)"/><text x="{x + 130}" y="{y - 6}" style="font-size:11px">{name} {label}</text>'
+    title = f"Latest feature: {html.escape(last[-1]['spec'])}." if last else "No feature run yet."
+    marker = '<defs><marker id="a" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L5 3L0 6" /></marker></defs>'
+    return title, f'<svg viewBox="0 0 980 260" role="img" aria-label="Loops: design, plan, build, check, then you. Failures go back to plan.">{marker}{svg}</svg>'
 
 
 def read_tasks(text):
@@ -223,11 +279,36 @@ def show(tasks):
         print(f"{k:4} {t['agent']:9} {'done' if t['done'] else 'waits for ' + ', '.join(t['waits']) if t['waits'] else 'ready':22} {t['title']}")
 
 
-def save(spec, key, task, run):
-    """Marks the task done, commits it and fast-forwards kiro-agents. Local only."""
+def changed_files(run):
     run.diff()  # new files become visible to git diff
-    changed = sh(["git", "-c", "core.quotePath=false", "diff", "--no-renames", "--name-only", "HEAD"], run.cwd)[1].splitlines()
-    blocked = [x for x in changed if PROTECTED.search(x)]
+    return sh(["git", "-c", "core.quotePath=false", "diff", "--no-renames", "--name-only", "HEAD"], run.cwd)[1].splitlines()
+
+
+def commit(run, message):
+    """Commits the agent's folder and fast-forwards kiro-agents. Local only."""
+    for cmd, cwd in (
+        (["git", "add", "-A", *NO_FINDER], run.cwd),
+        (["git", "commit", "-q", "-m", message], run.cwd),
+        (["git", "merge", "--ff-only", f"agent/{run.agent}"], ROOT),
+    ):
+        code, out = sh(cmd, cwd)
+        if code:
+            sys.exit(f"{' '.join(cmd[:2])} failed in {cwd} for: {message}\n{out}")
+
+
+def set_aside(run):
+    """Keeps a failed attempt on the local branch failed/<run> and cleans the agent's folder."""
+    if sh(["git", "status", "--porcelain", *NO_FINDER], run.cwd)[1].strip():
+        for cmd in (["git", "add", "-A", *NO_FINDER], ["git", "commit", "-q", "-m", f"Failed attempt: {run.task}"], ["git", "branch", f"failed/{run.id}"], ["git", "reset", "-q", "--keep", "HEAD~1"]):
+            code, out = sh(cmd, run.cwd)
+            if code:
+                sys.exit(f"{' '.join(cmd[:2])} failed in {run.cwd}:\n{out}")
+        print(f"Failed attempt kept on branch failed/{run.id}", flush=True)
+
+
+def save(spec, key, task, run):
+    """Marks the task done and commits it."""
+    blocked = [x for x in changed_files(run) if PROTECTED.search(x)]
     if blocked:
         sys.exit(f"Stopped before committing {key}: protected files changed in {run.cwd}: {', '.join(blocked)}")
     path = run.cwd / ".kiro/specs" / spec / "tasks.md"
@@ -235,39 +316,163 @@ def save(spec, key, task, run):
     if n != 1:
         sys.exit(f"Could not mark {key} as done in {path}")
     path.write_text(text)
-    for cmd, cwd in (
-        (["git", "add", "-A", *NO_FINDER], run.cwd),
-        (["git", "commit", "-q", "-m", f"{task['title'].replace('`', '')} ({spec} {key})"], run.cwd),
-        (["git", "merge", "--ff-only", f"agent/{run.agent}"], ROOT),
-    ):
-        code, out = sh(cmd, cwd)
-        if code:
-            sys.exit(f"{' '.join(cmd[:2])} failed for {key} in {cwd}:\n{out}")
+    commit(run, f"{task['title'].replace('`', '')} ({spec} {key})")
+
+
+def root_ready():
+    if sh(["git", "branch", "--show-current"], ROOT)[1].strip() != "kiro-agents" or sh(["git", "status", "--porcelain", *NO_FINDER], ROOT)[1].strip():
+        sys.exit(f"{ROOT} must be on kiro-agents with no uncommitted changes.")
+
+
+def within_limit(next_):
+    if Run.total + RUNS_PER_TASK > MAX_AUTO_RUNS:
+        sys.exit(f"Stopped at the limit after {Run.total} Kiro runs. Run the same command again to continue with {next_}.")
 
 
 def auto(spec):
-    used = 0
+    """Runs every ready task. Returns True when all are done, False when the rest is blocked."""
     start = sh(["git", "rev-parse", "--short", "HEAD"], ROOT)[1].strip()
     while True:
-        if sh(["git", "branch", "--show-current"], ROOT)[1].strip() != "kiro-agents" or sh(["git", "status", "--porcelain", *NO_FINDER], ROOT)[1].strip():
-            sys.exit(f"{ROOT} must be on kiro-agents with no uncommitted changes.")
+        root_ready()
         tasks = load(spec)
         ready = next((k for k, t in tasks.items() if not t["done"] and not t["waits"]), None)
         if not ready:
             break
-        if used + RUNS_PER_TASK > MAX_AUTO_RUNS:
-            sys.exit(f"Stopped at the limit after {used} Kiro runs. Run the same command again to continue with {ready}.")
+        within_limit(ready)
         task = tasks[ready]
         prepare(task["agent"])
         run = Run(task["agent"], f"Do task {ready} ({task['title']}) of .kiro/specs/{spec}/tasks.md")
         ok = test_task(run) if task["agent"] == "tester" else build_loop(run)
-        used += run.n
         if not ok:
-            sys.exit(f"{ready} did not pass. Its changes are uncommitted in {run.cwd}\nLogs: {run.dir}")
+            failed = TaskFailed(f"{ready} did not pass. Its changes are uncommitted in {run.cwd}\nLogs: {run.dir}")
+            failed.run, failed.key = run, ready
+            raise failed
         save(spec, ready, task, run)
-        print(f"{ready} passed and is committed ({used} Kiro runs so far)", flush=True)
+        print(f"{ready} passed and is committed ({Run.total} Kiro runs so far)", flush=True)
     show(tasks)
-    print(f"{'ALL DONE' if all(t['done'] for t in tasks.values()) else 'BLOCKED: the rest waits for the steps above'}. Read it all: git -C {ROOT} diff {start} kiro-agents")
+    done = all(t["done"] for t in tasks.values())
+    print(f"{'ALL DONE' if done else 'BLOCKED: the rest waits for the steps above'}. Read it all: git -C {ROOT} diff {start} kiro-agents")
+    return done
+
+
+def draft(agent, spec, ask, judge, problem):
+    """A writing loop for spec files: agent, script check, reviewer, at most 3 rounds. Returns pass or fail."""
+    prepare(agent)
+    run = Run(agent, f"{agent} work on spec {spec}")
+    feedback = ""
+    for r in range(1, MAX_ROUNDS + 1):
+        fix = f"\n\nFix these problems from the last round first:\n{feedback}" if feedback else ""
+        ok, said = run.kiro(agent, f"Task: {ask}{fix}", r)
+        files = changed_files(run)
+        if ok and agent == "designer" and not files and re.search(r"^NO UI\b", said, re.M):
+            run.log("done", True, r)
+            return "pass"
+        outside = [x for x in files if not x.startswith(f".kiro/specs/{spec}/")]
+        feedback = ""
+        if not ok or not files:
+            feedback = f"The {agent} stopped or wrote nothing. It said:\n{said[-3000:]}"
+        elif outside:
+            feedback = f"Only files in .kiro/specs/{spec}/ may change. Undo: {', '.join(outside)}"
+        else:
+            feedback = problem(run.cwd / ".kiro/specs" / spec)
+        if not feedback:
+            ok, said = run.kiro("reviewer", f"Review this spec, not code. {judge}\n\n{run.diff()[:60000]}", r, judge=True)
+            feedback = "" if ok else f"Reviewer:\n{said[-5000:]}"
+        if not feedback:
+            commit(run, f"Spec {spec}: {agent} work")
+            run.log("done", True, r)
+            return "pass"
+    run.log("done", False, r)
+    set_aside(run)
+    return "fail"
+
+
+def feature(spec, idea=""):
+    """Walks the graph in LOOPS until it reaches you. Returns True when the feature is ready for your approval."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", spec):
+        sys.exit("The spec name may hold only small letters, digits and '-'.")
+    home = ROOT / ".kiro/specs" / spec
+    loop = "build" if (home / "tasks.md").exists() else "plan" if (home / "design.md").exists() else "design"
+    if loop != "build" and not idea:
+        sys.exit(f"{spec} has no tasks yet. Add the idea in quotes.")
+    id_, start, visits, news = time.strftime("%Y%m%d-%H%M%S"), sh(["git", "rev-parse", "--short", "HEAD"], ROOT)[1].strip(), {}, ""
+    goal = f"The owner's idea: {idea}" if idea else f"The goal is in .kiro/specs/{spec}/requirements.md."
+
+    def log(result):
+        OUT.mkdir(parents=True, exist_ok=True)
+        with open(OUT / "loops.jsonl", "a") as f:
+            f.write(json.dumps(dict(run=id_, time=time.strftime("%H:%M:%S"), spec=spec, loop=loop, result=result)) + "\n")
+        draw()
+        print(f"== loop {loop}: {result}", flush=True)
+
+    def design():
+        ask = (f"Write only .kiro/specs/{spec}/design.md: the UI and UX direction, layouts, class, markup and copy changes, states, and what not to change. "
+               f"{goal} Stay inside the steering files. If the idea changes nothing a player sees, write no file and answer with the line 'NO UI'.")
+        return draft("designer", spec, ask, "FAIL only if it conflicts with the steering files, misses the idea, or is too vague to build.", lambda d: "" if (d / "design.md").exists() else "design.md is missing.")
+
+    def plan():
+        before = {k for k, t in read_tasks((home / "tasks.md").read_text())[0].items() if t["done"]} if (home / "tasks.md").exists() else set()
+
+        def problem(d):
+            for name in ("requirements.md", "design.md", "tasks.md"):
+                if not (d / name).exists():
+                    return f"{name} is missing."
+            try:
+                tasks = read_tasks((d / "tasks.md").read_text())[0]
+            except SystemExit as e:
+                return str(e)
+            lost = before - {k for k, t in tasks.items() if t["done"]}
+            if lost:
+                return f"Keep these finished tasks and their Status lines: {', '.join(sorted(lost))}"
+            return "" if any(not t["done"] for t in tasks.values()) else "tasks.md has no open task."
+
+        ask = (f"Write or update requirements.md, design.md and tasks.md in .kiro/specs/{spec}/ in this one run. Do not stop for approval and do not ask questions: "
+               f"take the option that changes least and list it under 'Open questions' in requirements.md. {goal} Keep a UI direction that design.md already holds. "
+               f"Never remove or rewrite a finished task. Never add a '- Status:' line yourself.{TASK_FORMAT}")
+        if news:
+            ask += f"\n\nThis spec came back from a later loop. Add or change open tasks so that this gets solved:\n{news}"
+        return draft("planner", spec, ask, "FAIL only if it conflicts with the steering files, misses the idea, has a requirement nobody can test, or a task that is too big or names the wrong agent.", problem)
+
+    def build():
+        nonlocal news
+        try:
+            return "pass" if auto(spec) else "blocked"
+        except TaskFailed as e:
+            logs = sorted(e.run.dir.glob("*.txt"))
+            news = f"Task {e.key} did not pass after {MAX_ROUNDS} rounds. The last reports:\n" + "\n".join(x.read_text()[-2500:] for x in logs[-2:])
+            set_aside(e.run)
+            return "fail"
+
+    def check():
+        nonlocal news
+        prepare("tester")
+        run = Run("tester", f"Final check of {spec}")
+        bad = run.checks(1)
+        ok, said = run.kiro("reviewer", f"Task: check the whole finished feature in .kiro/specs/{spec}/. Read requirements.md and the code for it. FAIL only for a bug you can prove or a requirement that agents can still meet and is not met. Steps for the user (U1, U2...) do not count.", 1, judge=True)
+        news = f"The final check found problems.\n{bad}" + ("" if ok else said[-5000:])
+        run.log("done", ok and not bad, 1)
+        return "pass" if ok and not bad else "fail"
+
+    work = dict(design=design, plan=plan, build=build, check=check)
+    while loop != "you":
+        visits[loop] = visits.get(loop, 0) + 1
+        if visits[loop] > MAX_VISITS:
+            log("stopped")
+            sys.exit(f"The {loop} loop came back more than {MAX_VISITS} times. Last problem:\n{news}")
+        log("running")
+        try:
+            root_ready()
+            within_limit(loop)
+            result = work[loop]()
+        except SystemExit:
+            log("stopped")
+            raise
+        log(result)
+        ready = loop == "check" and result == "pass"
+        loop = LOOPS[loop][1][result]
+    log("pass" if ready else "needs you")
+    print(f"{'READY for your approval' if ready else 'NEEDS YOU: read the lines above'} ({Run.total} Kiro runs). Read it all: git -C {ROOT} diff {start} kiro-agents")
+    return ready
 
 
 def test_task(run):
@@ -287,6 +492,8 @@ def main():
         return show(load(sys.argv[2]))
     if len(sys.argv) == 3 and sys.argv[1] == "auto":
         return auto(sys.argv[2])
+    if len(sys.argv) in (3, 4) and sys.argv[1] == "feature":
+        sys.exit(0 if feature(*sys.argv[2:]) else 2)
     if len(sys.argv) != 3 or sys.argv[1] not in (*BUILDERS, "planner"):
         sys.exit(__doc__)
     agent, task = sys.argv[1:]
