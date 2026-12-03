@@ -79,6 +79,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `account.test.ts` (dialog max-height and vertical scroll, input height and border, label size, no fixed width over 327px, nav wrapping and status rule) and `rules.test.ts`. `npm run build` passes. The report says which tests were compared by reading and that `npm test` is run by the loop.
 
 **T6. Timer panel shows only usable controls** (R5)
+- Status: done (run 20261203-095749)
 - Agent: frontend
 - Depends on: T3
 - Files: `src/pages/TimerPanel.tsx`, `src/pages/TimerPanel.test.ts`

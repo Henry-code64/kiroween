@@ -10,21 +10,37 @@ const PRESETS = [
   { study: 55, rest: 15 },
 ]
 
-function statusLine(phase: string, paused: boolean, breakPending: boolean): string {
-  if (breakPending) return 'Session done. Choose your break time, then start the break or skip it.'
-  if (phase === 'idle') return 'Pick a preset, or scroll the minutes to adjust.'
+function statusWord(phase: string, paused: boolean): string {
+  if (paused) return 'Paused'
+  return phase === 'break' ? 'Break' : 'Studying'
+}
+
+function statusLine(phase: string, paused: boolean, breakPending: boolean, firstVisit: boolean): string {
+  if (breakPending) return 'Session done. Choose your break time.'
+  if (phase === 'idle') {
+    return firstVisit
+      ? 'Study for a set time to earn coins. Spend them in the Shop on things for your slime.'
+      : 'Pick a preset or scroll the minutes.'
+  }
   if (paused) return 'Paused. Resume to carry on, or stop to change the time.'
   return phase === 'break' ? 'Break time. Stop the break to change the time.' : 'Studying. Pause or stop the session to change the time.'
 }
 
 /** Study timer: start, pause, resume, stop, and the break step after a session. */
-export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer: TimerController }) {
+export function TimerPanel({
+  timer: { timer, dispatch, remainingSec },
+  firstVisit = false,
+}: {
+  timer: TimerController
+  firstVisit?: boolean
+}) {
   const listRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [confirming, setConfirming] = useState(false)
   const resumeOnCancel = useRef(false)
   const idle = timer.phase === 'idle'
   const onBreak = timer.phase === 'break'
+  const showPresets = idle && !timer.breakPending
   const noun = onBreak ? 'break' : 'session'
   const isPreset = PRESETS.some((p) => p.study === timer.studyMinutes && p.rest === timer.breakMinutes)
 
@@ -69,29 +85,38 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
     dispatch({ type: 'stop' })
   }
   return (
-    <Panel as="section" className="timer" aria-labelledby="timer-title">
+    <Panel
+      as="section"
+      className="timer"
+      aria-labelledby="timer-title"
+      data-phase={timer.phase}
+      data-paused={timer.paused ? '' : undefined}
+    >
       <div className="timer__main">
         <h2 id="timer-title">Study timer</h2>
+        {!idle && (
+          <p className="timer__status" role="status">
+            {statusWord(timer.phase, timer.paused)}
+          </p>
+        )}
         <p className="timer__readout">{formatTime(remainingSec)}</p>
-        <div className="presets" role="group" aria-label="Presets">
-          {PRESETS.map((p) => (
-            <Button
-              key={p.study}
-              aria-pressed={timer.studyMinutes === p.study && timer.breakMinutes === p.rest}
-              disabled={!idle}
-              onClick={() => dispatch({ type: 'preset', studyMinutes: p.study, breakMinutes: p.rest })}
-            >
-              <span>{p.study} / {p.rest}</span>
-              <span className="preset__sub">study / break</span>
+        {showPresets && (
+          <div className="presets" role="group" aria-label="Presets">
+            {PRESETS.map((p) => (
+              <Button
+                key={p.study}
+                aria-pressed={timer.studyMinutes === p.study && timer.breakMinutes === p.rest}
+                onClick={() => dispatch({ type: 'preset', studyMinutes: p.study, breakMinutes: p.rest })}
+              >
+                <span>{p.study} / {p.rest}</span>
+                <span className="preset__sub">study / break</span>
+              </Button>
+            ))}
+            <Button aria-pressed={!isPreset} onClick={() => listRef.current?.focus()}>
+              Custom
             </Button>
-          ))}
-          <Button aria-pressed={!isPreset} disabled={!idle} onClick={() => listRef.current?.focus()}>
-            Custom
-          </Button>
-        </div>
-        <p className="small muted" role="status">
-          {statusLine(timer.phase, timer.paused, timer.breakPending)}
-        </p>
+          </div>
+        )}
       </div>
       <div className="timer__side">
         {timer.breakPending ? (
@@ -104,7 +129,7 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
             onChange={(m) => dispatch({ type: 'setBreakMinutes', minutes: m })}
             listRef={listRef}
           />
-        ) : (
+        ) : showPresets && (
           <MinutesWheel
             key="study"
             value={timer.studyMinutes}
@@ -133,6 +158,7 @@ export function TimerPanel({ timer: { timer, dispatch, remainingSec } }: { timer
             </>
           )}
         </div>
+        <p className="small muted">{statusLine(timer.phase, timer.paused, timer.breakPending, firstVisit)}</p>
       </div>
       <dialog
         ref={dialogRef}
