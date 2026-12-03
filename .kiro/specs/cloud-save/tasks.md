@@ -38,6 +38,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 - Check: `npm test` runs tests for valid pair, missing URL, empty key, non-https URL, service-role JWT, `sb_secret_` key.
 
 **T3. Pure cloud save helpers** (R5, R6, R10, R11, R16)
+- Status: done (run 20261203-012837)
 - Agent: frontend
 - Files: `src/core/cloudSave.ts`, `src/core/cloudSave.test.ts`
 - Do: `parseCloudSave`, `toCloudPayload`, `savesEqual`, `SyncStatus`, `nextCloudStep`. Reuse `readSave` and `defaultSave`. No DOM, no time, no randomness.
