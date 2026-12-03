@@ -80,6 +80,7 @@ The tester may only write files ending in `.test.ts`, so the test files below us
 - Check: `npm test` passes and lists the new file.
 
 **T7. CSS test: one-column custom layout, no reordering** (R5, R6)
+- Status: done (run 20261203-205414)
 - Agent: tester
 - Depends on: T2
 - Files: src/styles/customTimer.test.ts
