@@ -2,6 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { SyncStatus } from '../core/cloudSave'
+import { defaultSave } from '../core/save'
+import type { CloudChoice } from '../pages/useCloud'
 import { AccountPanel, statusText } from './AccountPanel'
 
 const noop = () => {}
@@ -113,5 +115,51 @@ describe('AccountPanel', () => {
   it('escapes the email', () => {
     const html = render('synced', { signedIn: true, email: '<b>x</b>@a.co' })
     expect(html).not.toContain('<b>x</b>')
+  })
+})
+
+describe('AccountPanel choices (D1, R16)', () => {
+  const device = { ...defaultSave(), coins: 50 }
+  const online = { ...defaultSave(), coins: 200 }
+
+  function renderChoice(choice: CloudChoice, status: SyncStatus) {
+    return renderToStaticMarkup(
+      createElement(AccountPanel, {
+        status, signedIn: true, email: null, message: null, online: true,
+        onSignIn: noop, onSignOut: noop, choice, device, onChoose: noop,
+      }),
+    )
+  }
+
+  it('shows both saves side by side with one button each, before the status line', () => {
+    const html = renderChoice({ kind: 'conflict', online, updatedAt: '2026-12-03T00:00:00Z', otherAccount: false }, 'conflict')
+    expect(html).toContain('Coins: 50')
+    expect(html).toContain('Coins: 200')
+    expect(html).toContain('Last change: 2026-12-03 00:00 UTC')
+    expect(html).toContain("Use this device&#x27;s save")
+    expect(html).toContain('Use online save')
+    expect(html).not.toContain('btn--primary')
+    expect(html).not.toContain('came from another account')
+    expect(html.indexOf('Use online save')).toBeLessThan(html.indexOf('role="status"'))
+  })
+
+  it('says so when the device progress came from another account', () => {
+    const html = renderChoice({ kind: 'conflict', online, updatedAt: 'u', otherAccount: true }, 'conflict')
+    expect(html).toContain('came from another account')
+  })
+
+  it('offers the two owner answers, safe one first', () => {
+    const html = renderChoice({ kind: 'owner' }, 'ask-owner')
+    expect(html.indexOf('Use this device&#x27;s progress')).toBeGreaterThan(-1)
+    expect(html.indexOf('Use this device&#x27;s progress')).toBeLessThan(html.indexOf('Start fresh'))
+  })
+
+  it('shows a non-date change time as given instead of failing', () => {
+    const html = renderChoice({ kind: 'conflict', online, updatedAt: 'not-a-date', otherAccount: false }, 'conflict')
+    expect(html).toContain('Last change: not-a-date')
+  })
+
+  it('shows no choice when none is waiting', () => {
+    expect(render('conflict', { signedIn: true })).not.toContain('account__choices')
   })
 })

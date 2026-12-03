@@ -82,6 +82,9 @@ export function App() {
         message={account.message}
         onSignIn={account.signIn}
         onSignOut={account.signOut}
+        choice={sync.choice}
+        device={store.game}
+        onChoose={sync.choose}
       />
     </>
   )

@@ -1,5 +1,6 @@
-import { useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { gameReducer } from '../core/game'
+import type { GameAction } from '../core/game'
 import { DAMAGED_KEY, SAVE_KEY, parseSave, readSave, serializeSave } from '../core/save'
 
 /** Copies an unreadable save to the first free key. The same text is never copied twice. */
@@ -23,7 +24,15 @@ export function load() {
 
 /** The one game store: owned items, the room and coins. Saved to localStorage on every change. */
 export function useGame() {
-  const [game, dispatch] = useReducer(gameReducer, undefined, load)
+  const [game, rawDispatch] = useReducer(gameReducer, undefined, load)
+  // The state after every dispatch so far, rendered or not. The reducer is pure, so this matches
+  // what React will render. Cloud sync reads it so a payout not yet rendered is never overwritten.
+  const latest = useRef(game)
+  const dispatch = useCallback((action: GameAction) => {
+    latest.current = gameReducer(latest.current, action)
+    rawDispatch(action)
+  }, [])
+  const getLatest = useCallback(() => latest.current, [])
   useEffect(() => {
     try {
       window.localStorage.setItem(SAVE_KEY, serializeSave(game))
@@ -31,7 +40,7 @@ export function useGame() {
       // Storage full or blocked: keep playing; progress is not saved this visit.
     }
   }, [game])
-  return { game, dispatch }
+  return { game, dispatch, getLatest }
 }
 
 export type GameStore = ReturnType<typeof useGame>
