@@ -1,18 +1,22 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { toCloudPayload } from '../core/cloudSave'
+import { savesEqual, toCloudPayload } from '../core/cloudSave'
 import type { SyncStatus } from '../core/cloudSave'
-import { defaultSave } from '../core/save'
+import { defaultSave, parseSave } from '../core/save'
 import type { SaveData } from '../core/save'
-import type { SavesClient, SavesError, SavesInsert, SavesRow } from '../cloud/saves'
-import { runCloudStep, useCloud } from './useCloud'
-import type { CloudDeps, CloudInput } from './useCloud'
+import type { SavesError, SavesInsert, SavesRow } from '../cloud/saves'
+import { BACKUP_KEY, backupSave, resolveChoice, runCloudStep, uploadChange, useCloud } from './useCloud'
+import type { BackupStorage, CloudChoice, CloudDeps, CloudInput, CloudSaves, UploadDeps } from './useCloud'
 import type { GameStore } from './useGame'
+
+const played: SaveData = { ...defaultSave(), coins: 50 }
+const other: SaveData = { ...defaultSave(), coins: 200 }
 
 function hookResult(cloud: CloudInput) {
   const calls: string[] = []
-  const store = { game: played, dispatch: () => calls.push('dispatch') } as unknown as GameStore // test stub of the store
+  const store = { game: played, dispatch: () => calls.push('dispatch'), getLatest: () => played } as unknown as GameStore // test stub of the store
   let out: ReturnType<typeof useCloud> | undefined
   const C = () => {
     out = useCloud(store, cloud)
@@ -25,13 +29,15 @@ function hookResult(cloud: CloudInput) {
 describe('useCloud status', () => {
   it('is off with no config and makes no request (R1)', () => {
     let requests = 0
-    const saves: SavesClient = {
+    const saves: CloudSaves = {
       selectRow: async () => { requests++; return { row: null, error: null } },
       insertRow: async () => { requests++; return { error: null } },
+      updateRow: async () => { requests++; return { rows: [], error: null } },
     }
     const { out, calls } = hookResult({ config: null, userId: 'user-a', saves })
     expect(out.status).toBe('off')
     expect(out.userId).toBeNull()
+    expect(out.choice).toBeNull()
     expect(requests).toBe(0)
     expect(calls).toHaveLength(0)
   })
@@ -42,60 +48,99 @@ describe('useCloud status', () => {
   })
 })
 
-const played: SaveData = { ...defaultSave(), coins: 50 }
-const other: SaveData = { ...defaultSave(), coins: 200 }
-
 interface Fake {
-  deps: CloudDeps
+  deps: CloudDeps & { storage: BackupStorage }
   statuses: SyncStatus[]
   replaced: SaveData[]
   inserted: SavesInsert[]
+  updates: { data: SaveData; expected: string }[]
   remembered: string[]
+  baselines: { updatedAt: string; save: SaveData }[]
+  choices: (CloudChoice | null)[]
+  rechecks: { count: number }
+  /** The simulated store and cloud row. */
+  store: { save: SaveData }
+  cloud: { row: SavesRow | null }
+  backups: Map<string, string>
 }
 
 function make(opts: {
   row?: SavesRow | null
   selectError?: SavesError | null
   insertError?: SavesError | null
+  updateError?: SavesError | null
   throwOnSelect?: boolean
   local?: SaveData
   lastUserId?: string | null
   current?: () => boolean
+  failBackup?: boolean
   onSelect?: (store: { save: SaveData }) => void
   onInsert?: (store: { save: SaveData }) => void
 }): Fake {
   const store = { save: opts.local ?? played }
+  const cloud: { row: SavesRow | null } = { row: opts.row ?? null }
   const statuses: SyncStatus[] = []
   const replaced: SaveData[] = []
   const inserted: SavesInsert[] = []
+  const updates: { data: SaveData; expected: string }[] = []
   const remembered: string[] = []
-  const saves: SavesClient = {
+  const baselines: { updatedAt: string; save: SaveData }[] = []
+  const choices: (CloudChoice | null)[] = []
+  const rechecks = { count: 0 }
+  const backups = new Map<string, string>()
+  let stamp = 0
+  const saves: CloudSaves = {
     selectRow: async () => {
       if (opts.throwOnSelect) throw new Error('down')
       opts.onSelect?.(store)
-      return { row: opts.row ?? null, error: opts.selectError ?? null }
+      return { row: cloud.row, error: opts.selectError ?? null }
     },
     insertRow: async (r) => {
       inserted.push(r)
       opts.onInsert?.(store)
-      return { error: opts.insertError ?? null }
+      if (opts.insertError) return { error: opts.insertError }
+      cloud.row = { data: r.data, updated_at: `inserted-${++stamp}` }
+      return { error: null }
+    },
+    updateRow: async (_id, data, _version, expected) => {
+      updates.push({ data, expected })
+      if (opts.updateError) return { rows: [], error: opts.updateError }
+      if (!cloud.row || cloud.row.updated_at !== expected) return { rows: [], error: null }
+      cloud.row = { data, updated_at: `updated-${++stamp}` }
+      return { rows: [{ updated_at: cloud.row.updated_at }], error: null }
     },
   }
-  const deps: CloudDeps = {
+  const storage: BackupStorage = {
+    getItem: (k) => backups.get(k) ?? null,
+    setItem: (k, v) => {
+      if (opts.failBackup) throw new Error('full')
+      backups.set(k, v)
+    },
+  }
+  const deps: CloudDeps & { storage: BackupStorage } = {
     userId: 'user-a',
     getLocal: () => store.save,
     lastUserId: opts.lastUserId ?? null,
     saves,
+    storage,
     isCurrent: opts.current ?? (() => true),
     setStatus: (s) => statuses.push(s),
-    replaceSave: (s) => replaced.push(s),
+    replaceSave: (s) => {
+      replaced.push(s)
+      store.save = s
+    },
     rememberUserId: (id) => remembered.push(id),
+    setBaseline: (updatedAt, save) => baselines.push({ updatedAt, save }),
+    setChoice: (c) => choices.push(c),
+    recheck: () => { rechecks.count++ },
   }
-  return { deps, statuses, replaced, inserted, remembered }
+  return { deps, statuses, replaced, inserted, updates, remembered, baselines, choices, rechecks, store, cloud, backups }
 }
 
 const row = (s: SaveData): SavesRow => ({ data: toCloudPayload(s), updated_at: '2026-12-03T00:00:00Z' })
 const last = (f: Fake) => f.statuses[f.statuses.length - 1]
+const lastChoice = (f: Fake) => f.choices[f.choices.length - 1]
+const backupSaves = (f: Fake) => [...f.backups.values()].map((t) => parseSave(t))
 
 describe('runCloudStep', () => {
   it('shows checking first, then uploads the local save when the cloud has none (R3)', async () => {
@@ -107,6 +152,8 @@ describe('runCloudStep', () => {
     expect(f.inserted[0].data).toEqual(toCloudPayload(played))
     expect(last(f)).toBe('synced')
     expect(f.remembered).toEqual(['user-a'])
+    expect(f.baselines).toHaveLength(1)
+    expect(f.baselines[0].save).toEqual(played)
   })
 
   it('does nothing more when both saves are the same (R4)', async () => {
@@ -116,6 +163,7 @@ describe('runCloudStep', () => {
     expect(f.replaced).toHaveLength(0)
     expect(last(f)).toBe('synced')
     expect(f.remembered).toEqual(['user-a'])
+    expect(f.baselines).toEqual([{ updatedAt: '2026-12-03T00:00:00Z', save: played }])
   })
 
   it('loads the cloud save into an untouched new game (R4)', async () => {
@@ -123,21 +171,33 @@ describe('runCloudStep', () => {
     await runCloudStep(f.deps)
     expect(f.replaced).toEqual([other])
     expect(last(f)).toBe('synced')
+    expect(f.baselines[0].updatedAt).toBe('2026-12-03T00:00:00Z')
   })
 
-  it('writes nothing and reports a conflict when the saves differ (R10)', async () => {
+  it('writes nothing and offers the choice when the saves differ (R10, D1)', async () => {
     const f = make({ row: row(other) })
     await runCloudStep(f.deps)
     expect(last(f)).toBe('conflict')
+    expect(lastChoice(f)).toEqual({ kind: 'conflict', online: other, updatedAt: '2026-12-03T00:00:00Z', otherAccount: false })
     expect(f.replaced).toHaveLength(0)
     expect(f.inserted).toHaveLength(0)
+    expect(f.updates).toHaveLength(0)
     expect(f.remembered).toHaveLength(0)
+    expect(f.baselines).toHaveLength(0)
+    expect(f.backups.size).toBe(0)
+  })
+
+  it('says so when the device progress came from another account (R16)', async () => {
+    const f = make({ row: row(other), lastUserId: 'user-b' })
+    await runCloudStep(f.deps)
+    expect(lastChoice(f)).toMatchObject({ kind: 'conflict', otherAccount: true })
   })
 
   it('asks the owner when another account used this device and the cloud has none (R16)', async () => {
     const f = make({ row: null, lastUserId: 'user-b' })
     await runCloudStep(f.deps)
     expect(last(f)).toBe('ask-owner')
+    expect(lastChoice(f)).toEqual({ kind: 'owner' })
     expect(f.inserted).toHaveLength(0)
     expect(f.remembered).toHaveLength(0)
   })
@@ -174,13 +234,6 @@ describe('runCloudStep', () => {
     await runCloudStep(f.deps)
     expect(last(f)).toBe('offline')
     expect(f.remembered).toHaveLength(0)
-  })
-
-  it('does not overwrite a row that appeared before the insert', async () => {
-    const f = make({ row: null, insertError: { code: '23505' } })
-    await runCloudStep(f.deps)
-    expect(last(f)).toBe('conflict')
-    expect(f.replaced).toHaveLength(0)
   })
 
   it('discards the result when the user changed during the pull (R12)', async () => {
@@ -220,19 +273,253 @@ describe('runCloudStep', () => {
     expect(last(f)).toBe('synced')
   })
 
-  it('treats a unique violation on insert as conflict, with no update (R11)', async () => {
+  it('treats a unique violation on insert as conflict and checks again, with no update (R11)', async () => {
     const f = make({ row: null, insertError: { code: '23505' } })
     await runCloudStep(f.deps)
     expect(last(f)).toBe('conflict')
+    expect(f.rechecks.count).toBe(1)
     expect(f.inserted).toHaveLength(1)
     expect(f.replaced).toHaveLength(0)
     expect(f.remembered).toHaveLength(0)
   })
 
-  it('does not report synced when the save changed during the insert', async () => {
+  it('stays synced when the save changed during the insert; the change is uploaded later', async () => {
     const f = make({ row: null, onInsert: (st) => { st.save = { ...played, coins: 99 } } })
     await runCloudStep(f.deps)
+    expect(last(f)).toBe('synced')
+    expect(f.baselines[0].save).toEqual(played)
+    expect(f.remembered).toEqual(['user-a'])
+  })
+})
+
+describe('backupSave', () => {
+  it('uses the first free number', () => {
+    const m = new Map<string, string>([[`${BACKUP_KEY}1`, 'x']])
+    const storage: BackupStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) }
+    expect(backupSave(storage, played)).toBe(true)
+    expect(m.get(`${BACKUP_KEY}1`)).toBe('x')
+    expect(parseSave(m.get(`${BACKUP_KEY}2`) ?? null)).toEqual(played)
+  })
+
+  it('returns false instead of throwing when storage fails', () => {
+    const storage: BackupStorage = { getItem: () => null, setItem: () => { throw new Error('full') } }
+    expect(backupSave(storage, played)).toBe(false)
+  })
+})
+
+describe('resolveChoice (D1): 50 coins here, 200 online', () => {
+  const choice: CloudChoice = { kind: 'conflict', online: other, updatedAt: 'u1', otherAccount: false }
+
+  it('online: loads the 200 save and backs up the 50 save first', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u1' } })
+    await resolveChoice(f.deps, choice, 'online')
+    expect(f.replaced).toEqual([other])
+    expect(backupSaves(f)).toEqual([played])
+    expect(f.updates).toHaveLength(0)
+    expect(f.baselines).toEqual([{ updatedAt: 'u1', save: other }])
+    expect(lastChoice(f)).toBeNull()
+    expect(last(f)).toBe('synced')
+    expect(f.remembered).toEqual(['user-a'])
+  })
+
+  it('device: uploads the 50 save over the 200 save and backs up the 200 save first', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u1' } })
+    await resolveChoice(f.deps, choice, 'device')
+    expect(backupSaves(f)).toEqual([other])
+    expect(f.updates).toEqual([{ data: toCloudPayload(played), expected: 'u1' }])
+    expect(f.replaced).toHaveLength(0)
+    expect(f.baselines).toHaveLength(1)
+    expect(f.baselines[0].save).toEqual(played)
+    expect(last(f)).toBe('synced')
+    expect(f.remembered).toEqual(['user-a'])
+  })
+
+  it('replaces nothing when the backup cannot be written', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u1' }, failBackup: true })
+    await resolveChoice(f.deps, choice, 'online')
+    await resolveChoice(f.deps, choice, 'device')
+    expect(f.replaced).toHaveLength(0)
+    expect(f.updates).toHaveLength(0)
+    expect(f.cloud.row?.data).toEqual(toCloudPayload(other))
+    expect(last(f)).toBe('error')
+    expect(f.choices).not.toContain(null)
+  })
+
+  it('backs up and uploads the latest store state, including a payout not yet rendered', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u1' } })
+    const paid: SaveData = { ...played, coins: 80 }
+    f.store.save = paid // a payout dispatched after the choice was shown
+    await resolveChoice(f.deps, choice, 'online')
+    expect(backupSaves(f)).toEqual([paid])
+    const g = make({ row: { data: toCloudPayload(other), updated_at: 'u1' } })
+    g.store.save = paid
+    await resolveChoice(g.deps, choice, 'device')
+    expect(g.updates[0].data).toEqual(toCloudPayload(paid))
+  })
+
+  it('checks again when the online save changed meanwhile, and writes nothing', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u2' } })
+    await resolveChoice(f.deps, choice, 'device')
+    expect(f.cloud.row?.data).toEqual(toCloudPayload(other))
     expect(last(f)).toBe('conflict')
+    expect(f.rechecks.count).toBe(1)
     expect(f.remembered).toHaveLength(0)
+  })
+
+  it('keeps the choice and reports offline when the upload cannot reach the server', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u1' }, updateError: { network: true } })
+    await resolveChoice(f.deps, choice, 'device')
+    expect(last(f)).toBe('offline')
+    expect(f.choices).not.toContain(null)
+    expect(f.remembered).toHaveLength(0)
+  })
+
+  it('discards the result when the user changed during the upload (R12)', async () => {
+    let calls = 0
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u1' }, current: () => ++calls < 1 })
+    await resolveChoice(f.deps, choice, 'device')
+    expect(f.statuses).toHaveLength(0)
+    expect(f.remembered).toHaveLength(0)
+  })
+
+  it('a conflict question ignores the owner-only answer: nothing is written or backed up', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u1' } })
+    await resolveChoice(f.deps, choice, 'fresh')
+    expect(f.replaced).toHaveLength(0)
+    expect(f.updates).toHaveLength(0)
+    expect(f.inserted).toHaveLength(0)
+    expect(f.backups.size).toBe(0)
+  })
+
+  it('numbers a second backup after the first, so no earlier backup is overwritten', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'u1' } })
+    await resolveChoice(f.deps, choice, 'online')
+    f.store.save = { ...played, coins: 70 }
+    await resolveChoice(f.deps, choice, 'online')
+    expect(f.backups.size).toBe(2)
+    expect(f.backups.has(`${BACKUP_KEY}1`)).toBe(true)
+    expect(f.backups.has(`${BACKUP_KEY}2`)).toBe(true)
+  })
+
+  it('owner choice: use this device uploads it', async () => {
+    const f = make({ row: null, lastUserId: 'user-b' })
+    await resolveChoice(f.deps, { kind: 'owner' }, 'device')
+    expect(f.inserted[0].data).toEqual(toCloudPayload(played))
+    expect(f.backups.size).toBe(0)
+    expect(last(f)).toBe('synced')
+    expect(f.remembered).toEqual(['user-a'])
+  })
+
+  it('owner choice: start fresh backs up this device and uploads a new game', async () => {
+    const f = make({ row: null, lastUserId: 'user-b' })
+    await resolveChoice(f.deps, { kind: 'owner' }, 'fresh')
+    expect(backupSaves(f)).toEqual([played])
+    expect(f.replaced).toEqual([defaultSave()])
+    expect(f.inserted[0].data).toEqual(toCloudPayload(defaultSave()))
+    expect(last(f)).toBe('synced')
+  })
+
+  it('owner choice: start fresh replaces nothing when the backup fails', async () => {
+    const f = make({ row: null, failBackup: true })
+    await resolveChoice(f.deps, { kind: 'owner' }, 'fresh')
+    expect(f.replaced).toHaveLength(0)
+    expect(f.inserted).toHaveLength(0)
+    expect(last(f)).toBe('error')
+  })
+
+  it('property: no choice loses both saves', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ min: 0, max: 1000 }),
+        fc.integer({ min: 0, max: 1000 }),
+        fc.option(fc.integer({ min: 0, max: 1000 }), { nil: undefined }),
+        fc.constantFrom('device' as const, 'online' as const),
+        fc.boolean(),
+        async (deviceCoins, onlineCoins, payoutCoins, pick, failBackup) => {
+          const device: SaveData = { ...defaultSave(), coins: deviceCoins }
+          const online: SaveData = { ...defaultSave(), coins: onlineCoins }
+          const f = make({ local: device, row: { data: toCloudPayload(online), updated_at: 'u1' }, failBackup })
+          const latest: SaveData = payoutCoins === undefined ? device : { ...defaultSave(), coins: payoutCoins }
+          f.store.save = latest
+          await resolveChoice(f.deps, { kind: 'conflict', online, updatedAt: 'u1', otherAccount: false }, pick)
+          const kept = [f.store.save, ...(f.cloud.row ? [parseSave(JSON.stringify(f.cloud.row.data))] : []), ...backupSaves(f)]
+          // Each save must still exist somewhere: on the device, online or in a backup.
+          expect(kept.some((s) => savesEqual(s, latest))).toBe(true)
+          expect(kept.some((s) => savesEqual(s, online))).toBe(true)
+        },
+      ),
+    )
+  })
+})
+
+describe('uploadChange', () => {
+  function makeUpload(f: Fake, base: { updatedAt: string; save: SaveData } | null) {
+    const baselines: { updatedAt: string; save: SaveData }[] = []
+    const statuses: SyncStatus[] = []
+    let rechecks = 0
+    const deps: UploadDeps = {
+      userId: 'user-a',
+      saves: f.deps.saves,
+      getLocal: f.deps.getLocal,
+      baseline: () => base,
+      isCurrent: f.deps.isCurrent,
+      setStatus: (s) => statuses.push(s),
+      setBaseline: (updatedAt, save) => baselines.push({ updatedAt, save }),
+      recheck: () => { rechecks++ },
+    }
+    return { deps, baselines, statuses, rechecks: () => rechecks }
+  }
+
+  it('does nothing when the save equals what was last uploaded', async () => {
+    const f = make({ row: row(played) })
+    const u = makeUpload(f, { updatedAt: '2026-12-03T00:00:00Z', save: played })
+    await uploadChange(u.deps)
+    expect(f.updates).toHaveLength(0)
+    expect(u.statuses).toHaveLength(0)
+  })
+
+  it('does nothing without a baseline (no write before the player chose)', async () => {
+    const f = make({ row: row(other) })
+    await uploadChange(makeUpload(f, null).deps)
+    expect(f.updates).toHaveLength(0)
+  })
+
+  it('uploads a change with the last updated_at and keeps the new one', async () => {
+    const f = make({ row: row(played) })
+    f.store.save = { ...played, coins: 60 }
+    const u = makeUpload(f, { updatedAt: '2026-12-03T00:00:00Z', save: played })
+    await uploadChange(u.deps)
+    expect(f.updates).toEqual([{ data: toCloudPayload({ ...played, coins: 60 }), expected: '2026-12-03T00:00:00Z' }])
+    expect(u.baselines).toEqual([{ updatedAt: 'updated-1', save: { ...played, coins: 60 } }])
+    expect(u.statuses).toEqual(['synced'])
+  })
+
+  it('reports conflict and checks again when another device saved first', async () => {
+    const f = make({ row: { data: toCloudPayload(other), updated_at: 'newer' } })
+    f.store.save = { ...played, coins: 60 }
+    const u = makeUpload(f, { updatedAt: 'old', save: played })
+    await uploadChange(u.deps)
+    expect(f.cloud.row?.data).toEqual(toCloudPayload(other))
+    expect(u.statuses).toEqual(['conflict'])
+    expect(u.rechecks()).toBe(1)
+  })
+
+  it('reports offline and error without changing the baseline', async () => {
+    for (const [err, status] of [[{ network: true }, 'offline'], [{ code: '500' }, 'error']] as const) {
+      const f = make({ row: row(played), updateError: err })
+      f.store.save = { ...played, coins: 60 }
+      const u = makeUpload(f, { updatedAt: '2026-12-03T00:00:00Z', save: played })
+      await uploadChange(u.deps)
+      expect(u.statuses).toEqual([status])
+      expect(u.baselines).toHaveLength(0)
+    }
+  })
+
+  it('discards the status when the user changed during the upload (R12)', async () => {
+    const f = make({ row: row(played), current: () => false })
+    f.store.save = { ...played, coins: 60 }
+    const u = makeUpload(f, { updatedAt: '2026-12-03T00:00:00Z', save: played })
+    await uploadChange(u.deps)
+    expect(u.statuses).toHaveLength(0)
   })
 })
