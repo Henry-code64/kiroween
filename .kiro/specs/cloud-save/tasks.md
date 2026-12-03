@@ -31,6 +31,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 - Check: `npm test` runs `migration.test.ts`, which reads the SQL text and asserts RLS enabled, anon revoked, three `authenticated` policies using `auth.uid()`, update has `using` and `with check`, size check, updated_at trigger, no `service_role`.
 
 **T2. Cloud config reader** (R2, R7)
+- Status: done (run 20261203-012713)
 - Agent: backend
 - Files: `src/cloud/config.ts`, `src/cloud/config.test.ts`
 - Do: `readCloudConfig(env)` as in `design.md`. Build the service-role test strings from parts so the repo text never contains the forbidden word.
