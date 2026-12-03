@@ -2,7 +2,7 @@
 
 U1 comes first and gates every build task. After U1, T1 and T2 touch different files and can run at the same time. T3 and T4 follow one after the other.
 
-- U1. The steering says no feature outside the scope tiers starts before every MUST item works, and no Demo Mode or Gentle mode code was found in `src`. Confirm that every MUST item works, or tell the planner to go ahead anyway. T1 to T4 wait for this.
+- U1. Done 2026-12-03: the owner said to build the rift before Demo Mode and Gentle mode exist.
 
 **T1. Pure rift rule and state** (R1, R2, R3, R4, R7)
 - Agent: backend
