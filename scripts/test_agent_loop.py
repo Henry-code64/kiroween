@@ -27,6 +27,9 @@ if agent == "planner":
 if agent in ("frontend", "backend"):
     name = "package.json" if "Bad" in prompt else agent + ".txt"
     with open(name, "a") as f: f.write("work\\n")
+if "Outage" in prompt and not pathlib.Path("../outage").exists():
+    pathlib.Path("../outage").write_text("")
+    sys.exit('Error: (code -32000): {"retryErrorType":"SERVER_ERROR"}')
 if agent == "tester" and "Shaky" in prompt:
     if "Repair only" in prompt: pathlib.Path("shaky.test").unlink(missing_ok=True)
     else: pathlib.Path("shaky.test").write_text("bad")
@@ -108,6 +111,9 @@ assert code and "T1 did not pass" in out and log == ["start"] and "failed/" in a
 
 code, out, log, _ = scenario(TASKS.replace("First", "Shaky"))
 assert code == 0 and "round 2" not in out and "First (demo T1)" not in log and "Shaky (demo T1)" in log, out
+
+code, out, log, _ = scenario(TASKS.replace("First", "Outage"))
+assert code == 0 and "Trying again" in out and "round 2" not in out and "Outage (demo T1)" in log, out
 
 code, out, log, _ = scenario(TASKS.replace("First", "Bad"))
 assert code and "protected files changed" in out and log == ["start"], out

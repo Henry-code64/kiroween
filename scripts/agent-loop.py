@@ -154,6 +154,12 @@ class Run:
         self.log(step or agent, None, round_)
         cmd = ["kiro-cli", "chat", "--v3", "--no-interactive", "--wrap", "never", "--agent", agent, prompt + HOW + (VERDICT if judge else "")]
         code, raw = sh(cmd, self.cwd, AGENT_TIMEOUT_S)
+        for _ in range(3):
+            if code == 0 or "retryErrorType" not in raw:
+                break
+            print("Kiro's server had an error. Trying again in 30 s.", flush=True)
+            time.sleep(30)
+            code, raw = sh(cmd, self.cwd, AGENT_TIMEOUT_S)
         raw = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", raw)
         self.n += 1
         Run.total += 1
