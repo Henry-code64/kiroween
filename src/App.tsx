@@ -79,17 +79,9 @@ export function App() {
         online={online}
         signedIn={sync.userId !== null}
         email={account.email}
-        message={account.message ?? sync.deleteMessage}
-        onSignIn={(email) => {
-          sync.clearDeleteMessage()
-          account.signIn(email)
-        }}
+        message={account.message}
+        onSignIn={account.signIn}
         onSignOut={sync.requestLogout}
-        onRequestDelete={sync.canDelete ? sync.requestDelete : undefined}
-        deleteAsk={sync.deleteAsk}
-        onDelete={sync.confirmDelete}
-        onCancelDelete={sync.cancelDelete}
-        deleteMessage={sync.userId !== null ? sync.deleteMessage : null}
         choice={sync.choice}
         device={store.game}
         onChoose={sync.choose}
