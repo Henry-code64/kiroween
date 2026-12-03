@@ -1,8 +1,53 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSave } from '../core/save'
 import { toCloudPayload } from '../core/cloudSave'
-import { insertSave, pullSave, updateSave } from './saves'
-import type { SavesClient, SavesInsert, SavesUpdateClient } from './saves'
+import { deleteSave, insertSave, pullSave, updateSave } from './saves'
+import type { SavesClient, SavesDeleteClient, SavesInsert, SavesUpdateClient } from './saves'
+
+describe('deleteSave', () => {
+  it('deletes by user id and returns ok', async () => {
+    const calls: string[] = []
+    const c: SavesDeleteClient = { deleteRow: async (id) => { calls.push(id); return { error: null } } }
+    expect(await deleteSave(c, 'u1')).toEqual({ kind: 'ok' })
+    expect(calls).toEqual(['u1'])
+  })
+
+  it('returns offline for a network error or a throw', async () => {
+    const a: SavesDeleteClient = { deleteRow: async () => ({ error: { network: true } }) }
+    const b: SavesDeleteClient = { deleteRow: async () => { throw new Error('down') } }
+    expect(await deleteSave(a, 'u1')).toEqual({ kind: 'offline' })
+    expect(await deleteSave(b, 'u1')).toEqual({ kind: 'offline' })
+  })
+
+  it('returns error for a server error', async () => {
+    const c: SavesDeleteClient = { deleteRow: async () => ({ error: { code: '42501' } }) }
+    expect(await deleteSave(c, 'u1')).toEqual({ kind: 'error' })
+  })
+})
+
+describe('deleteSave edge cases', () => {
+  it('returns error for an error object with no code', async () => {
+    const c: SavesDeleteClient = { deleteRow: async () => ({ error: {} }) }
+    expect(await deleteSave(c, 'u1')).toEqual({ kind: 'error' })
+  })
+
+  it('treats a delete that touched no row as ok (no error reported)', async () => {
+    const c: SavesDeleteClient = { deleteRow: async () => ({ error: null }) }
+    expect(await deleteSave(c, 'gone')).toEqual({ kind: 'ok' })
+  })
+
+  it('returns offline when the client rejects with a non-Error value', async () => {
+    const c: SavesDeleteClient = { deleteRow: () => Promise.reject('down') }
+    expect(await deleteSave(c, 'u1')).toEqual({ kind: 'offline' })
+  })
+
+  it('calls the client once and passes the id unchanged', async () => {
+    const seen: string[] = []
+    const c: SavesDeleteClient = { deleteRow: async (id) => { seen.push(id); return { error: null } } }
+    await deleteSave(c, '')
+    expect(seen).toEqual([''])
+  })
+})
 
 const fake = (over: Partial<SavesClient>): SavesClient => ({
   selectRow: async () => ({ row: null, error: null }),
