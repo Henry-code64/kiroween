@@ -2,6 +2,7 @@
 // Read the file from disk: Vitest replaces CSS imports, even `?raw`, with an empty string.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { RIFT_CLEANUP_MS, RIFT_MS } from '../core/rift';
 
 const css = readFileSync(new URL('./motion.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -53,6 +54,17 @@ describe('rift rules in motion.css', () => {
     const durations = [...riftCss.matchAll(/animation:\s*[\w-]+\s+(\d+(?:\.\d+)?m?s)/g)].map((m) => m[1]);
     expect(durations.length).toBeGreaterThan(0);
     for (const d of durations) expect(d).toBe('720ms');
+  });
+
+  it('CSS duration equals RIFT_MS and stays under one second (R4)', () => {
+    const durations = [...riftCss.matchAll(/animation:\s*[\w-]+\s+(\d+(?:\.\d+)?)ms/g)].map((m) => Number(m[1]));
+    expect(durations.length).toBeGreaterThan(0);
+    for (const d of durations) {
+      expect(d).toBe(RIFT_MS);
+      expect(d).toBeLessThan(1000);
+    }
+    expect(RIFT_MS).toBeLessThan(RIFT_CLEANUP_MS);
+    expect(RIFT_CLEANUP_MS).toBeLessThanOrEqual(1000);
   });
 
   it('moves in steps, never eased', () => {

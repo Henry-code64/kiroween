@@ -39,6 +39,7 @@ U1 comes first and gates every build task. After U1, T1 and T2 touch different f
 - U2. Run `npm run dev`. Press Start session, pause, resume, stop, start again and open the Shop mid-session. Confirm the rift plays only on each start, is under a second, never covers the Pause or Edit room buttons, and does not flash. Then turn on "reduce motion" in the system settings and confirm no rift plays.
 
 **T5. Coverage review** (R1, R2, R3, R4, R5, R6, R7, R8, R9)
+- Status: done (run 20261203-110036)
 - Agent: tester
 - Depends on: T4
 - Files: `src/core/rift.test.ts`, `src/styles/rift.test.ts`, `src/pages/useRift.test.ts`, `src/pages/Home.test.ts`
