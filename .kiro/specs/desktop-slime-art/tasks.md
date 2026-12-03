@@ -7,6 +7,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 ## Build
 
 **T1. Layout sizes for the real art** (R1, R2)
+- Status: done (run 20261203-144218)
 - Agent: frontend
 - Files: src/core/overlayLayout.ts
 - Do: Set `SLIME_SCALE` to 1 and `SLIME_SIZE` to `{ w: 46, h: 42 }`. Add `SLIME_ART_PX` (64), `SLIME_PIVOT_PX` (`{ x: 33, y: 53 }`) and `SLIME_ROOM_SCALE` (0.5), each with a comment naming the matching constant in `src/room/slimeArt.ts`. Set `MINI_SCALE` to `(SLIME_ROOM_SCALE * ROOM_SCALE) / (PIXEL_SCALE * SLIME_SCALE)`. Update the comments above them (art is 64x64, one art pixel is one logical pixel). Do not import from `src/room`. No other function changes.
