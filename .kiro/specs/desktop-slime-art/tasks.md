@@ -115,6 +115,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes.
 
 **T14. Frame and blink tests** (R5, R12)
+- Status: done (run 20261203-194108)
 - Agent: tester
 - Depends on: T5
 - Files: src/core/overlayAnim.test.ts
