@@ -3,8 +3,8 @@ import { AUTH_MESSAGES, currentUser, signOut as signOutOf, startSignIn, watchUse
 import type { AuthClientLike, CloudUser } from '../cloud/auth'
 import { loadClient } from '../cloud/client'
 import type { CloudClient } from '../cloud/client'
-import { insertSave, pullSave, updateSave } from '../cloud/saves'
-import type { SavesClient, SavesUpdateClient } from '../cloud/saves'
+import { deleteSave, insertSave, pullSave, updateSave } from '../cloud/saves'
+import type { SavesClient, SavesDeleteClient, SavesUpdateClient } from '../cloud/saves'
 import type { CloudConfig } from '../cloud/config'
 import { nextCloudStep, savesEqual } from '../core/cloudSave'
 import type { SyncStatus } from '../core/cloudSave'
@@ -21,6 +21,8 @@ export interface CloudInput {
   /** The signed-in user, or null. */
   userId: string | null
   saves: CloudSaves | null
+  /** Deletes the user's row. Optional: without it the delete button is not offered. */
+  deleteSaves?: SavesDeleteClient
   /** Signs the user out; resolves false on failure. Optional so tests and guests can leave it out. */
   signOut?: () => Promise<boolean>
 }
@@ -284,6 +286,50 @@ export async function runLogout(deps: LogoutDeps, pick: LogoutPick): Promise<Log
   return 'done'
 }
 
+export interface DeleteDeps {
+  userId: string
+  saves: SavesDeleteClient
+  /** Signs out. Resolves false when that failed (the player is still signed in). */
+  signOut: () => Promise<boolean>
+  /** Cancels pending and late uploads, so nothing is sent for the account after its row is gone. */
+  stopSync: () => void
+  /** False once the user changed or the component unmounted. Checked after the await. */
+  isCurrent: () => boolean
+}
+
+/**
+ * `done`: row deleted and signed out. `offline` / `error`: nothing was deleted, still signed in.
+ * `signout-failed`: row deleted but still signed in; uploads are stopped. `stale`: the user changed
+ * while deleting, so nobody is signed out.
+ */
+export type DeleteOutcome = 'done' | 'offline' | 'error' | 'signout-failed' | 'stale'
+
+/**
+ * Deletes the user's cloud row, then stops uploads, then signs out (R17). A failed delete signs
+ * nobody out. The device save is never touched. Never throws.
+ */
+export async function runDeleteCloud(deps: DeleteDeps): Promise<DeleteOutcome> {
+  const result = await deleteSave(deps.saves, deps.userId)
+  if (!deps.isCurrent()) return 'stale'
+  if (result.kind !== 'ok') return result.kind
+  deps.stopSync()
+  let signedOut = false
+  try {
+    signedOut = await deps.signOut()
+  } catch {
+    signedOut = false
+  }
+  return signedOut ? 'done' : 'signout-failed'
+}
+
+const DELETE_MESSAGES: Record<DeleteOutcome, string | null> = {
+  done: 'Your online save was deleted. Your progress on this device was kept.',
+  offline: 'You are offline. Nothing was deleted.',
+  error: 'Something went wrong. Nothing was deleted.',
+  'signout-failed': 'Your online save was deleted, but we could not sign you out. Uploads are stopped.',
+  stale: null,
+}
+
 export interface CloudAccount {
   cloud: CloudInput
   email: string | null
@@ -297,6 +343,16 @@ export interface CloudAccount {
 /** The structural slice of the loaded client that auth.ts needs. client.ts types it narrower, so cast here. */
 function authOf(client: CloudClient): AuthClientLike {
   return (client.supabase as unknown as { auth: AuthClientLike }).auth
+}
+
+/**
+ * The delete slice of a saves client, or undefined when it has none. Checked at run time because
+ * the wrapper in src/cloud/client.ts decides whether it offers `deleteRow`.
+ */
+export function deleteClientOf(saves: object | null): SavesDeleteClient | undefined {
+  return saves && typeof (saves as Partial<SavesDeleteClient>).deleteRow === 'function'
+    ? (saves as SavesDeleteClient)
+    : undefined
 }
 
 /**
@@ -360,7 +416,13 @@ export function useCloudAccount(config: CloudConfig | null): CloudAccount {
     return result.ok
   }
 
-  const cloud: CloudInput = { config, userId: user?.id ?? null, saves: client?.saves ?? null, signOut }
+  const cloud: CloudInput = {
+    config,
+    userId: user?.id ?? null,
+    saves: client?.saves ?? null,
+    deleteSaves: deleteClientOf(client?.saves ?? null),
+    signOut,
+  }
   return { cloud, email: user?.email ?? null, message, signIn, signOut }
 }
 
@@ -429,6 +491,18 @@ export interface CloudState {
   cancelLogout: () => void
   /** Signs out and keeps or clears this device's progress. */
   finishLogout: (pick: LogoutPick) => void
+  /** True when deletion is available (signed in and the delete client exists). */
+  canDelete: boolean
+  /** True while the player is asked to confirm deleting the cloud save. */
+  deleteAsk: boolean
+  /** Result of the last delete attempt, or null. Survives sign-out so the player sees it. */
+  deleteMessage: string | null
+  requestDelete: () => void
+  /** Drops the delete message, e.g. when a new sign-in starts. */
+  clearDeleteMessage: () => void
+  cancelDelete: () => void
+  /** Deletes the cloud save row, then signs out. The device save stays. */
+  confirmDelete: () => void
 }
 
 /** Cloud save status for the app. With no config it returns `off` and does nothing. */
@@ -438,6 +512,11 @@ export function useCloud(store: GameStore, cloud: CloudInput): CloudState {
   const [round, setRound] = useState(0)
   const [logoutAsk, setLogoutAsk] = useState<{ unsynced: boolean } | null>(null)
   const loggingOut = useRef(false)
+  const [deleteAsk, setDeleteAsk] = useState(false)
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null)
+  /** Set after the row was deleted but sign-out failed: no upload may recreate it. */
+  const [halted, setHalted] = useState(false)
+  const deleting = useRef(false)
   const baseline = useRef<{ updatedAt: string; save: SaveData } | null>(null)
   /** Changes whenever the user, the client or a re-check starts a new run. Old runs see it and stop. */
   const session = useRef(0)
@@ -477,7 +556,7 @@ export function useCloud(store: GameStore, cloud: CloudInput): CloudState {
   // Debounced upload after changes. Only after the first choice has set a baseline.
   const waiting = flow === 'checking' || flow === 'conflict' || flow === 'ask-owner' || flow === 'invalid'
   useEffect(() => {
-    if (!config || !userId || !saves || waiting) return
+    if (!config || !userId || !saves || waiting || halted) return
     const base = baseline.current
     if (!base || savesEqual(game, base.save)) return
     const token = session.current
@@ -494,12 +573,15 @@ export function useCloud(store: GameStore, cloud: CloudInput): CloudState {
           setBaseline: (updatedAt, save) => {
             baseline.current = { updatedAt, save }
           },
-          recheck: () => setRound((r) => r + 1),
+          recheck: () => {
+            // A conflict caused by our own delete must not restart the flow and re-insert the row.
+            if (!deleting.current) setRound((r) => r + 1)
+          },
         }),
       )
     }, UPLOAD_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [config, userId, saves, waiting, game, getLatest, flow])
+  }, [config, userId, saves, waiting, halted, game, getLatest, flow])
 
   const choose = useCallback(
     (pick: CloudPick) => {
@@ -554,10 +636,58 @@ export function useCloud(store: GameStore, cloud: CloudInput): CloudState {
   // The session ended some other way (another tab, token expiry): drop any open question.
   useEffect(() => {
     if (!userId) setLogoutAsk(null)
+    if (!userId) setDeleteAsk(false)
+    setHalted(false)
   }, [userId])
 
+  const deleteSaves = cloud.deleteSaves
+  const signedInNow = !!config && !!userId && !!saves
+  const canDelete = signedInNow && !!deleteSaves && !!cloud.signOut
+
+  // A delete message belongs to the account that was deleted. Signing in as anyone drops it; signing out keeps it.
+  useEffect(() => {
+    if (userId) setDeleteMessage(null)
+  }, [userId])
+
+  const requestDelete = useCallback(() => {
+    setDeleteMessage(null)
+    setDeleteAsk(true)
+  }, [])
+  const clearDeleteMessage = useCallback(() => setDeleteMessage(null), [])
+  const cancelDelete = useCallback(() => setDeleteAsk(false), [])
+
+  const confirmDelete = useCallback(() => {
+    if (!userId || !deleteSaves || !cloud.signOut || deleting.current) return
+    deleting.current = true
+    setHalted(true) // no new upload may start while the row is being deleted
+    const token = session.current
+    void runDeleteCloud({
+      userId,
+      saves: deleteSaves,
+      signOut: cloud.signOut,
+      stopSync: () => {
+        session.current++
+        baseline.current = null
+      },
+      isCurrent: () => session.current === token,
+    })
+      .then((outcome) => {
+        if (outcome === 'stale') return
+        setDeleteMessage(DELETE_MESSAGES[outcome])
+        if (outcome === 'offline' || outcome === 'error') setHalted(false) // nothing was deleted: sync as before
+        if (outcome === 'done' || outcome === 'signout-failed') {
+          setDeleteAsk(false)
+          setChoice(null)
+          setLogoutAsk(null)
+        } else setDeleteAsk(false)
+      })
+      .finally(() => {
+        deleting.current = false
+      })
+  }, [userId, deleteSaves, cloud.signOut])
+
   const status: SyncStatus = !config ? 'off' : !userId || !saves ? 'signed-out' : flow
-  const signedIn = !!config && !!userId && !!saves
+  const signedIn = signedInNow
   return {
     status,
     userId: config ? userId : null,
@@ -567,6 +697,13 @@ export function useCloud(store: GameStore, cloud: CloudInput): CloudState {
     requestLogout,
     cancelLogout,
     finishLogout,
+    canDelete,
+    deleteAsk: signedIn ? deleteAsk : false,
+    deleteMessage,
+    requestDelete,
+    clearDeleteMessage,
+    cancelDelete,
+    confirmDelete,
   }
 }
 
