@@ -69,6 +69,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 - Check: `npm test` with a fake client: none, ok, invalid data, network error, server error, unique violation on insert, payload equals `toCloudPayload`.
 
 **T7. Client loader** (R2)
+- Status: done (run 20261203-072210)
 - Agent: backend
 - Depends on: T2, and user step U2
 - Files: `src/cloud/client.ts`, `src/cloud/client.test.ts`
