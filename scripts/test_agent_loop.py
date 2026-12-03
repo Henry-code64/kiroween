@@ -33,7 +33,7 @@ if agent == "tester" and "Shaky" in prompt:
 if "Critique this part" in prompt:
     n = len(list(pathlib.Path.cwd().glob("frontend.txt")))
     if "Vague" in prompt: print("Looks fine")
-    else: print(f"SCORE: {20 if 'Stuck' in prompt else 20 + 14 * n}/40" + ("" if n and "Stuck" not in prompt else "\\nFIX: frontend | clarify | P1 | a.tsx: say it plainly\\nFIX: designer | overdrive | P0 | shaders"))
+    else: print(f"SCORE: {20 if 'Stuck' in prompt else 20 + 15 * n}/40" + ("" if n and "Stuck" not in prompt else "\\nFIX: frontend | clarify | P1 | a.tsx: say it plainly\\nFIX: designer | overdrive | P0 | shaders"))
 if prompt.startswith(("Task:", "Do not review")): time.sleep(1.1)  # run ids are per second
 print("I did it")
 bad = "Reject" in prompt and "Review this change" in prompt
@@ -145,11 +145,11 @@ assert code and "Add the idea" in out and log == ["start"], out
 
 # improve: one fix raises the score to the goal, the not-allowed command is dropped, and the fix is committed.
 code, out, log, _ = scenario(TASKS, "improve", "Home")
-assert code == 0 and "critique 1: 20/40" in out and "critique 2: 34/40" in out and "goal is reached" in out, out
+assert code == 0 and "critique 1: 20/40" in out and "critique 2: 35/40" in out and "goal is reached" in out, out
 assert log == ["UI clarify: Home", "start"] and "overdrive" not in out, (out, log)
 
 code, out, log, _ = scenario(TASKS, "improve", "Stuck page")
-assert code == 2 and "did not raise the score" in out and len(log) == 2, (out, log)
+assert code == 2 and "two rounds in a row" in out and len(log) == 3, (out, log)
 
 code, out, log, _ = scenario(TASKS, "improve", "Vague page")
 assert code and "gave no score" in out and log == ["start"], (out, log)

@@ -30,7 +30,7 @@ improve is the self-improving UI loop. The reviewer runs impeccable's critique o
 Home and Shop at 3 sizes, gives a score out of 40 and names at most 2 fixes, each for the designer or the frontend
 agent and with one impeccable command (layout, clarify, ...). Each fix goes through the normal round above and is
 committed when it passes. Then the reviewer critiques again. It stops when the score reaches UI_GOAL with no serious
-finding, when a round did not raise the score, or after MAX_CRITIQUES. Scores and the commands used are kept in
+finding, when two rounds in a row did not beat the best score, or after MAX_CRITIQUES. Scores and the commands used are kept in
 ui-scores.jsonl, and the next critique sees which commands helped. A run that found a serious problem ends with
 proposed lessons. Small targets work best.
 
@@ -83,8 +83,8 @@ LOOPS = {
     "check": ("tests, reviewer", {"pass": "you", "fail": "plan"}),
 }
 RUNS_PER_TASK = 3 * MAX_ROUNDS + 1
-UI_GOAL = 32  # of 40, impeccable's critique scale. Most real screens score 20 to 32.
-MAX_CRITIQUES = 4
+UI_GOAL = 35  # of 40, impeccable's critique scale. Most real screens score 20 to 32.
+MAX_CRITIQUES = 8
 IMPECCABLE = Path.home() / ".kiro/skills/impeccable/reference"
 # The impeccable commands each agent may be given. overdrive, live, generate and craft do not fit this app or need a person.
 UI_COMMANDS = {
@@ -625,7 +625,7 @@ def read_critique(text):
 
 def improve(target):
     """Critique, fix, critique again. Returns True when the target reached UI_GOAL with no P0 or P1 left."""
-    log, id_, before, used, serious = OUT / "ui-scores.jsonl", time.strftime("%Y%m%d-%H%M%S"), None, [], []
+    log, id_, before, used, serious, best, flat = OUT / "ui-scores.jsonl", time.strftime("%Y%m%d-%H%M%S"), None, [], [], -1, 0
     for n in range(1, MAX_CRITIQUES + 1):
         root_ready()
         within_limit(f"critique {n}")
@@ -638,7 +638,7 @@ def improve(target):
         ok, said = run.kiro("reviewer", (
             f"Do not review code changes. Critique this part of the app as a player sees it: {target}\n"
             "Use .kiro/workflow-output/impeccable-reference/critique.md and critique-rubric.md as a read-only, headless run: no launcher, no detector, no sub-agents, no questions, no files. "
-            "Steering product.md and design.md count as PRODUCT.md and DESIGN.md and win over any reference file. Score all 10 heuristics 0 to 4.\n"
+            "Steering product.md and design.md count as PRODUCT.md and DESIGN.md and win over any reference file. Score all 10 heuristics 0 to 4, honestly: never round up to reach a goal. Say in one line each what keeps a heuristic below 4, and choose fixes that remove those causes.\n"
             + (f"Open every screenshot in .kiro/workflow-output/ui/ ({', '.join(shots)}): guest, idle, reduced motion. The number is the width in px. Judge only what you can see or prove in the code.\n" if shots else "There are no screenshots. Judge only what you can prove in the code.\n")
             + (f"Earlier results, to choose commands that helped and avoid ones that did not:\n{history}\n" if history else "")
             + f"Name at most 2 fixes, the worst problems first, each small enough for one agent. {KEEP} designer edits only src/styles; frontend edits components and wording, never src/styles.\n"
@@ -656,7 +656,8 @@ def improve(target):
         bad = [x for x in fixes if x[2] in ("P0", "P1")]
         serious += [f"{x[1]}: {x[3]}" for x in bad]
         good = score >= UI_GOAL and not bad
-        why = ("the goal is reached" if good else "nothing left to fix" if not fixes else "the last round did not raise the score" if before is not None and score <= before
+        flat, best = (0, score) if score > best else (flat + 1, best)  # one point down is noise, two flat rounds are not
+        why = ("the goal is reached" if good else "nothing left to fix" if not fixes else "two rounds in a row did not beat the best score" if flat == 2
                else f"{MAX_CRITIQUES} critiques" if n == MAX_CRITIQUES else "")
         if why:
             break
