@@ -88,12 +88,12 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Do: Cut the last users of the placeholder, and leave the file itself for T21. In `slimeCanvas.ts` remove the `slimeSprite` import, the sprite cache, the old `SlimeLook` and `DrawSlime`, the old `drawSlime`, the `rgba` glow, and the `petPalette` import if nothing else there uses it. Keep `drawArtSlime`, `drawBook` and `drawZ`. In `actor.ts` remove the `Face` import and the `Pose` fields `face`, `ember`, `squashX`, `squashY`. Do not touch `petPalette.ts`. Do not rename an import or re-export to hide it: the code that used the placeholder must be removed, not respelled. Then search `src/` for `slimeSprite`, `drawSlime`, `FACES`, `SLIME_ROWS` and `HIGHLIGHT_ROWS`. The only file that may still use them is `src/room/slimeSprite.ts` itself. If another file under `src/room/` uses them (for example a Shop or Home file), remove that use too and list the file in your result. If a file outside `src/room/` and `src/overlay/` uses them, stop and report it instead of editing it.
 - Check: `npm run build` passes. `npm test` passes. A search of `src/` for `slimeSprite` finds only `src/room/slimeSprite.ts` and test files. No file imports `./slimeSprite` or `../room/slimeSprite`, by any relative path.
 
-**T21. Delete the placeholder file** (R1)
+**T21. Clear leftover users of the placeholder** (R1)
 - Agent: animator
 - Depends on: T11
-- Files: src/room/slimeSprite.ts
-- Do: Delete `src/room/slimeSprite.ts` (write no replacement, no empty file, no re-export). Then search `src/` for `slimeSprite`, `SLIME_ROWS`, `HIGHLIGHT_ROWS` and `FACES`. Any hit in a non-test file means T11 left a user: remove that use (the file is an animator file, or report it if it is not). Do not change a name or a pattern to dodge a search.
-- Check: `src/room/slimeSprite.ts` does not exist. `npm run build` passes. `npm test` passes. A search of `src/` for `slimeSprite` finds nothing except the guard test from T19.
+- Files: src/room/slimeCanvas.ts, src/overlay/actor.ts, src/overlay/main.ts
+- Do: No agent can delete a file, so deleting `src/room/slimeSprite.ts` is owner step U2, not part of this task. Do not write, empty or re-export that file. Use the search and read tools (`grep_search`, `read_file`), not the shell, to look in `src/` for `slimeSprite`, `SLIME_ROWS`, `HIGHLIGHT_ROWS` and `FACES`. If a shell call is refused, do not retry it and go on with the search tools. The only non-test file that may still hold these names is `src/room/slimeSprite.ts` itself. If one of the three files above still uses them, remove that use. If any other file does, do not edit it: list it in your result as "needs another agent". Do not change a name or a pattern to dodge a search. If there is nothing to remove, change no file and say so; that counts as done.
+- Check: A search of `src/` for `slimeSprite` finds only `src/room/slimeSprite.ts` and test files, and no file imports it by any relative path. `npm run build` passes. `npm test` passes.
 
 ## Tests
 
@@ -150,7 +150,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Agent: tester
 - Depends on: T21
 - Files: src/overlay/main.test.ts
-- Do: Read `src/overlay/main.ts`, `src/overlay/actor.ts` and `src/room/slimeCanvas.ts` as text with `node:fs`, as `Home.test.ts` does (do not import `main.ts`; it needs a DOM). Check: `src/room/slimeSprite.ts` does not exist (`existsSync` is false); no non-test `.ts` or `.tsx` file under `src/` (walk the folder, skip files ending `.test.ts` or `.test.tsx`) contains `slimeSprite`, written plainly; `main.ts` uses `preloadSlime`, `overlayLook`, `drawArtSlime`, `slimeDrawRect`, `loopDelay`, `frameDt` and `releaseDelay`; no `setInterval`; exactly one `clearRect(0, 0, stage.width, stage.height)`; `drawBook` and `drawZ` are still exported by `slimeCanvas.ts`; no `rgba(`, `globalAlpha`, `shadowBlur` or `filter` in the three files; `main.ts` reads `prefers-reduced-motion` and `visibilityState`.
+- Do: Read `src/overlay/main.ts`, `src/overlay/actor.ts` and `src/room/slimeCanvas.ts` as text with `node:fs`, as `Home.test.ts` does (do not import `main.ts`; it needs a DOM). Check: no non-test `.ts` or `.tsx` file under `src/` other than `src/room/slimeSprite.ts` itself (walk the folder, skip files ending `.test.ts` or `.test.tsx`) contains `slimeSprite`, written plainly. Do not test that the file is gone: the owner deletes it in U2, after which the test still passes; `main.ts` uses `preloadSlime`, `overlayLook`, `drawArtSlime`, `slimeDrawRect`, `loopDelay`, `frameDt` and `releaseDelay`; no `setInterval`; exactly one `clearRect(0, 0, stage.width, stage.height)`; `drawBook` and `drawZ` are still exported by `slimeCanvas.ts`; no `rgba(`, `globalAlpha`, `shadowBlur` or `filter` in the three files; `main.ts` reads `prefers-reduced-motion` and `visibilityState`.
 - Check: `npm test` passes.
 
 **T20. Coverage review** (R1 to R14)
@@ -163,3 +163,4 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 ## Steps only the owner can do
 
 - U1. On the Mac, before the change, note the CPU of the overlay in Activity Monitor while the slime roams and while it sleeps at home. Then run `npm run desktop:dev` and check: roam in all directions (the slime faces down-left, down-right, and shows its back going up); drag and drop; 5 quick clicks (dizzy spin); right-click Send home (it walks in, sleeps with closed eyes, the loop goes quiet); Let slime out; an angry slime marches to the centre with angry eyes and no glow; clicks pass through everywhere except the slime, the bubble and the room miniature; turn on macOS "Reduce motion" and check the slime stands still, and Send home and drag still work. Compare CPU after the change.
+- U2. Delete `src/room/slimeSprite.ts` by hand (no agent has a delete tool), once T21 is done and no `agent-loop.py` is running (`pgrep -fl agent-loop.py`). Then run `npm test` and `npm run build`. Nothing may import the file; T19 and T21 already check that. Commit it only as reviewed work, not through the agent folders.

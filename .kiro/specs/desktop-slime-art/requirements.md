@@ -93,4 +93,5 @@ Each one has the choice taken (the one that changes least). Tell the owner if yo
 7. **Blink at the idle rate.** At 5 fps one 150 ms blink may show in one frame or none. Choice: the loop uses the 30 fps rate while the blink is closed, so the blink shows.
 8. **Pet colour.** `colour` in `main.ts` is always `green` and no message sets it. Choice: remove it with the placeholder.
 9. **Dizzy while moving.** Dizzy never moved before, so the spin stays in place. Choice: unchanged.
+11. **Deleting `slimeSprite.ts`.** T21 failed three rounds because no agent can delete a file and the shell prompt was refused. Choice: the delete is owner step U2 in `tasks.md`. T21 now only removes leftover users, using search tools. R1's test already passes without the delete, because it scans for imports and calls in `src/overlay` and `slimeCanvas.ts`. The dead file stays until U2.
 10. **Reduced motion and the trip.** Under reduced motion the shrink into the room is also skipped (it jumps to inside). Choice: yes, it counts as walking.
