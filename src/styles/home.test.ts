@@ -81,7 +81,9 @@ describe('home frame', () => {
     expect(hero).toMatch(/box-shadow:\s*var\(--shadow\)/);
     expect(hero).not.toMatch(/min-height/);
     expect(hero).not.toMatch(/border-bottom/);
-    expect(strip(pages)).not.toMatch(/\b\d*(vh|svh|dvh)\b/);
+    // The sign-in dialog (T5) must cap its height with 100vh, so only that rule may use it.
+    const withoutDialog = strip(pages).replace(/\.account-form\s*\{[^{}]*\}/g, '');
+    expect(withoutDialog).not.toMatch(/\b\d*(vh|svh|dvh)\b/);
   });
   it('has two columns from 1024px', () => {
     expect(decls(pages, '.hero', desktop)).toMatch(/grid-template-columns:\s*minmax\(360px, 480px\) 1fr/);

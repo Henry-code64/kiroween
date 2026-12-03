@@ -752,15 +752,21 @@
 .account-form {
   display: grid;
   gap: calc(var(--space) * 2);
+  /* Padding keeps the 3px focus ring inside the scroll area. */
+  max-height: calc(100vh - var(--space) * 12);
+  padding: var(--space);
+  overflow-y: auto;
 }
 
 .account-form label {
   display: grid;
   gap: var(--space);
+  font-size: 14px;
 }
 
 .account-form input {
   min-height: 48px;
+  min-width: 0;
   padding: 0 var(--space);
   background: var(--night);
   border: var(--border);

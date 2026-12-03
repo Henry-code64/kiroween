@@ -7,6 +7,11 @@ const LINKS: { id: PageId; label: string }[] = [
   { id: 'shop', label: 'Shop' },
 ]
 
+/** The browser tab title for a page. */
+export function pageTitle(page: PageId): string {
+  return page === 'shop' ? 'Shop · Study Slime' : 'Study Slime'
+}
+
 interface Props {
   page: PageId
   onNavigate: (page: PageId) => void
@@ -15,6 +20,8 @@ interface Props {
 
 export function NavBar({ page, onNavigate, account }: Props) {
   return (
+    <>
+    <a className="skip-link" href="#main">Skip to main content</a>
     <header className="nav">
       <nav className="nav__inner" aria-label="Main">
         <span className="nav__brand">Study Slime</span>
@@ -34,5 +41,6 @@ export function NavBar({ page, onNavigate, account }: Props) {
         </div>
       </nav>
     </header>
+    </>
   )
 }

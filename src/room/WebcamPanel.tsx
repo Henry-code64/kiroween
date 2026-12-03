@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 import type { FocusState } from '../core/focus'
@@ -39,6 +39,14 @@ export function WebcamPanel({ open, timerActive, onOpenChange, onConsent, onFocu
   const stream = useRef<MediaStream | null>(null)
   // Goes up on every request and every stop, so a late answer to an old camera prompt is ignored.
   const request = useRef(0)
+  const headingId = useId()
+  const setupButton = useRef<HTMLButtonElement>(null)
+  const allowButton = useRef<HTMLButtonElement>(null)
+
+  // Focus the main answer when the box opens.
+  useEffect(() => {
+    if (open) allowButton.current?.focus()
+  }, [open])
 
   const stop = () => {
     request.current++
@@ -118,9 +126,9 @@ export function WebcamPanel({ open, timerActive, onOpenChange, onConsent, onFocu
           <video ref={video} autoPlay muted playsInline aria-label="Camera preview, stays on this device" />
           <p className="webcam__focus" role="status">
             {detection === 'loading'
-              ? 'Loading focus check...'
+              ? 'Loading focus check…'
               : detection === 'failed'
-                ? 'Focus check could not load. You can keep studying.'
+                ? 'Focus check could not load. Studying still works. If you are offline, reconnect and turn the camera off and on.'
                 : focus === null
                   ? 'Looking for you...'
                   : FOCUS_TEXT[focus]}
@@ -133,23 +141,35 @@ export function WebcamPanel({ open, timerActive, onOpenChange, onConsent, onFocu
 
   return (
     <div className="webcam">
-      <Button aria-expanded={open} onClick={() => onOpenChange(!open)}>
+      <Button ref={setupButton} aria-expanded={open} onClick={() => onOpenChange(!open)}>
         Set up webcam
       </Button>
       {open && (
-        <Panel className="webcam__panel" role="dialog" aria-label="Webcam focus check">
-          <p className="small">
-            Study Slime can use your camera to tell if you are focused. Video is analysed on your
-            device only. It is never recorded, saved or sent anywhere.
-          </p>
+        <Panel
+          className="webcam__panel"
+          role="group"
+          aria-labelledby={headingId}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') return
+            e.stopPropagation()
+            onOpenChange(false)
+            setupButton.current?.focus()
+          }}
+        >
+          <h3 id={headingId}>Use your camera to check focus?</h3>
+          <ul className="webcam__list">
+            <li>Video is checked on this device only.</li>
+            <li>Nothing is recorded, saved or sent.</li>
+            <li>Only a label like "Focused" is used, and it is never kept.</li>
+          </ul>
           {status === 'error' && (
-            <p className="small" role="alert">
-              Camera unavailable or blocked. You can still study without it.
-            </p>
+            <div className="notice notice--error" role="alert">
+              Camera blocked or not found. Allow it in your browser settings, or study without it.
+            </div>
           )}
           <div className="webcam__actions">
-            <Button variant="primary" onClick={allow} disabled={status === 'asking'}>
-              Allow camera
+            <Button ref={allowButton} variant="primary" onClick={allow} disabled={status === 'asking'}>
+              {status === 'asking' ? 'Waiting for your browser…' : status === 'error' ? 'Try again' : 'Allow camera'}
             </Button>
             <Button onClick={turnOff}>Start without webcam</Button>
           </div>
