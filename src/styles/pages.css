@@ -535,6 +535,35 @@
   padding-bottom: calc(var(--space) * 9); /* the last row clears the buy bar */
 }
 
+/* Zero-coin notice: one compact row (text left, auto-width button right).
+   No box padding, so it costs about one button height instead of ~120px;
+   a left border keeps it reading as a message. The coin pill above already
+   shows the balance, so this row only explains how to earn coins. */
+.page--shop > .notice {
+  display: flex;
+  flex-wrap: nowrap; /* always one row; only the text wraps inside it */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  margin-top: calc(var(--space) * -2);
+  padding: 0 0 0 var(--space);
+  background: none;
+  border-width: 0 0 0 3px;
+}
+
+.page--shop > .notice > p {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.page--shop > .notice .btn {
+  flex: none;
+  padding-inline: var(--space);
+  white-space: nowrap;
+}
+
 .shop__body {
   display: grid;
   grid-template-columns: 220px 1fr;
