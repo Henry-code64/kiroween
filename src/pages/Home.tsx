@@ -125,7 +125,7 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
           </p>
         )}
         <div className="hero__bottom">
-          <WebcamPanel open={consentOpen} onOpenChange={onConsentOpenChange} onConsent={onConsent} onFocusChange={setFocus} />
+          <WebcamPanel open={consentOpen} timerActive={phase !== 'idle'} onOpenChange={onConsentOpenChange} onConsent={onConsent} onFocusChange={setFocus} />
         </div>
         <div className="hero__timer">
           {/* While editing, the editor takes the timer's place. The timer keeps running and shows in the pill. */}

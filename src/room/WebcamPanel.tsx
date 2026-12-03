@@ -20,6 +20,8 @@ const FOCUS_TEXT: Record<FocusState, string> = {
  */
 interface Props {
   open: boolean
+  /** A study session or break is in progress (paused counts). The camera turns off when it ends. */
+  timerActive: boolean
   onOpenChange: (open: boolean) => void
   /** Called when the player answers: camera on, or "Start without webcam" / camera off. */
   onConsent: (answer: 'granted' | 'declined') => void
@@ -27,7 +29,7 @@ interface Props {
   onFocusChange?: (state: FocusState | null) => void
 }
 
-export function WebcamPanel({ open, onOpenChange, onConsent, onFocusChange }: Props) {
+export function WebcamPanel({ open, timerActive, onOpenChange, onConsent, onFocusChange }: Props) {
   const [status, setStatus] = useState<Status>('idle')
   const [detection, setDetection] = useState<Detection>('loading')
   const [focus, setFocus] = useState<FocusState | null>(null)
@@ -35,12 +37,25 @@ export function WebcamPanel({ open, onOpenChange, onConsent, onFocusChange }: Pr
   focusListener.current = onFocusChange
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
+  // Goes up on every request and every stop, so a late answer to an old camera prompt is ignored.
+  const request = useRef(0)
 
   const stop = () => {
+    request.current++
     stream.current?.getTracks().forEach((t) => t.stop())
     stream.current = null
   }
   useEffect(() => stop, [])
+
+  // The cleanup runs when the session or break ends. A prompt still waiting for an answer is left alone.
+  useEffect(() => {
+    if (!timerActive) return
+    return () => {
+      if (!stream.current) return
+      stop()
+      setStatus('off')
+    }
+  }, [timerActive])
 
   useEffect(() => {
     if (status === 'on' && video.current) video.current.srcObject = stream.current
@@ -76,14 +91,17 @@ export function WebcamPanel({ open, onOpenChange, onConsent, onFocusChange }: Pr
   }, [status])
 
   const allow = async () => {
+    const id = ++request.current
     setStatus('asking')
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      const camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      if (id !== request.current) return camera.getTracks().forEach((t) => t.stop())
+      stream.current = camera
       setStatus('on')
       onOpenChange(false)
       onConsent('granted')
     } catch {
-      setStatus('error') // keep the dialog open to explain
+      if (id === request.current) setStatus('error') // keep the dialog open to explain
     }
   }
   const turnOff = () => {
