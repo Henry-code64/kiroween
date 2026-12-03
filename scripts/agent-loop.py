@@ -344,7 +344,8 @@ def auto(spec):
         run = Run(task["agent"], f"Do task {ready} ({task['title']}) of .kiro/specs/{spec}/tasks.md")
         ok = test_task(run) if task["agent"] == "tester" else build_loop(run)
         if not ok:
-            failed = TaskFailed(f"{ready} did not pass. Its changes are uncommitted in {run.cwd}\nLogs: {run.dir}")
+            set_aside(run)  # rejected code left in the folder could be committed by someone else
+            failed = TaskFailed(f"{ready} did not pass. Its changes are on branch failed/{run.id}\nLogs: {run.dir}")
             failed.run, failed.key = run, ready
             raise failed
         save(spec, ready, task, run)
@@ -440,7 +441,6 @@ def feature(spec, idea=""):
         except TaskFailed as e:
             logs = sorted(e.run.dir.glob("*.txt"))
             news = f"Task {e.key} did not pass after {MAX_ROUNDS} rounds. The last reports:\n" + "\n".join(x.read_text()[-2500:] for x in logs[-2:])
-            set_aside(e.run)
             return "fail"
 
     def check():

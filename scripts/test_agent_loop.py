@@ -94,8 +94,8 @@ assert after.count("- Status: done") == 3, after
 code, out, log, _ = scenario(TASKS.replace("U1. Do", "U1. Done: did"))
 assert code == 0 and "ALL DONE" in out and len(log) == 5, out
 
-code, out, log, _ = scenario(TASKS.replace("First", "Reject"))
-assert code and "T1 did not pass" in out and log == ["start"], out
+code, out, log, after = scenario(TASKS.replace("First", "Reject"))
+assert code and "T1 did not pass" in out and log == ["start"] and "failed/" in after, out
 
 code, out, log, _ = scenario(TASKS.replace("First", "Bad"))
 assert code and "protected files changed" in out and log == ["start"], out

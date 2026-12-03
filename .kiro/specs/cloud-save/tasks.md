@@ -153,7 +153,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 
 **B5b. Deletion, button** (D4, R17; needs B5a, B5c)
 - Agent: frontend
-- Do: a first attempt is already in the code. Keep what works. Pass the real `deleteRow` through to the panel, and add a test that uses `wrapSupabase` with a fake Supabase client, not a hand-made `deleteRow`. Clear the delete message when the user changes or a new sign-in starts, and leave no stuck state when a delete result is `stale`.
+- Do: the button, its confirmation and the delete flow of R17: delete first, then stop uploads, then sign out. Pass the real `deleteRow` through to the panel, and add a test that uses `wrapSupabase` with a fake Supabase client, not a hand-made `deleteRow`. Clear the delete message when the user changes or a new sign-in starts, and leave no stuck state when a delete result is `stale`.
 - Files: `src/App.tsx`, `src/components/AccountPanel.tsx`, `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`
 - Check: button label starts with a verb and asks for confirmation; R17 tests (delete, then sign out, then no upload); `npm test` passes. Full account deletion and any purge job stay user steps.
 
