@@ -671,6 +671,11 @@
   .sidebar__list {
     grid-template-columns: 1fr 1fr;
   }
+
+  /* An odd last button spans both columns so its label stays on one line. */
+  .sidebar__list > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .sidebar__select {
