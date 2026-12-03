@@ -8,12 +8,14 @@ import type { PageId } from './components/NavBar'
 import { Home } from './pages/Home'
 import { Shop } from './pages/Shop'
 import { useGame } from './pages/useGame'
+import { useSessionReward } from './pages/useSessionReward'
 import { useTimer } from './pages/useTimer'
 
 export function App() {
   const [page, setPage] = useState<PageId>('home')
   const timer = useTimer() // lives here so the countdown keeps running on the Shop page
   const store = useGame() // the one game store, shared by Home and Shop
+  const reward = useSessionReward(timer.timer, store)
 
   // Camera consent lives here (not inside the webcam panel) so the desktop launch can wait for it.
   const [webcam, setWebcam] = useState<WebcamConsent>('unknown')
@@ -55,6 +57,7 @@ export function App() {
         <Home
           timer={timer}
           store={store}
+          reward={reward}
           desktop={desktop}
           onLaunchDesktop={requestLaunch}
           consentOpen={consentOpen}
