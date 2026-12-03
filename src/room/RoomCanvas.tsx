@@ -36,6 +36,9 @@ interface Props {
   /** The slime is popped out on the desktop (desktop wrapper only). */
   slimeOut?: boolean
   onCallBack?: () => void
+  /** Above 0 while the rift plays. A new value remounts it. */
+  riftKey?: number
+  onRiftEnd?: () => void
 }
 
 /**
@@ -43,7 +46,7 @@ interface Props {
  * It is drawn at the art's own pixel size (ROOM_VIEW) and shown at the largest whole-number scale
  * that fits its box, so it follows window resizes while its size in tiles never changes.
  */
-export function RoomCanvas({ game, editing = false, selectedId = null, onSelect, onMoveTo, onKeyCommand, mood = 'idle', walking = false, slimeOut = false, onCallBack }: Props) {
+export function RoomCanvas({ game, editing = false, selectedId = null, onSelect, onMoveTo, onKeyCommand, mood = 'idle', walking = false, slimeOut = false, onCallBack, riftKey = 0, onRiftEnd }: Props) {
   const fit = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [scale, setScale] = useState(1)
@@ -191,6 +194,12 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
           onPointerCancel={endDrag}
           onKeyDown={onKeyDown}
         />
+        {riftKey > 0 && (
+          <div className="rift" key={riftKey} aria-hidden="true">
+            <span className="rift__rim" onAnimationEnd={onRiftEnd} />
+            <span className="rift__core" />
+          </div>
+        )}
         {slimeOut ? (
           <div className="room-note" role="status">
             <p className="room-note__title">Slime is out</p>

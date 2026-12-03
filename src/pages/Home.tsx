@@ -16,6 +16,7 @@ import { TimerPanel } from './TimerPanel'
 import { HeroBar, HeroStatus, WebcamSlot, isFirstVisit } from './HomeParts'
 import type { SessionReward } from './useSessionReward'
 import type { TimerController } from './useTimer'
+import { useRift } from './useRift'
 
 export interface HomeProps {
   timer: TimerController
@@ -30,6 +31,7 @@ export interface HomeProps {
 
 export function Home({ timer, store, reward: { reaction, setReaction }, desktop, onLaunchDesktop, consentOpen, onConsentOpenChange, onConsent }: HomeProps) {
   const { game, dispatch } = store
+  const { riftKey, clearRift } = useRift(timer.timer.phase)
   const [editing, setEditing] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -97,6 +99,8 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
           walking={timerRunning}
           slimeOut={desktop.slimeOut}
           onCallBack={desktop.callBack}
+          riftKey={riftKey}
+          onRiftEnd={clearRift}
         />
         <div className="hero__timer">
           {reaction?.kind === 'gifting' && (

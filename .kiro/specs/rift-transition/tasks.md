@@ -29,6 +29,7 @@ U1 comes first and gates every build task. After U1, T1 and T2 touch different f
 - Check: `npm test` passes and `npm run build` succeeds.
 
 **T4. Mount the rift in the Home room** (R6, R8, R9)
+- Status: done (run 20261203-105901)
 - Agent: frontend
 - Depends on: T2, T3
 - Files: `src/room/RoomCanvas.tsx`, `src/pages/Home.tsx`, `src/pages/Home.test.ts`
