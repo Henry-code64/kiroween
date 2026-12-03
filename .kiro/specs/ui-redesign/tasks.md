@@ -95,6 +95,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs the new tests: `showTimerPill` for every phase; idle markup has no `role="timer"`; "0 coins" and "130 coins"; `coin-pop` only with a gift; `Home.tsx` text has one `<h1`, `id="main"`, `RoomCanvas` before `TimerPanel` before `WebcamSlot`, and no `hero__top` or `hero__bottom`; the editor renders the last button and both texts. `npm run build` passes.
 
 **T8. Webcam setup box and copy** (R9, R10)
+- Status: done (run 20261203-100246)
 - Agent: frontend
 - Depends on: T3
 - Files: `src/room/WebcamPanel.tsx`, `src/room/WebcamPanel.test.ts`
