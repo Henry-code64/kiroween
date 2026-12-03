@@ -69,6 +69,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 ## Tests
 
 **T9. Core rules tests** (R1, R2, R5, R9)
+- Status: done (run 20261203-112646)
 - Agent: tester
 - Depends on: T1
 - Files: src/core/demo.test.ts
