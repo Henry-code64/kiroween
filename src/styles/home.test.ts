@@ -154,6 +154,57 @@ describe('room fit', () => {
   });
 });
 
+describe('room fit at tablet width (no strip beside the room)', () => {
+  const tablet = '(min-width: 640px) and (max-width: 1023px)';
+  const rule = decls(pages, '.room-fit', tablet);
+  const canvasSrc = readFileSync(new URL('../room/RoomCanvas.tsx', import.meta.url), 'utf8');
+
+  it('spans the full panel width at a fixed 400px height', () => {
+    expect(rule).toMatch(/width:\s*100%/);
+    expect(rule).toMatch(/height:\s*400px/);
+  });
+  it('drops the aspect box and its max-height, which shrank the width to 533px at 768px', () => {
+    expect(rule).toMatch(/aspect-ratio:\s*auto/);
+    expect(rule).toMatch(/max-height:\s*none/);
+  });
+  it('comes after the 512px rule so it wins the cascade', () => {
+    const text = strip(pages);
+    const early = text.indexOf('(min-width: 512px) and (max-width: 1023px)');
+    const late = text.indexOf(tablet);
+    expect(early).toBeGreaterThan(-1);
+    expect(late).toBeGreaterThan(early);
+  });
+  it('keeps the night background so the unused sides match the stage surround', () => {
+    expect(decls(pages, '.room-fit')).toMatch(/background:\s*var\(--night\)/);
+    expect(rule).not.toMatch(/background/);
+  });
+  it('centres the stage in the box', () => {
+    const stage = decls(pages, '.room-stage');
+    expect(stage).toMatch(/position:\s*absolute/);
+    expect(stage).toMatch(/inset:\s*0/);
+    expect(stage).toMatch(/margin:\s*auto/);
+  });
+  it('sizes the stage at the largest whole-number scale that fits', () => {
+    expect(canvasSrc).toMatch(/Math\.max\(1, Math\.floor\(Math\.min\(el\.clientWidth \/ ROOM_VIEW\.w, el\.clientHeight \/ ROOM_VIEW\.h\)\)\)/);
+    expect(canvasSrc).toMatch(/width: `\$\{ROOM_VIEW\.w \* scale\}px`/);
+  });
+  it('picks scale 2 at 768px: 400px high box, panel wider than 512px', () => {
+    const scale = (w: number, h: number) => Math.max(1, Math.floor(Math.min(w / 256, h / 192)));
+    expect(scale(666, 400)).toBe(2);
+    expect(scale(600, 400)).toBe(2);
+    expect(scale(1000, 400)).toBe(2);
+  });
+  it('leaves the phone and desktop rules unchanged', () => {
+    const phone = decls(pages, '.room-fit', '(max-width: 511px)');
+    expect(phone).toMatch(/height:\s*208px/);
+    expect(phone).not.toMatch(/width|aspect-ratio|max-height/);
+    const wideRule = decls(pages, '.room-fit', desktop);
+    expect(wideRule).toMatch(/grid-column:\s*2/);
+    expect(wideRule).toMatch(/min-height:\s*480px/);
+    expect(wideRule).not.toMatch(/(^|[;\s])(width|height):|aspect-ratio|max-height/);
+  });
+});
+
 describe('reward and editor', () => {
   it('keeps the reward in the page flow', () => {
     const rule = decls(pages, '.room-reward');

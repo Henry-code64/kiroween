@@ -230,6 +230,18 @@
   }
 }
 
+/* Wider tablets: max-height on the aspect box shrank its width (533px at 768)
+   and left a strip. Fill the panel width instead; the stage inside is centred
+   at the largest whole-number scale (scale 2 = 384px fits the 400px height). */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .room-fit {
+    width: 100%;
+    height: 400px;
+    aspect-ratio: auto;
+    max-height: none;
+  }
+}
+
 @media (min-width: 1024px) {
   .room-fit {
     grid-column: 2;
