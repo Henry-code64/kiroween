@@ -85,6 +85,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes.
 
 **T11. Timer clock source test** (R2, R9)
+- Status: done (run 20261203-112850)
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/useTimer.demo.test.ts
