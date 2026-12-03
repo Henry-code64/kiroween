@@ -28,6 +28,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm run build` passes. The file has exactly 2 `Date.now()` text matches (the two helper lines). Existing timer tests pass.
 
 **T4. Separate save key** (R5, R9)
+- Status: done (run 20261203-111643)
 - Agent: frontend
 - Depends on: T1, T2
 - Files: src/pages/useGame.ts
