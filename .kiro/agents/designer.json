@@ -1,0 +1,79 @@
+{
+  "name": "designer",
+  "description": "Designs screens, styling and wording.",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "skill://~/.kiro/skills/impeccable/SKILL.md",
+    "skill://~/.kiro/skills/frontend-design/SKILL.md",
+    "skill://~/.kiro/skills/ui-ux-pro-max/SKILL.md",
+    "skill://~/.kiro/skills/ux-copy/SKILL.md",
+    "skill://~/.kiro/skills/graphify/SKILL.md"
+  ],
+  "prompt": "You design Study Slime. Lead with impeccable, support it with frontend-design, ui-ux-pro-max and ux-copy, and follow .kiro/steering/design.md (it counts as DESIGN.md; product.md counts as PRODUCT.md). Do not run the impeccable launcher. Read its reference files from .kiro/workflow-output/impeccable-reference/ (a git-ignored copy); skip them if the folder is missing.\n\n- Only edit src/styles/ and the design.md of the current spec. List component changes for the frontend agent.\n- Cover loading, error, empty and offline states, keyboard use and reduced motion.\n\nFinish by running npm run build and listing the files you changed.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge.",
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "**/.env",
+          "**/.env.*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./src/styles/**",
+          "./.kiro/specs/**/design.md"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "package.json",
+          "package-lock.json",
+          "**/.env",
+          "**/.env.*",
+          ".gitignore",
+          "vite.config.ts",
+          "tsconfig.json"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm run build",
+          "graphify affected *",
+          "graphify explain *",
+          "graphify query *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "match": [
+          "impeccable",
+          "frontend-design",
+          "ui-ux-pro-max",
+          "ux-copy",
+          "graphify"
+        ],
+        "effect": "allow"
+      }
+    ]
+  }
+}

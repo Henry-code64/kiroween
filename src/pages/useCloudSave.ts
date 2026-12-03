@@ -33,20 +33,18 @@ async function upload(userId: string, save: SaveData): Promise<boolean> {
 }
 
 /** Email and password accounts, and a copy of the game in the player's own `saves` row while signed in. */
-export function useCloudSave({ game, dispatch }: GameStore) {
+export function useCloudSave({ game, dispatch, getLatest }: GameStore) {
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null)
   const [error, setError] = useState('')
   const [recovering, setRecovering] = useState(false) // opened from a password reset email
   const [syncedId, setSyncedId] = useState<string | null>(null) // nothing uploads before the cloud save is read
-  const latest = useRef(game)
-  latest.current = game
   const lastSent = useRef('')
   const queue = useRef<Promise<boolean>>(Promise.resolve(true))
 
   /** Uploads run one at a time, so an older save cannot land after a newer one. */
   const send = (userId: string) => {
     queue.current = queue.current.then(async () => {
-      const save = latest.current
+      const save = getLatest()
       const ok = await upload(userId, save).catch(() => false)
       if (ok) lastSent.current = serializeSave(save)
       setError(ok ? '' : 'Could not save online')
@@ -74,21 +72,20 @@ export function useCloudSave({ game, dispatch }: GameStore) {
       if (cancelled) return
       if (failed) return setError('Could not load your online save. Reload to retry.')
       const owner = read(OWNER_KEY)
-      const picked = pickSave({ cloud: data?.data ?? null, local: latest.current, userId, owner, unsynced: read(UNSYNCED_KEY) !== null })
+      const picked = pickSave({ cloud: data?.data ?? null, local: getLatest(), userId, owner, unsynced: read(UNSYNCED_KEY) !== null })
       if (!picked) return setError('Online save is unreadable. Update the app.')
-      const before = serializeSave(latest.current)
+      const before = serializeSave(getLatest())
       if (owner === null && serializeSave(picked.save) !== before) write(BACKUP_KEY, before)
       write(OWNER_KEY, userId)
-      latest.current = picked.save
       lastSent.current = picked.upload ? '' : serializeSave(picked.save)
-      dispatch({ type: 'load', save: picked.save })
+      dispatch({ type: 'replaceSave', save: picked.save })
       setSyncedId(userId)
       setError('')
     })()
     return () => {
       cancelled = true
     }
-  }, [userId, dispatch])
+  }, [userId, dispatch, getLatest])
 
   useEffect(() => {
     if (!userId || syncedId !== userId || serializeSave(game) === lastSent.current) return
@@ -130,7 +127,7 @@ export function useCloudSave({ game, dispatch }: GameStore) {
     if (syncedId !== userId) return
     setSyncedId(null)
     write(OWNER_KEY, null)
-    dispatch({ type: 'load', save: defaultSave() })
+    dispatch({ type: 'replaceSave', save: defaultSave() })
   }
 
   const endRecovery = () => setRecovering(false)

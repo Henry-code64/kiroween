@@ -1,6 +1,6 @@
 import items from '../data/items.json'
 import { findSpot, isPlaceable, moveItem, moveItemTo, removeItem, roomDef, rotateItem } from './room'
-import type { SaveData } from './save'
+import { isConsistent, type SaveData } from './save'
 import { accessoryDef, toggleWorn } from './slime'
 
 /** Shop catalog entry (src/data/items.json, see .kiro/steering/data-model.md). */
@@ -73,15 +73,16 @@ export type GameAction =
   | { type: 'useStyle'; id: string }
   /** Developer tools only (`?dev`): add coins without studying. */
   | { type: 'grantCoins'; amount: number }
-  /** Replaces the whole game with an already validated save (cloud load, sign-out). */
-  | { type: 'load'; save: SaveData }
+  /**
+   * Swaps in a whole save (for example one read from the cloud). Ignored unless the save is
+   * consistent and its numbers are valid, so the caller must still validate it with `readSave`.
+   */
+  | { type: 'replaceSave'; save: SaveData }
 
 /** Pure reducer. Any action that is not allowed returns the same state object. */
 export function gameReducer(state: SaveData, action: GameAction): SaveData {
   const withPlaced = (next: SaveData['placedItems'] | null) => (next ? { ...state, placedItems: next } : state)
   switch (action.type) {
-    case 'load':
-      return action.save
     case 'buy': {
       const item = catalogItem(action.id)
       if (!item || shopState(state, item) !== 'default') return state
@@ -126,6 +127,13 @@ export function gameReducer(state: SaveData, action: GameAction): SaveData {
     case 'grantCoins': {
       const amount = Math.trunc(action.amount)
       return amount > 0 ? { ...state, coins: state.coins + amount } : state
+    }
+    case 'replaceSave': {
+      const s = action.save
+      const count = (n: number) => Number.isInteger(n) && n >= 0
+      // isConsistent checks the rules between fields; the numbers are checked here.
+      const numbersOk = count(s.coins) && count(s.exp) && count(s.energy) && Number.isInteger(s.level) && s.level >= 1
+      return numbersOk && isConsistent(s) ? s : state
     }
   }
 }

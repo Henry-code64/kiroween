@@ -9,7 +9,7 @@ Run: python3 scripts/make-slime-assets.py   (needs Pillow: pip install pillow)
 """
 from collections import Counter
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageChops
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +25,7 @@ PARTS = {
     "eye-happy": "eyes/eye happy{n}.png",
     "eye-angry": "eyes/eye angry{n}.png",
     "eye-cry": "eyes/eye cry{n}.png",
+    "eye-closed": "eyes/eye closed {n}.png",
     "mouth-happy": "mouth/mouth happy{n}.png",
     "mouth-neutral": "mouth/mouth neutral {n}.png",
     "mouth-sad": "mouth/mouth sad{n}.png",
@@ -38,6 +39,8 @@ PARTS = {
     "camera-back": "accessories/camera back {n}.png",
 }
 SPECIAL = {("gift", 2): "accessories/gift2(1).png"}
+# (x, y) shift in output pixels: the closed eyes are drawn higher and further right than the open ones.
+SHIFT = {"eye-closed": (-3, 6)}
 
 
 def to_grid(im: Image.Image) -> Image.Image:
@@ -72,5 +75,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 for name, pattern in PARTS.items():
     for n in (1, 2):
         rel = SPECIAL.get((name, n), pattern.format(n=n))
-        halve(to_grid(Image.open(SRC / rel).convert("RGBA"))).save(OUT / f"{name}-{n}.png", optimize=True)
+        part = halve(to_grid(Image.open(SRC / rel).convert("RGBA")))
+        if name in SHIFT:
+            part = ImageChops.offset(part, *SHIFT[name])
+        part.save(OUT / f"{name}-{n}.png", optimize=True)
 print(len(PARTS) * 2, "parts written to", OUT.relative_to(ROOT))

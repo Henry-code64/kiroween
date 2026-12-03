@@ -94,6 +94,56 @@ describe('accessories', () => {
   })
 })
 
+describe('replaceSave', () => {
+  const current = { ...defaultSave(), coins: 50 }
+  it('replaces the state with a valid save', () => {
+    const incoming = { ...defaultSave(), coins: 200, exp: 30, level: 2 }
+    expect(gameReducer(current, { type: 'replaceSave', save: incoming })).toBe(incoming)
+  })
+  it('keeps the state when the save is inconsistent', () => {
+    const dup = { ...defaultSave(), ownedItems: ['wall-sage', 'wall-sage', 'floor-oak'] }
+    expect(gameReducer(current, { type: 'replaceSave', save: dup })).toBe(current)
+    const unowned = { ...defaultSave(), wallStyle: 'wall-rose' }
+    expect(gameReducer(current, { type: 'replaceSave', save: unowned })).toBe(current)
+  })
+  it('returns the same object when the incoming save is the current state', () => {
+    expect(gameReducer(current, { type: 'replaceSave', save: current })).toBe(current)
+  })
+  it('keeps the state when a number is negative or level is below 1', () => {
+    for (const bad of [{ coins: -1 }, { exp: -1 }, { energy: -1 }, { level: 0 }, { coins: 1.5 }]) {
+      expect(gameReducer(current, { type: 'replaceSave', save: { ...defaultSave(), ...bad } })).toBe(current)
+    }
+  })
+  it('keeps the state when a number is NaN or infinite', () => {
+    for (const bad of [{ coins: Number.NaN }, { exp: Infinity }, { energy: Number.NaN }, { level: Number.NaN }, { level: Infinity }]) {
+      expect(gameReducer(current, { type: 'replaceSave', save: { ...defaultSave(), ...bad } })).toBe(current)
+    }
+  })
+  it('keeps the state when a placement is outside the room or an accessory is not owned', () => {
+    const outside = { ...defaultSave(), placedItems: [{ id: 'armchair', x: 99, y: 99, rot: 0 as const }] }
+    expect(gameReducer(current, { type: 'replaceSave', save: outside })).toBe(current)
+    const unownedWorn = { ...defaultSave(), wornItems: ['hat'] }
+    expect(gameReducer(current, { type: 'replaceSave', save: unownedWorn })).toBe(current)
+  })
+  it('does not change the previous state object', () => {
+    const before = JSON.stringify(current)
+    gameReducer(current, { type: 'replaceSave', save: { ...defaultSave(), coins: 7 } })
+    expect(JSON.stringify(current)).toBe(before)
+  })
+  it('never yields negative coins, exp or energy, or a level below 1', () => {
+    const num = fc.integer({ min: -5, max: 500 })
+    fc.assert(
+      fc.property(num, num, num, num, (coins, exp, energy, level) => {
+        const next = gameReducer(current, { type: 'replaceSave', save: { ...defaultSave(), coins, exp, energy, level } })
+        expect(next.coins).toBeGreaterThanOrEqual(0)
+        expect(next.exp).toBeGreaterThanOrEqual(0)
+        expect(next.energy).toBeGreaterThanOrEqual(0)
+        expect(next.level).toBeGreaterThanOrEqual(1)
+      }),
+    )
+  })
+})
+
 describe('game properties', () => {
   it('coins never go negative, buying never spends more than owned, and the save stays consistent', () => {
     fc.assert(

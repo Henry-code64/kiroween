@@ -16,6 +16,7 @@ Study -> stay focused -> earn coins and accessories (reward system) -> customise
 
 ## Scope tiers
 - MUST: room with a walking slime; timer with presets and scrolling-wheel adjustment; break step; webcam focus detection; coins and EXP; Shop; local save; Demo Mode; Gentle mode.
+- APPROVED EARLY: cloud save with optional login. The owner allowed it before Demo Mode on 2026-12-03.
 - LATER: locked items; export/import pet; desktop pop-out.
 
 Do not start a SHOULD or LATER item until every MUST item works. Do not add features outside these tiers without asking.
