@@ -21,6 +21,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `src/core/hitTest.test.ts` still passes.
 
 **T3. Facing from movement** (R4)
+- Status: done (run 20261203-144508)
 - Agent: frontend
 - Files: src/core/overlayFacing.ts
 - Do: Add `moveFacing(dx, dy, last)` and `faceDown(last)` as in design.md. Import `Facing` from `./slime` as `SlimeFacing`. Treat non-finite input as no movement. Pure: no DOM, no clock, no random.
