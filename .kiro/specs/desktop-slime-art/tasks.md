@@ -81,6 +81,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `npm test` passes. `main.ts` has no `setInterval`.
 
 **T11. Remove the placeholder's users** (R1, R13)
+- Status: done (run 20261203-151549)
 - Agent: animator
 - Depends on: T9, T10
 - Files: src/room/slimeCanvas.ts, src/overlay/actor.ts

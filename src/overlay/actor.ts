@@ -8,7 +8,6 @@ import { INITIAL_TRIP, stepTrip, tripPath, tripScale } from '../core/roomTrip'
 import type { TripState } from '../core/roomTrip'
 import { SPEED_ANGRY, SPEED_ROAM, SPEED_STUDY_ROAM, stepRoam } from '../core/roam'
 import type { Facing, Rect, Vec } from '../core/roam'
-import type { Face } from '../room/slimeSprite'
 import { faceDown, moveFacing } from '../core/overlayFacing'
 import { faceFor } from '../core/overlayLook'
 import type { FaceKind } from '../core/overlayLook'
@@ -24,10 +23,6 @@ export interface Pose {
   feet: Vec
   scale: number
   facing: Facing
-  face: Face
-  ember: boolean
-  squashX: number
-  squashY: number
   /** Drawn on the room canvas instead of the stage (asleep inside). */
   inside: boolean
   sitting: boolean
@@ -318,13 +313,6 @@ export class SlimeActor {
       feet = rest
     }
 
-    let face: Face = 'default'
-    if (inside || (this.trip.phase === 'entering' && path > 1.5)) face = 'sleep'
-    else if (state === 'happy') face = 'happy'
-    else if (state === 'angry') face = 'angry'
-    else if (state === 'sad') face = 'sad'
-    else if (state === 'dizzy') face = 'dizzy'
-
     let facing = this.facing
     if (state === 'dizzy' && !this.reducedMotion) facing = Math.floor(now / DIZZY_SPIN_MS) % 2 === 0 ? 1 : -1
     if (state === 'angry' && !this.target) facing = 1 // facing the user, front view
@@ -349,10 +337,6 @@ export class SlimeActor {
       feet,
       scale,
       facing,
-      face,
-      ember: state === 'angry',
-      squashX: state === 'held' ? 0.9 : 1,
-      squashY: state === 'held' ? 1.2 : sitting ? 0.85 : 1,
       inside,
       sitting,
       sleeping: inside,
