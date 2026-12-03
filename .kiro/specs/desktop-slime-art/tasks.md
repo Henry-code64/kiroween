@@ -139,6 +139,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes.
 
 **T17. Layout and trip test updates** (R2)
+- Status: done (run 20261203-194300)
 - Agent: tester
 - Depends on: T1
 - Files: src/core/overlayLayout.test.ts, src/core/roomTrip.test.ts
