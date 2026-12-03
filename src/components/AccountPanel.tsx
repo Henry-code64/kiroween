@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { SyncStatus } from '../core/cloudSave'
+import type { SaveData } from '../core/save'
+import type { CloudChoice, CloudPick } from '../pages/useCloud'
 import { Button } from './Button'
+import { CloudChoiceView } from './ConflictChoice'
 import { Panel } from './Panel'
 
 const NOTE =
@@ -53,10 +56,15 @@ interface Props {
   message: string | null
   onSignIn: (email: string) => void
   onSignOut: () => void
+  /** The question waiting for the player (a conflict or another account's progress). */
+  choice?: CloudChoice | null
+  /** This device's save, shown beside the online one. */
+  device?: SaveData
+  onChoose?: (pick: CloudPick) => void
 }
 
 /** Online-save panel. Hidden when cloud save is not configured. Markup follows the spec's design.md note. */
-export function AccountPanel({ status: syncStatus, online, signedIn, email, message, onSignIn, onSignOut }: Props) {
+export function AccountPanel({ status: syncStatus, online, signedIn, email, message, onSignIn, onSignOut, choice, device, onChoose }: Props) {
   const [typed, setTyped] = useState('')
   if (syncStatus === 'off') return null
   const status: SyncStatus = syncStatus === 'signed-out' && !online ? 'offline' : syncStatus
@@ -99,6 +107,7 @@ export function AccountPanel({ status: syncStatus, online, signedIn, email, mess
           </div>
         </form>
       )}
+      {choice && device && onChoose && <CloudChoiceView choice={choice} device={device} onChoose={onChoose} />}
       <p className={`account__status${modifier(status)}`} id="account-status" role="status">
         {status === 'signed-out' && message ? message : statusText(status)}
       </p>

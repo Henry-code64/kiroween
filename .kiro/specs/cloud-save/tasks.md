@@ -127,6 +127,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 - Check: `npm test` with fakes: match updates, mismatch returns `conflict`.
 
 **B3b. Conflict resolution and ongoing upload** (D1; needs B2, B3a)
+- Status: done (run 20261203-073211)
 - Agent: frontend
 - Files: `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`, `src/components/ConflictChoice.tsx`, `src/components/AccountPanel.tsx`
 - Do: the D1 choice (it says so when the device progress came from another account, R16), the R16 choice, and debounced upload after changes. Copy the save not picked to `studySlime.save.backup.N` before replacing anything. A coin payout dispatched but not yet rendered when a cloud save is applied must not be lost: decide against the latest store state, not the last rendered one, and test it.
