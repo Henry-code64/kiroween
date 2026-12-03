@@ -78,6 +78,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 ### Wave C (after Wave B)
 
 **T8. `useCloud` hook and App wiring** (R1, R3, R4, R10, R11, R12)
+- Status: done (run 20261203-013852)
 - Agent: frontend
 - Depends on: T3, T4, T6
 - Files: `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`, `src/App.tsx`

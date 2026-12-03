@@ -7,15 +7,22 @@ import type { WebcamConsent } from './desktop/useDesktopLink'
 import type { PageId } from './components/NavBar'
 import { Home } from './pages/Home'
 import { Shop } from './pages/Shop'
+import { readCloudConfig } from './cloud/config'
+import { useCloud } from './pages/useCloud'
+import type { CloudInput } from './pages/useCloud'
 import { useGame } from './pages/useGame'
 import { useSessionReward } from './pages/useSessionReward'
 import { useTimer } from './pages/useTimer'
+
+// No sign-in or client loader exists yet (B1, T7), so the user id and saves API stay null and nothing runs.
+const CLOUD: CloudInput = { config: readCloudConfig(import.meta.env), userId: null, saves: null }
 
 export function App() {
   const [page, setPage] = useState<PageId>('home')
   const timer = useTimer() // lives here so the countdown keeps running on the Shop page
   const store = useGame() // the one game store, shared by Home and Shop
   const reward = useSessionReward(timer.timer, store)
+  useCloud(store, CLOUD) // status is shown by the account panel (B2)
 
   // Camera consent lives here (not inside the webcam panel) so the desktop launch can wait for it.
   const [webcam, setWebcam] = useState<WebcamConsent>('unknown')
