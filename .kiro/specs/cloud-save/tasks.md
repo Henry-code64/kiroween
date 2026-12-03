@@ -105,7 +105,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 
 ## Account tasks (after T8)
 
-These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 share `useCloud.ts` or `AccountPanel.tsx`, so run them one after another: B1, B2, B3a, B3b, B4, B5a, B5b. T11 runs last, because it covers R1 to R17. The T10 tests run with every `npm test`.
+These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 share `useCloud.ts` or `AccountPanel.tsx`, so run them one after another: B1, B2, B3a, B3b, B4, B5a, B5c, B5b. T11 runs last, because it covers R1 to R17. The T10 tests run with every `npm test`.
 
 **B1. Sign-in module** (D3; needs T7)
 - Status: done (run 20261203-072505)
@@ -145,9 +145,16 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 - Files: new `supabase/migrations/<timestamp>_saves_delete.sql`, `src/cloud/saves.ts`, `src/cloud/saves.test.ts`
 - Check: migration test asserts any delete policy uses `auth.uid()`; `npm test` passes.
 
-**B5b. Deletion, button** (D4, R17; needs B5a)
+**B5c. Delete call in the real client** (R17; needs B5a)
+- Agent: backend
+- Files: `src/cloud/client.ts`, `src/cloud/client.test.ts`
+- Do: add `deleteRow` to `wrapSupabase`, `SupabaseLike` and the `CloudClient` type, as `.from('saves').delete().eq('user_id', userId)`. Map errors like the other calls.
+- Check: `npm test` covers the wrapper with a fake Supabase client: success, network failure, server error, and the `user_id` filter.
+
+**B5b. Deletion, button** (D4, R17; needs B5a, B5c)
 - Agent: frontend
-- Files: `src/components/AccountPanel.tsx`, `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`
+- Do: a first attempt is already in the code. Keep what works. Pass the real `deleteRow` through to the panel, and add a test that uses `wrapSupabase` with a fake Supabase client, not a hand-made `deleteRow`. Clear the delete message when the user changes or a new sign-in starts, and leave no stuck state when a delete result is `stale`.
+- Files: `src/App.tsx`, `src/components/AccountPanel.tsx`, `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`
 - Check: button label starts with a verb and asks for confirmation; R17 tests (delete, then sign out, then no upload); `npm test` passes. Full account deletion and any purge job stay user steps.
 
 **B6. Server-side limits:** dropped (D5).
