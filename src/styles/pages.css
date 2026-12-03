@@ -517,6 +517,34 @@
   align-content: start;
 }
 
+/* ---------- Home: custom study and break wheels ---------- */
+/* Custom open: Start, the wheel pair and the hint stack in one column.
+   DOM order is the visual order, so no `order` property is used. */
+.timer__side[data-custom] {
+  grid-template-columns: 1fr;
+}
+
+.timer__wheels {
+  display: flex;
+  gap: calc(var(--space) * 2);
+}
+
+.timer__wheel {
+  display: grid;
+  gap: var(--space);
+  justify-items: start;
+}
+
+.timer__wheel-label {
+  font-size: 16px;
+  color: var(--bone);
+}
+
+/* Two compact wheels and the gap: 104 + 16 + 104 = 224px. After .wheel so it wins. */
+.wheel--compact {
+  width: 104px;
+}
+
 /* ---------- Shop ---------- */
 .shop__head {
   display: flex;

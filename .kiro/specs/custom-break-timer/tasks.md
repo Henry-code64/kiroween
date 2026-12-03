@@ -8,6 +8,7 @@
 - Check: `npm test` and `npm run build` pass. With no props set, the rendered ids are still `wheel-<n>`.
 
 **T2. Styles for two wheels** (R1, R5, R6)
+- Status: done (run 20261203-202313)
 - Agent: designer
 - Files: src/styles/pages.css
 - Do: add the rules listed in design.md under "CSS", after the existing `.timer__start` rules: `.timer__side[data-custom]` (one column), `.timer__wheels` (flex, 16px gap), `.timer__wheel`, `.timer__wheel-label` (16px, `--bone`) and `.wheel--compact` (104px wide). Use only tokens and `--space`; no `!important`, no `order` property, no selector with more than one class. Do not edit existing rules.
