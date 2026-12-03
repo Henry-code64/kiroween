@@ -527,9 +527,17 @@
 .timer__start {
   display: grid;
   grid-auto-rows: 48px;
-  grid-template-rows: 1fr;
+  grid-template-rows: none;
   gap: var(--space);
-  align-content: stretch;
+  align-content: start;
+  grid-column: 1 / -1; /* below the wheel, so the label has room on one line */
+  width: fit-content; /* a standard button, never a block as tall as the wheel */
+  max-width: 100%;
+}
+
+.timer__start .btn {
+  padding-inline: var(--space);
+  white-space: nowrap;
 }
 
 /* Pause and Stop sit side by side while a session or break runs. */
@@ -539,6 +547,13 @@
   grid-template-columns: 1fr 1fr;
   grid-template-rows: none;
   align-content: start;
+  width: 100%;
+}
+
+.timer[data-phase='study'] .timer__start .btn,
+.timer[data-phase='break'] .timer__start .btn {
+  padding-inline: 16px;
+  white-space: normal; /* two narrow columns: labels may wrap as before */
 }
 
 /* ---------- Home: custom study and break wheels ---------- */
