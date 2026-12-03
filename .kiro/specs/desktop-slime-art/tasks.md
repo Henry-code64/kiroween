@@ -50,6 +50,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `src/guards.test.ts` passes. `loopDelay` with `atHome` and `hidden` true returns null.
 
 **T7. Art drawing helper** (R1, R9, R13)
+- Status: done (run 20261203-145257)
 - Agent: animator
 - Files: src/room/slimeCanvas.ts
 - Do: Add `drawArtSlime(ctx, look, feetX, feetY, scale, onLoad)` as in design.md. Import `composeSlime`, `SLIME_ART` and `SLIME_PIVOT` from `./slimeArt` and the type `SlimeLook` from `../core/slime` under another name (`ArtLook`), because this file already exports a `SlimeLook`. Use the mirrored pivot (`SLIME_ART - SLIME_PIVOT.x`) when `look.mirror` is true. Smoothing off. Add the optional `gap = 13` parameter to `drawBook` and use it in place of the literal 13; keep `drawZ`. Keep every existing export so `main.ts` still builds.
