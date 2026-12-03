@@ -7,7 +7,7 @@ Every code task ends with `npm test` and `npm run build` passing. Start only aft
 ## Steps for the user (no agent does these)
 
 - U1. Create a Supabase project. Note the project URL and the publishable key. Never copy the service key anywhere in this repo.
-- U2. Before T7, install the client package in `~/kiroween` with a pinned version: `npm install --save-exact @supabase/supabase-js`. Commit `package.json` and `package-lock.json` to `kiro-agents`. Then in each of the `backend`, `frontend`, `designer`, `animator` and `tester` folders under `~/kiroween-agents`, run `git merge --ff-only kiro-agents` and `npm install`. Each folder has its own `node_modules`.
+- U2. Done: `@supabase/supabase-js` 2.120.0 is pinned in `package.json` and installed in `~/kiroween` and in the `backend`, `frontend`, `designer` and `tester` folders. The `animator` folder still needs `git merge --ff-only kiro-agents` and `npm install`.
 - U3. Create a Vercel project from the repo.
 - U4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel (all environments) and in a local `.env.local`. Confirm `.env.local` is in `.gitignore`.
 - U5. After T1 is done, read `supabase/migrations/20260601000000_create_saves.sql` and apply it to the Supabase project.
