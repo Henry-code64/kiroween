@@ -64,6 +64,7 @@ T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 
 - Check: `npm test` passes (existing `Home.test.ts` and `Home.demo.test.ts` still pass) and `npm run build` passes.
 
 **T9. Final coverage review** (R1 to R17)
+- Status: done (run 20261203-200825)
 - Agent: tester
 - Depends on: T8
 - Files: src/pages/angryAlert.coverage.test.ts
