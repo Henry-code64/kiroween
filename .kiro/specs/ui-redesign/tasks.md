@@ -136,6 +136,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `timer.test.ts` with a test for the hint rule and one for the max-width 480px rule used in (a). `rules.test.ts` still passes. `npm run build` passes. The real height is checked in a browser after the loop.
 
 **T14. Coin pill says 1 coin** (R3)
+- Status: done (run 20261203-102846)
 - Agent: frontend
 - Depends on: T13
 - Files: `src/components/CoinPill.tsx`, `src/components/CoinPill.test.ts`
