@@ -9,7 +9,6 @@ import { RoomEditor, runEditCommand } from '../room/RoomEditor'
 import type { EditCommand } from '../room/RoomEditor'
 import type { GameStore } from './useGame'
 import { formatTime } from '../core/timer'
-import { DesktopLinkControls } from '../desktop/DesktopLinkControls'
 import type { DesktopLink } from '../desktop/useDesktopLink'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { WebcamPanel } from '../room/WebcamPanel'
@@ -31,7 +30,7 @@ export interface HomeProps {
   onConsent: (answer: Exclude<WebcamConsent, 'unknown'>) => void
 }
 
-export function Home({ timer, store, reward: { reaction, setReaction }, desktop, onLaunchDesktop, consentOpen, onConsentOpenChange, onConsent }: HomeProps) {
+export function Home({ timer, store, reward: { reaction, setReaction }, desktop, consentOpen, onConsentOpenChange, onConsent }: HomeProps) {
   const { game, dispatch } = store
   const { riftKey, clearRift } = useRift(timer.timer.phase)
   const [editing, setEditing] = useState(false)
@@ -82,7 +81,6 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
         <HeroBar
           actions={
             <>
-              {!DEMO && <DesktopLinkControls link={desktop} onLaunch={onLaunchDesktop} />}
               <Button variant={editing ? 'primary' : undefined} aria-pressed={editing} onClick={toggleEditing}>
                 {editing ? 'Finish editing' : 'Edit room'}
               </Button>
