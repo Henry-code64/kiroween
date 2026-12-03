@@ -9,6 +9,10 @@ import type { TripState } from '../core/roomTrip'
 import { SPEED_ANGRY, SPEED_ROAM, SPEED_STUDY_ROAM, stepRoam } from '../core/roam'
 import type { Facing, Rect, Vec } from '../core/roam'
 import type { Face } from '../room/slimeSprite'
+import { faceDown, moveFacing } from '../core/overlayFacing'
+import { faceFor } from '../core/overlayLook'
+import type { FaceKind } from '../core/overlayLook'
+import type { Facing as SlimeFacing } from '../core/slime'
 
 export const HAPPY_MS = 1500
 export const DIZZY_MS = 2000
@@ -29,6 +33,10 @@ export interface Pose {
   sitting: boolean
   sleeping: boolean
   hop: boolean
+  /** Art facing for `overlayLook`. */
+  look: SlimeFacing
+  faceKind: FaceKind
+  held: boolean
 }
 
 /**
@@ -42,6 +50,10 @@ export class SlimeActor {
   trip: TripState = INITIAL_TRIP
   view: { state: PetState; colour: string; roamWhileStudying: boolean } = { state: 'walk', colour: 'green', roamWhileStudying: false }
   held = false
+  /** No walking, hopping, spinning or trip animation (prefers-reduced-motion). */
+  reducedMotion = false
+  /** Last real art direction; `pose()` may show a front view instead. */
+  look: SlimeFacing = 'downLeft'
   /** Home was requested: go into the room and stay there. */
   goHome = false
   /** Set once the slime is inside after a home request, until `comeOut`. */
@@ -94,6 +106,7 @@ export class SlimeActor {
   }
 
   setView(state: PetState): void {
+    if (state === this.view.state) return
     this.view.state = state
     this.target = null
   }
@@ -140,11 +153,25 @@ export class SlimeActor {
 
   // ---------- update ----------
   update(dt: number, now: number): void {
+    const before = this.pos
+    const wasOutside = this.trip.phase === 'outside'
+    this.step(dt, now)
+    if (wasOutside && this.trip.phase === 'outside' && this.moved && !this.falling && !this.held) {
+      this.look = moveFacing(this.pos.x - before.x, this.pos.y - before.y, this.look)
+    }
+  }
+
+  private step(dt: number, now: number): void {
     this.moved = false
     if (this.reaction && now >= this.reaction.until) this.reaction = null
     if (this.held) return
     const room = roomRect(this.work)
     const state = this.effectiveState(now)
+
+    if (this.reducedMotion) {
+      this.stepReduced(state, now, room)
+      return
+    }
 
     if (this.falling) {
       const ground = groundFor(this.bounds(), [room], this.pos, SLIME_SIZE)
@@ -202,6 +229,48 @@ export class SlimeActor {
     }
   }
 
+  /** Reduced motion: jump straight to where the slime would end up. */
+  private stepReduced(state: PetState, now: number, room: Rect): void {
+    const door = feetToPos(doorOutsideFeet(this.work))
+    const place = (p: Vec) => {
+      this.pos = clampBoxToArea(this.bounds(), p, SLIME_SIZE)
+      this.target = null
+    }
+    if (this.falling) {
+      this.pos = { x: this.pos.x, y: groundFor(this.bounds(), [room], this.pos, SLIME_SIZE) }
+      this.falling = null
+      return
+    }
+    const wants = wantsRoom(state) && !this.reaction
+    switch (this.trip.phase) {
+      case 'entering':
+        this.trip = { phase: 'inside', progress: 0 }
+        return
+      case 'leaving':
+        this.trip = INITIAL_TRIP
+        place(door)
+        return
+      case 'inside':
+        if (!wantsRoom(this.effectiveState(now))) {
+          this.trip = INITIAL_TRIP
+          place(door)
+        } else if (this.goHome && !this.atHome) {
+          this.atHome = true
+          this.onHome()
+        }
+        return
+      default:
+        break
+    }
+    if (wants) {
+      place(door)
+      this.trip = { phase: 'inside', progress: 0 }
+      return
+    }
+    if (state === 'study' && !this.view.roamWhileStudying) place(studySpot(this.work))
+    else if (state === 'angry') place(screenCentre(this.work))
+  }
+
   private walk(state: PetState, target: Vec | null, speed: number, dt: number, room: Rect): void {
     if (target) this.target = target
     const r = stepRoam({
@@ -257,11 +326,25 @@ export class SlimeActor {
     else if (state === 'dizzy') face = 'dizzy'
 
     let facing = this.facing
-    if (state === 'dizzy') facing = Math.floor(now / DIZZY_SPIN_MS) % 2 === 0 ? 1 : -1
+    if (state === 'dizzy' && !this.reducedMotion) facing = Math.floor(now / DIZZY_SPIN_MS) % 2 === 0 ? 1 : -1
     if (state === 'angry' && !this.target) facing = 1 // facing the user, front view
 
     const sitting = state === 'sad' || (state === 'study' && !this.moved && !this.view.roamWhileStudying)
-    const hop = (this.moved && !this.falling && this.trip.phase === 'outside') || state === 'happy'
+    const hop = !this.reducedMotion && ((this.moved && !this.falling && this.trip.phase === 'outside') || state === 'happy')
+
+    let look: SlimeFacing = this.look
+    if (this.trip.phase === 'entering' || this.trip.phase === 'leaving') {
+      const entering = this.trip.phase === 'entering'
+      const first = path <= 1 // the segment outside <-> door
+      const from = first ? out : door
+      const to = first ? door : rest
+      look = entering ? moveFacing(to.x - from.x, to.y - from.y, look) : moveFacing(from.x - to.x, from.y - to.y, look)
+    } else if (inside || state === 'held' || state === 'happy' || state === 'sad' || (state === 'angry' && !this.target)) {
+      look = faceDown(look)
+    } else if (state === 'dizzy') {
+      look = this.reducedMotion ? faceDown(look) : Math.floor(now / DIZZY_SPIN_MS) % 2 === 0 ? 'downLeft' : 'downRight'
+    }
+    const faceKind: FaceKind = inside || (this.trip.phase === 'entering' && path > 1.5) ? 'closed' : faceFor(state)
     return {
       feet,
       scale,
@@ -274,6 +357,9 @@ export class SlimeActor {
       sitting,
       sleeping: inside,
       hop,
+      look,
+      faceKind,
+      held: state === 'held',
     }
   }
 }

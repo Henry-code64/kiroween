@@ -57,6 +57,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `npm test` passes. `drawBook(ctx, x, y, 1, 1)` draws where it did before.
 
 **T8. Actor: look, reduced motion, setView** (R3, R4, R6, R7, R8, R12)
+- Status: done (run 20261203-145558)
 - Agent: animator
 - Depends on: T1, T3, T4
 - Files: src/overlay/actor.ts
