@@ -48,6 +48,7 @@ T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 
 - Check: `npm run build` passes (type check) and `npm test` passes.
 
 **T7. Tone tests** (R10, R11, R13)
+- Status: done (run 20261203-200622)
 - Agent: tester
 - Depends on: T5
 - Files: src/pages/angrySound.test.ts

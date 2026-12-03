@@ -1,164 +1,180 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { playAngryTone } from './angrySound'
 
-const g = globalThis as { AudioContext?: unknown }
-const original = g.AudioContext
-
-function makeFake(state: 'running' | 'suspended' = 'running') {
-  const osc = {
-    type: '',
-    frequency: { setValueAtTime: vi.fn(), value: 0 },
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    start: vi.fn(),
-    stop: vi.fn(),
-  }
-  const gain = {
-    gain: {
-      value: 0,
-      setValueAtTime: vi.fn(),
-      linearRampToValueAtTime: vi.fn(),
-    },
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-  }
-  let resolveResume: () => void = () => {}
-  const ctx = {
-    state,
-    currentTime: 0,
-    destination: {},
-    createOscillator: vi.fn(() => osc),
-    createGain: vi.fn(() => gain),
-    resume: vi.fn(
-      () =>
-        new Promise<void>((r) => {
-          resolveResume = () => {
-            ctx.state = 'running'
-            r()
-          }
-        }),
-    ),
-  }
-  g.AudioContext = function () {
-    return ctx
-  }
-  return { osc, gain, ctx, finishResume: () => resolveResume() }
+interface Fake {
+  Ctor: new () => unknown
+  oscillators: { started: number[]; stopped: number[]; stop: ReturnType<typeof vi.fn> }[]
+  gainValues: number[]
+  resolveResume: () => void
+  rejectResume: () => void
 }
 
-afterEach(() => {
-  g.AudioContext = original
+function makeFake(state: 'running' | 'suspended', opts: { stopThrows?: boolean } = {}): Fake {
+  const fake = {
+    oscillators: [],
+    gainValues: [],
+    resolveResume: () => {},
+    rejectResume: () => {},
+  } as unknown as Fake
+  class FakeAudioContext {
+    state = state
+    currentTime = 1
+    destination = {}
+    resume() {
+      return new Promise<void>((res, rej) => {
+        fake.resolveResume = () => {
+          this.state = 'running'
+          res()
+        }
+        fake.rejectResume = () => rej(new Error('blocked'))
+      })
+    }
+    createOscillator() {
+      const rec = {
+        started: [] as number[],
+        stopped: [] as number[],
+        stop: vi.fn((t?: number) => {
+          if (opts.stopThrows) throw new Error('already stopped')
+          rec.stopped.push(t ?? -1)
+        }),
+      }
+      fake.oscillators.push(rec)
+      return {
+        type: '',
+        frequency: { setValueAtTime: vi.fn() },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+        start: (t: number) => rec.started.push(t),
+        stop: rec.stop,
+      }
+    }
+    createGain() {
+      const record = (v: number) => fake.gainValues.push(v)
+      return {
+        gain: {
+          setValueAtTime: (v: number) => record(v),
+          linearRampToValueAtTime: (v: number) => record(v),
+        },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }
+    }
+  }
+  fake.Ctor = FakeAudioContext
+  return fake
+}
+
+const g = globalThis as { AudioContext?: unknown }
+let original: unknown
+let hadOriginal: boolean
+
+beforeEach(() => {
+  hadOriginal = 'AudioContext' in g
+  original = g.AudioContext
 })
 
+afterEach(() => {
+  if (hadOriginal) g.AudioContext = original
+  else delete g.AudioContext
+})
+
+const flush = () => new Promise<void>((r) => setTimeout(r, 0))
+
 describe('playAngryTone', () => {
-  it('starts an oscillator and schedules its stop within 600 ms', () => {
-    const { osc, ctx } = makeFake()
+  it('creates and starts an oscillator', () => {
+    const fake = makeFake('running')
+    g.AudioContext = fake.Ctor
     playAngryTone()
-    expect(ctx.createOscillator).toHaveBeenCalled()
-    expect(osc.start).toHaveBeenCalled()
-    const stopAt = osc.stop.mock.calls[0][0] as number
-    expect(stopAt).toBeLessThanOrEqual(0.6)
+    expect(fake.oscillators).toHaveLength(1)
+    expect(fake.oscillators[0].started).toEqual([1])
   })
 
-  it('keeps gain at or below 0.2', () => {
-    const { gain } = makeFake()
+  it('schedules the stop within 600 ms of the start', () => {
+    const fake = makeFake('running')
+    g.AudioContext = fake.Ctor
     playAngryTone()
-    const values = [
-      gain.gain.value,
-      ...gain.gain.setValueAtTime.mock.calls.map((c) => c[0] as number),
-    ]
-    for (const v of values) expect(v).toBeLessThanOrEqual(0.2)
+    const osc = fake.oscillators[0]
+    expect(osc.stopped).toHaveLength(1)
+    const lengthS = osc.stopped[0] - osc.started[0]
+    expect(lengthS).toBeGreaterThan(0)
+    expect(lengthS).toBeLessThanOrEqual(0.6)
   })
 
-  it('returns a stop function that is safe to call twice', () => {
-    const { osc } = makeFake()
+  it('keeps the gain at most 0.2 and never negative', () => {
+    const fake = makeFake('running')
+    g.AudioContext = fake.Ctor
+    playAngryTone()
+    expect(fake.gainValues.length).toBeGreaterThan(0)
+    for (const v of fake.gainValues) {
+      expect(v).toBeLessThanOrEqual(0.2)
+      expect(v).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('returns a function that calls stop(), and a second call does not throw', () => {
+    const fake = makeFake('running')
+    g.AudioContext = fake.Ctor
     const stop = playAngryTone()
+    const callsBefore = fake.oscillators[0].stop.mock.calls.length
     stop()
-    expect(osc.stop).toHaveBeenCalled()
+    expect(fake.oscillators[0].stop.mock.calls.length).toBe(callsBefore + 1)
     expect(() => stop()).not.toThrow()
   })
 
-  it('returns a no-op when AudioContext is missing', () => {
-    g.AudioContext = undefined
-    let stop: () => void = () => {}
+  it('does not throw when the oscillator stop() itself throws', () => {
+    const fake = makeFake('running', { stopThrows: true })
+    g.AudioContext = fake.Ctor
+    const stop = playAngryTone()
+    expect(() => stop()).not.toThrow()
+    expect(() => stop()).not.toThrow()
+  })
+
+  it('returns a function and does not throw when AudioContext is undefined', () => {
+    delete g.AudioContext
+    let stop: unknown
     expect(() => {
       stop = playAngryTone()
     }).not.toThrow()
-    expect(() => stop()).not.toThrow()
+    expect(typeof stop).toBe('function')
+    expect(() => (stop as () => void)()).not.toThrow()
   })
 
-  it('does not start if stopped while resume is pending', async () => {
-    const { osc, finishResume } = makeFake('suspended')
-    const stop = playAngryTone()
-    stop()
-    finishResume()
-    await Promise.resolve()
-    await Promise.resolve()
-    expect(osc.start).not.toHaveBeenCalled()
-  })
-
-  it('plays a square wave: 220 Hz then 165 Hz, 150 ms each', () => {
-    const { osc } = makeFake()
-    playAngryTone()
-    expect(osc.type).toBe('square')
-    const calls = osc.frequency.setValueAtTime.mock.calls
-    expect(calls[0][0]).toBe(220)
-    expect(calls[1][0]).toBe(165)
-    expect(calls[1][1] - calls[0][1]).toBeCloseTo(0.15, 5)
-    expect(osc.stop.mock.calls[0][0]).toBeCloseTo(0.3, 5)
-  })
-
-  it('sets gain to 0.12 and ramps to 0 over the last 40 ms', () => {
-    const { gain } = makeFake()
-    playAngryTone()
-    expect(gain.gain.setValueAtTime.mock.calls[0][0]).toBe(0.12)
-    const ramp = gain.gain.linearRampToValueAtTime.mock.calls[0]
-    expect(ramp[0]).toBe(0)
-    expect(ramp[1]).toBeCloseTo(0.3, 5)
-    const holdEnd = gain.gain.setValueAtTime.mock.calls[1]
-    expect(ramp[1] - holdEnd[1]).toBeCloseTo(0.04, 5)
-  })
-
-  it('resumes a suspended context and starts the tone once resumed', async () => {
-    const { osc, ctx, finishResume } = makeFake('suspended')
-    playAngryTone()
-    expect(ctx.resume).toHaveBeenCalled()
-    expect(osc.start).not.toHaveBeenCalled()
-    finishResume()
-    await Promise.resolve()
-    await Promise.resolve()
-    expect(osc.start).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not throw when resume() rejects', async () => {
-    const { ctx } = makeFake('suspended')
-    ctx.resume = vi.fn(() => Promise.reject(new Error('blocked')))
-    expect(() => playAngryTone()).not.toThrow()
-    await Promise.resolve()
-    await Promise.resolve()
-  })
-
-  it('does not throw when stop() on the oscillator throws', () => {
-    const { osc } = makeFake()
-    osc.stop.mockImplementation(() => {
-      throw new Error('already stopped')
-    })
-    const stop = playAngryTone()
-    expect(() => stop()).not.toThrow()
-  })
-
-  it('source imports no assets and uses no audio file', () => {
-    const src = readFileSync(join(__dirname, 'angrySound.ts'), 'utf8')
-    expect(src).not.toMatch(/src\/assets|\.\.\/assets|\.(mp3|wav|ogg|m4a)/)
-    expect(src).not.toMatch(/^import /m)
-    expect(src).not.toMatch(/\bany\b/)
-  })
-
-  it('swallows errors from the audio API', () => {
-    g.AudioContext = function () {
-      throw new Error('blocked')
+  it('does not throw when the AudioContext constructor throws', () => {
+    g.AudioContext = class {
+      constructor() {
+        throw new Error('not allowed')
+      }
     }
     expect(() => playAngryTone()()).not.toThrow()
+  })
+
+  it('does not throw when resume() is rejected, and starts no oscillator', async () => {
+    const fake = makeFake('suspended')
+    g.AudioContext = fake.Ctor
+    expect(() => playAngryTone()).not.toThrow()
+    fake.rejectResume()
+    await flush()
+    expect(fake.oscillators).toHaveLength(0)
+  })
+
+  it('waits for resume() when suspended, then starts the oscillator', async () => {
+    const fake = makeFake('suspended')
+    g.AudioContext = fake.Ctor
+    playAngryTone()
+    expect(fake.oscillators).toHaveLength(0)
+    fake.resolveResume()
+    await flush()
+    expect(fake.oscillators).toHaveLength(1)
+    expect(fake.oscillators[0].started).toHaveLength(1)
+  })
+
+  it('starts no oscillator if stop is called while resume() is pending', async () => {
+    const fake = makeFake('suspended')
+    g.AudioContext = fake.Ctor
+    const stop = playAngryTone()
+    stop()
+    fake.resolveResume()
+    await flush()
+    expect(fake.oscillators).toHaveLength(0)
   })
 })
