@@ -59,6 +59,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes, including `src/styles/rules.test.ts`. The new rule uses only `var(--...)` colours.
 
 **T8. Demo label in the app** (R4, R9)
+- Status: done (run 20261203-112529)
 - Agent: frontend
 - Depends on: T2, T7
 - Files: src/components/DemoLabel.tsx, src/App.tsx
