@@ -36,6 +36,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm run build` passes. `src/pages/useGame.test.ts` passes unchanged.
 
 **T5. No Supabase in Demo Mode** (R6, R9)
+- Status: done (run 20261203-111846)
 - Agent: frontend
 - Depends on: T2
 - Files: src/pages/supabase.ts
