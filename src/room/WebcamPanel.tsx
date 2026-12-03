@@ -141,9 +141,13 @@ export function WebcamPanel({ open, timerActive, onOpenChange, onConsent, onFocu
 
   return (
     <div className="webcam">
-      <Button ref={setupButton} aria-expanded={open} onClick={() => onOpenChange(!open)}>
-        Set up webcam
-      </Button>
+      <div className="webcam__actions">
+        <Button ref={setupButton} aria-expanded={open} onClick={() => onOpenChange(!open)}>
+          Set up webcam
+        </Button>
+        {/* The open panel has its own copy of this button, so only one shows at a time. */}
+        {!open && <Button onClick={turnOff}>Start without webcam</Button>}
+      </div>
       {open && (
         <Panel
           className="webcam__panel"

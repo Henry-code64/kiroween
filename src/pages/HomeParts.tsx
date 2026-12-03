@@ -45,7 +45,9 @@ export function HeroStatus({ phase, time, label, coins, gift }: StatusProps) {
 export function WebcamSlot({ children }: { children?: ReactNode }) {
   return (
     <div className="webcam-slot">
-      <p className="small muted">Optional. Video stays on this device.</p>
+      <p className="small muted">
+        The webcam is optional. It checks whether you are focused while you study. No video is sent or saved.
+      </p>
       {children}
     </div>
   )

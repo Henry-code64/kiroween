@@ -59,8 +59,10 @@ describe('HeroBar and WebcamSlot', () => {
 
   it('WebcamSlot shows the privacy line before its children', () => {
     const html = renderToStaticMarkup(createElement(WebcamSlot, null, createElement('span', null, 'CHILD')))
-    expect(html).toContain('Optional. Video stays on this device.')
+    expect(html).toContain('The webcam is optional.')
+    expect(html).toContain('checks whether you are focused')
+    expect(html).toContain('No video is sent or saved.')
     expect(html).toContain('small muted')
-    expect(html.indexOf('Optional.')).toBeLessThan(html.indexOf('CHILD'))
+    expect(html.indexOf('optional')).toBeLessThan(html.indexOf('CHILD'))
   })
 })
