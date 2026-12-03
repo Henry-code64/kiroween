@@ -107,6 +107,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes and the file has at least 6 tests.
 
 **T13. Look and face tests** (R3, R13)
+- Status: done (run 20261203-194015)
 - Agent: tester
 - Depends on: T4
 - Files: src/core/overlayLook.test.ts
