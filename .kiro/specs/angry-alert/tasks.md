@@ -10,6 +10,7 @@ T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 
 - Check: `npm test` passes and `npm run build` passes (type check).
 
 **T2. Alert timing tests** (R1, R2, R3, R4, R5, R6, R9, R14, R15)
+- Status: done (run 20261203-195925)
 - Agent: tester
 - Depends on: T1
 - Files: src/core/angryAlert.test.ts
