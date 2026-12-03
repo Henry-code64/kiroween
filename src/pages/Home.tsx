@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
+import { REACTION_MS, becameAngry, slimeMood, trackDistraction } from '../core/slime'
 import { catalogItem, coinsForSession, rewardFor } from '../core/game'
-import type { FocusReading } from '../core/slime'
+import type { FocusReading, Mood } from '../core/slime'
+import { playAngrySound, prepareAngrySound } from '../room/angrySound'
 import { Button } from '../components/Button'
 import { RoomEditor, runEditCommand } from '../room/RoomEditor'
 import type { EditCommand } from '../room/RoomEditor'
@@ -14,6 +15,9 @@ import { WebcamPanel } from '../room/WebcamPanel'
 import type { WebcamConsent } from '../desktop/useDesktopLink'
 import { TimerPanel } from './TimerPanel'
 import type { TimerController } from './useTimer'
+
+/** Matches the .shake animation in motion.css. */
+const SHAKE_MS = 400
 
 export interface HomeProps {
   timer: TimerController
@@ -87,13 +91,33 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
     return () => clearInterval(id)
   }, [studying, focus])
   const mood = slimeMood({ reaction: reaction?.kind ?? null, studying, focus, distractedMs })
+  // Turning angry (2 minutes distracted while studying) shakes the room once and growls.
+  const [shaking, setShaking] = useState(false)
+  const prevMood = useRef<Mood>(mood)
+  useEffect(() => prepareAngrySound(), [])
+  useEffect(() => {
+    const before = prevMood.current
+    prevMood.current = mood
+    if (!becameAngry(before, mood)) return
+    setShaking(true)
+    playAngrySound()
+  }, [mood])
+  // Clear the class after the 400ms shake (also with reduced motion, where no animation runs).
+  useEffect(() => {
+    if (!shaking) return
+    const id = setTimeout(() => setShaking(false), SHAKE_MS)
+    return () => clearTimeout(id)
+  }, [shaking])
 
   const time = formatTime(timer.remainingSec)
   const { phase, paused } = timer.timer
   const label = phase === 'idle' ? 'not started' : paused ? 'paused' : phase === 'break' ? 'on a break' : 'studying'
   return (
     <main>
-      <section className="hero" aria-label="Your slime's room">
+      <section
+        className={shaking ? 'hero shake' : 'hero'}
+        aria-label="Your slime's room"
+      >
         <div className="hero__top">
           <div className="timer-pill" role="timer" aria-label={`Timer ${time}, ${label}`}>
             <span className="dot" aria-hidden="true" />

@@ -212,3 +212,11 @@ export function slimeMood(input: MoodInput): Mood {
   if (input.studying && input.focus === 'focused') return 'happy'
   return 'idle'
 }
+
+/**
+ * True on the one update where the slime turns angry. The page shakes once and the angry sound
+ * plays only then, not on every render while it stays angry.
+ */
+export function becameAngry(prev: Mood, next: Mood): boolean {
+  return next === 'angry' && prev !== 'angry'
+}

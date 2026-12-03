@@ -33,8 +33,8 @@ Direction: Pixel-art look: hard edges, no rounded corners, no blurry shadows. To
 ## Motion
 - `steps()` for movement, `ease-out` only for glows. Hover lifts 2px, press drops 2px and shrinks the shadow to 2px (`--press`).
 - The only entrance animation is the Home room intro (lamp glow 600ms, slime drop and squash), played once per page load. No other entrance animations.
-- Reusable classes: `.coin-pop` (+1 rises 16px in 4 steps), `.tick-down` (balance), `.stamp--land` (Owned stamp in 3 steps), `.dim` (room to 70% over 2s, ember eyes) and `.lunge` (400ms scale-up) on `.room-stage`.
-- Respect `prefers-reduced-motion`: no hops, wiggles, intro or lunge. Colour changes stay.
+- Reusable classes: `.coin-pop` (+1 rises 16px in 4 steps), `.tick-down` (balance), `.stamp--land` (Owned stamp in 3 steps), `.dim` (room to 70% over 2s, ember eyes) and `.lunge` (400ms scale-up) on `.room-stage`, and `.shake` (Home `.hero` shakes side to side once, 400ms in hard steps, when the slime turns angry).
+- Respect `prefers-reduced-motion`: no hops, wiggles, intro, lunge or shake. Colour changes stay.
 - No flashing or strobing, ever.
 
 ## Do

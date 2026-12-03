@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   ANGRY_AFTER_MS,
+  becameAngry,
   STEPS,
   allSlimeParts,
   WALK_STEPS,
@@ -137,5 +138,20 @@ describe('mood', () => {
     expect(slimeMood({ ...base, focus: 'away', distractedMs: ANGRY_AFTER_MS })).toBe('angry')
     expect(slimeMood({ ...base, reaction: 'gifting' })).toBe('gifting')
     expect(slimeMood({ ...base, studying: false })).toBe('idle')
+  })
+})
+
+describe('becameAngry', () => {
+  const moods = ['idle', 'happy', 'angry', 'sad', 'gifting'] as const
+  it('fires only when the mood turns angry', () => {
+    expect(becameAngry('happy', 'angry')).toBe(true)
+    expect(becameAngry('idle', 'angry')).toBe(true)
+    expect(becameAngry('angry', 'angry')).toBe(false)
+    expect(becameAngry('angry', 'idle')).toBe(false)
+  })
+  it('never fires when the next mood is not angry', () => {
+    fc.assert(fc.property(fc.constantFrom(...moods), fc.constantFrom(...moods), (a, b) => {
+      expect(becameAngry(a, b)).toBe(b === 'angry' && a !== 'angry')
+    }))
   })
 })

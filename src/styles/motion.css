@@ -32,6 +32,22 @@
   100% { transform: scale(1); }
 }
 
+/* ---------- Angry alert: the Home room shakes once (apply to .hero) ---------- */
+/* Side to side only, in hard steps, 400ms. Movement only: no change in brightness or colour. */
+.shake {
+  animation: shake 400ms steps(1) 1;
+}
+@keyframes shake {
+  0%   { transform: translateX(0); }
+  12.5% { transform: translateX(-8px); }
+  25%  { transform: translateX(8px); }
+  37.5% { transform: translateX(-8px); }
+  50%  { transform: translateX(8px); }
+  62.5% { transform: translateX(-4px); }
+  75%  { transform: translateX(4px); }
+  87.5% { transform: translateX(-4px); }
+  100% { transform: translateX(0); }
+}
 /* ---------- Item card wiggle (hover, 2 frames) ---------- */
 @media (hover: hover) {
   .card:not(.card--locked):hover .card__art {
@@ -101,6 +117,7 @@
 
   .intro .room-canvas,
   .lunge .room-canvas,
+  .shake,
   .card:not(.card--locked):hover .card__art,
   .stamp--land,
   .tick-down {

@@ -264,3 +264,18 @@ This requirement only lists what the web app must do. The desktop side is specif
 10. THE Confirm_Dialog SHALL open as a modal where the browser supports it. IF the browser cannot open a modal dialog, THEN THE App SHALL show the Confirm_Dialog as a plain popup with the same text, controls and Escape behaviour, so that Stop always shows the question.
 11. IF the Study_Session ends while the Confirm_Dialog is open, THEN THE App SHALL close the dialog.
 12. THE App SHALL NOT ask for confirmation when stopping a Break.
+
+### Requirement 15: Angry alert
+
+**User Story:** As a student, I want a clear alert when my slime gets angry, so that I notice I have been distracted and get back to studying.
+
+#### Acceptance Criteria
+
+1. WHEN the Slime's Mood changes to `angry` (Distraction_Time reaches the Angry_Limit during a Study_Session), THE App SHALL shake the Home room once and play the angry sound once.
+2. WHILE the Slime stays `angry`, THE App SHALL NOT shake the room or play the sound again. WHEN the Slime leaves `angry` and later becomes `angry` again, THE App SHALL alert again.
+3. THE shake SHALL move the Home room side to side by at most 8 pixels, in hard steps, for 400 milliseconds, and SHALL NOT change brightness or colour, so that it never flashes.
+4. WHERE `prefers-reduced-motion: reduce` is set, THE App SHALL NOT shake the room, and SHALL still play the sound.
+5. THE angry sound SHALL be a growl of about 0.7 seconds at a moderate volume, made in code with the Web Audio API, with no audio file.
+6. THE App SHALL unlock audio on the user's first click, tap or key press on the page. IF audio has not been unlocked, or the browser has no Web Audio, THEN THE App SHALL show the angry Slime without sound and without an error.
+7. THE decision to alert SHALL be a pure function in `src/core` that takes the previous and the new Mood.
+
