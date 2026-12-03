@@ -150,8 +150,22 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Agent: tester
 - Depends on: T21
 - Files: src/overlay/actor.test.ts
-- Do: Import `SlimeActor` and drive it with fixed `dt` (0.033) and `now`. Cases: `SPEED_ROAM`, `SPEED_STUDY_ROAM` and `SPEED_ANGRY` equal 40, 15 and 130 (import from `../core/roam`). Study with roam off reaches `studySpot` and stays. Angry reaches `screenCentre`. `sendHome` ends with `atHome` true and calls `onHome` once; `comeOut` sets `atHome` false. `setView` with the same state keeps the waypoint: `update` once, then `setView(same)`, then `update` again and check `pos` moved on the same line (compare the direction of two moves); `setView` with a new state clears it. Property (fast-check, 300 steps, seeds, work areas, states `idle`, `walk`, `study`, `angry`): the box stays inside the logical canvas and, while `trip.phase` is `outside`, does not overlap `roomRect`. Drag to the four corners and drop above the miniature: the box stays on screen and out of the miniature after landing. Reduced motion: `idle` and `walk` never change `pos`; `angry` is at `screenCentre` after one update; `sendHome` gives `atHome` within 2 updates; a drop lands in one update; `pose(now).hop` is false; a `dizzy` pose has the same `look` for `now` 0 and 150; `pose().faceKind` is `idle` for `dizzy`.
-- Check: `npm test` passes and the file has at least 10 tests.
+- Do: This task is only the movement cases; the property and reduced-motion cases are T22 and T23 (T18 failed 3 rounds because it was too big and its tests were never run). You cannot run shell commands: write the file, re-read it once for type errors against `actor.ts`, and say "not run" in your report. The loop runs `npm test` and `npm run build` itself. Import `SlimeActor` and drive it with fixed `dt` (0.033) and `now`. Cases: `SPEED_ROAM`, `SPEED_STUDY_ROAM` and `SPEED_ANGRY` equal 40, 15 and 130 (import from `../core/roam`). Study with roam off reaches `studySpot` and stays. Angry reaches `screenCentre`. `sendHome` ends with `atHome` true and calls `onHome` once; `comeOut` sets `atHome` false. `setView` with the same state keeps the waypoint: `update` once, then `setView(same)`, then `update` again and check `pos` moved on the same line (compare the direction of two moves); `setView` with a new state clears it. Use loops of 4000 steps for study and `sendHome`, and read the actor's real field and method names in `actor.ts` first.
+- Check: `npm test` passes and the file has at least 6 tests.
+
+**T22. Actor bounds tests** (R8)
+- Agent: tester
+- Depends on: T21
+- Files: src/overlay/actorBounds.test.ts
+- Do: Import `SlimeActor` and drive it with `dt` in 0 to 0.1 and a fixed `now`. You cannot run shell commands: write the file, re-read it once against `actor.ts`, say "not run" in your report; the loop runs `npm test`. Property (fast-check, 300 steps, seeds, work areas from 800x500 to 5000x3000, states `idle`, `walk`, `study`, `angry`): the box stays inside the logical canvas and, while `trip.phase` is `outside`, does not overlap `roomRect`. Drag to the four corners and drop above the miniature: the box stays on screen and out of the miniature after landing. Use `numRuns` of 50 to keep it fast.
+- Check: `npm test` passes and the file has at least 3 tests.
+
+**T23. Actor reduced-motion tests** (R12)
+- Agent: tester
+- Depends on: T21
+- Files: src/overlay/actorReduced.test.ts
+- Do: Import `SlimeActor`, set `reducedMotion = true`, drive with fixed `dt` (0.033) and `now`. You cannot run shell commands: write the file, re-read it once against `actor.ts`, say "not run" in your report; the loop runs `npm test`. Cases: `idle` and `walk` never change `pos`; `angry` is at `screenCentre` after one update; `sendHome` gives `atHome` within 2 updates; a drop lands in one update; `pose(now).hop` is false; a `dizzy` pose has the same `look` for `now` 0 and 150; `pose().faceKind` is `idle` for `dizzy`.
+- Check: `npm test` passes and the file has at least 5 tests.
 
 **T19. Overlay source tests** (R1, R9, R10, R11, R13)
 - Agent: tester
@@ -162,9 +176,9 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 
 **T20. Coverage review** (R1 to R14)
 - Agent: tester
-- Depends on: T21, T12, T13, T14, T15, T16, T17, T18, T19
+- Depends on: T21, T12, T13, T14, T15, T16, T17, T18, T19, T22, T23
 - Files: src/overlay/slimeArtCoverage.test.ts
-- Do: Make one test that reads the test files from T12 to T19 and its own file as text and joins them. For each of R1 to R14 check that the joined text contains the token (`R1` to `R14`, whole word) in a comment or `describe` title; build the message yourself (`missing coverage for R${n}`). Read the other files first. For an R with no token, add a `describe('R<n> coverage', ...)` block in this file with a real check from that requirement's test line in requirements.md. Add one for R14: read `.kiro/specs/desktop-slime-art/tasks.md` and check every path on a `- Files:` line starts with `src/`. The package list is already checked by `src/guards.test.ts`; do not repeat it. Do not edit the other test files. Do not run shell commands.
+- Do: Make one test that reads the test files from T12 to T19, T22 and T23 and its own file as text and joins them. For each of R1 to R14 check that the joined text contains the token (`R1` to `R14`, whole word) in a comment or `describe` title; build the message yourself (`missing coverage for R${n}`). Read the other files first. For an R with no token, add a `describe('R<n> coverage', ...)` block in this file with a real check from that requirement's test line in requirements.md. Add one for R14: read `.kiro/specs/desktop-slime-art/tasks.md` and check every path on a `- Files:` line starts with `src/`. The package list is already checked by `src/guards.test.ts`; do not repeat it. Do not edit the other test files. Do not run shell commands.
 - Check: `npm test` passes. A missing token fails with a message naming the R number.
 
 ## Steps only the owner can do
