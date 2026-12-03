@@ -72,8 +72,8 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 - Agent: backend
 - Depends on: T2, and user step U2
 - Files: `src/cloud/client.ts`, `src/cloud/client.test.ts`
-- Do: `loadClient(config)` with a dynamic import. Returns null for a null config without importing.
-- Check: `npm test` shows no import for a null config. `npm run build` passes with the package installed.
+- Do: `loadClient(config)` with a dynamic import. Returns null for a null config without importing. Also wrap the Supabase client to the `SavesClient` and `SavesUpdateClient` shapes in `saves.ts`: set `network: true` when the request never reached the server, make `updateRow` filter on `user_id` and `updated_at` and return the changed rows with `.select('updated_at')`, and pass `updated_at` on as the exact string received, never through `Date`.
+- Check: `npm test` shows no import for a null config, and covers the wrapper with a fake Supabase client: network failure, server error, matching update, no matching row, unchanged `updated_at` text. `npm run build` passes with the package installed.
 
 ### Wave C (after Wave B)
 
@@ -125,7 +125,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 **B3b. Conflict resolution and ongoing upload** (D1; needs B2, B3a)
 - Agent: frontend
 - Files: `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`, `src/components/ConflictChoice.tsx`, `src/components/AccountPanel.tsx`
-- Do: the D1 choice, the R16 choice, and debounced upload after changes. Copy the save not picked to `studySlime.save.backup.N` before replacing anything.
+- Do: the D1 choice (it says so when the device progress came from another account, R16), the R16 choice, and debounced upload after changes. Copy the save not picked to `studySlime.save.backup.N` before replacing anything.
 - Check: `npm test` has a test for the exact 50 vs 200 coins case, and a property test that no outcome loses both saves.
 
 **B4. Logout behaviour** (D2, R16; needs B3b)
