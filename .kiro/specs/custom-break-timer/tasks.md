@@ -23,6 +23,7 @@
 - Check: `npm test` and `npm run build` pass. `src/pages/` contains no file with `t3tmp` in its name, and `TimerPanel.tsx` is the only changed file.
 
 **T4. Reducer tests: each wheel changes only its own value** (R2, R3)
+- Status: done (run 20261203-203212)
 - Agent: tester
 - Files: src/core/timerCustom.test.ts
 - Do: new file. Unit tests: `setStudyMinutes` and `setBreakMinutes` at 0, 1, max, max + 1, NaN; both ignored when not idle; `preset` sets both. fast-check property: each set action leaves the other field unchanged and results stay within 1-120 and 1-60.
