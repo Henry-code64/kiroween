@@ -33,6 +33,12 @@ export interface InteractiveState {
 
 export const INITIAL_INTERACTIVE: InteractiveState = { interactive: false, lastOverMs: -Infinity }
 
+/** Milliseconds until the window should go back to click-through, or null when it already is. */
+export function releaseDelay(s: InteractiveState, nowMs: number, holdMs: number = HIT_HOLD_MS): number | null {
+  if (!s.interactive) return null
+  return Math.max(0, s.lastOverMs + holdMs - nowMs)
+}
+
 /** Hysteresis for switching the window between click-through and clickable. */
 export function interactiveStep(
   s: InteractiveState,

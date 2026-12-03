@@ -14,6 +14,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `npm test` passes (existing layout and trip tests use the constants by name). `MINI_SCALE` is 0.25.
 
 **T2. Click-through release delay** (R10)
+- Status: done (run 20261203-144353)
 - Agent: frontend
 - Files: src/core/hitTest.ts
 - Do: Add `export function releaseDelay(s: InteractiveState, nowMs: number, holdMs: number = HIT_HOLD_MS): number | null`. It returns null when `s.interactive` is false, else `Math.max(0, s.lastOverMs + holdMs - nowMs)`. Do not change the existing functions.
