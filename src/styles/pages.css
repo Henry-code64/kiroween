@@ -74,6 +74,15 @@
   }
 }
 
+/* Wide desktop (page at its full 1120px): the room leads. Its column is exactly
+   the room at scale 3 (256 x 3 = 768px), so it spans the column edge to edge
+   and the slime is 96px tall. The timer keeps the remaining 298px beside it. */
+@media (min-width: 1168px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 768px;
+  }
+}
+
 .hero__actions {
   position: relative;
   display: flex;
@@ -272,6 +281,13 @@
   }
 }
 
+/* Room at scale 3 is 768 x 576. */
+@media (min-width: 1168px) {
+  .room-fit {
+    min-height: 576px;
+  }
+}
+
 .room-stage {
   position: absolute;
   inset: 0;
@@ -378,6 +394,14 @@
     padding: 0 0 0 calc(var(--space) * 3);
     border-top: 0;
     border-left: var(--border);
+  }
+}
+
+/* Wide desktop: the timer column is 298px, so the wheel sits above the
+   buttons instead of beside them. DOM order is unchanged. */
+@media (min-width: 1168px) {
+  .timer__side {
+    grid-template-columns: 1fr;
   }
 }
 
