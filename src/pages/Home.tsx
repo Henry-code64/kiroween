@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
-import { catalogItem, coinsForSession, rewardFor } from '../core/game'
+import { catalogItem } from '../core/game'
 import type { FocusReading } from '../core/slime'
 import { Button } from '../components/Button'
 import { RoomEditor, runEditCommand } from '../room/RoomEditor'
@@ -13,11 +13,13 @@ import { RoomCanvas } from '../room/RoomCanvas'
 import { WebcamPanel } from '../room/WebcamPanel'
 import type { WebcamConsent } from '../desktop/useDesktopLink'
 import { TimerPanel } from './TimerPanel'
+import type { SessionReward } from './useSessionReward'
 import type { TimerController } from './useTimer'
 
 export interface HomeProps {
   timer: TimerController
   store: GameStore
+  reward: SessionReward
   desktop: DesktopLink
   onLaunchDesktop: () => void
   consentOpen: boolean
@@ -25,7 +27,7 @@ export interface HomeProps {
   onConsent: (answer: Exclude<WebcamConsent, 'unknown'>) => void
 }
 
-export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onConsentOpenChange, onConsent }: HomeProps) {
+export function Home({ timer, store, reward: { reaction, setReaction }, desktop, onLaunchDesktop, consentOpen, onConsentOpenChange, onConsent }: HomeProps) {
   const { game, dispatch } = store
   const [editing, setEditing] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -47,37 +49,14 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
   // two minutes of looking away while studying, happy while focused.
   const [focus, setFocus] = useState<FocusReading>(null)
   const [distractedMs, setDistractedMs] = useState(0)
-  // `n` makes each reaction a new value, so a repeat (sad twice) still restarts its 6 s.
-  const [reaction, setReaction] = useState<{ kind: 'gifting' | 'sad'; n: number } | null>(null)
-  const [unlocked, setUnlocked] = useState<string | null>(null)
-  const [earned, setEarned] = useState(0)
   const studying = timer.timer.phase === 'study' && !timer.timer.paused
   const timerRunning = timer.timer.phase !== 'idle' && !timer.timer.paused
-  const prev = useRef(timer.timer)
-  useEffect(() => {
-    const before = prev.current
-    prev.current = timer.timer
-    if (before.phase !== 'study' || timer.timer.phase !== 'idle') return
-    const finished = timer.timer.finishedCount > before.finishedCount
-    setReaction((r) => ({ kind: finished ? 'gifting' : 'sad', n: (r?.n ?? 0) + 1 }))
-    if (finished) {
-      // Finishing a study session is the only way to unlock an accessory.
-      const roll = Math.random()
-      setUnlocked(rewardFor(game, roll))
-      setEarned(coinsForSession(before.studyMinutes))
-      dispatch({ type: 'finishStudy', minutes: before.studyMinutes, roll })
-    }
-    // Stopped early (the Stop button asks first): the slime is sad and nothing is awarded.
-  }, [timer.timer, game, dispatch])
   // The reaction ends on its own timer, so other timer updates cannot cancel it.
   useEffect(() => {
     if (!reaction) return
-    const id = setTimeout(() => {
-      setReaction(null)
-      setUnlocked(null)
-    }, REACTION_MS)
+    const id = setTimeout(() => setReaction(null), REACTION_MS)
     return () => clearTimeout(id)
-  }, [reaction])
+  }, [reaction, setReaction])
   useEffect(() => {
     if (!studying) {
       setDistractedMs(0)
@@ -120,8 +99,8 @@ export function Home({ timer, store, desktop, onLaunchDesktop, consentOpen, onCo
         />
         {reaction?.kind === 'gifting' && (
           <p className="room-reward" role="status">
-            {`Session done! +${earned} ${earned === 1 ? 'coin' : 'coins'}. `}
-            {unlocked ? `You unlocked: ${catalogItem(unlocked)?.name ?? unlocked}.` : 'You have every accessory.'}
+            {`Session done! +${reaction.earned} ${reaction.earned === 1 ? 'coin' : 'coins'}. `}
+            {reaction.unlocked ? `You unlocked: ${catalogItem(reaction.unlocked)?.name ?? reaction.unlocked}.` : 'You have every accessory.'}
           </p>
         )}
         <div className="hero__bottom">
