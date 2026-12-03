@@ -8,17 +8,25 @@ import type { OverlayMessage } from '../core/overlayMessages'
 import { snapshotRemainingSeconds } from '../core/desktopLink'
 import type { SnapshotTimer } from '../core/desktopLink'
 import { formatTrayTooltip } from '../core/trayTooltip'
-import { logicalSize, PIXEL_SCALE, REST_FEET, ROOM_ART, ROOM_SCALE, roomBoxCss, SLIME_SCALE } from '../core/overlayLayout'
+import { logicalSize, PIXEL_SCALE, REST_FEET, ROOM_ART, ROOM_SCALE, roomBoxCss, SLIME_ROOM_SCALE, SLIME_SCALE } from '../core/overlayLayout'
 import type { WorkSize } from '../core/overlayLayout'
 import type { Rect, Vec } from '../core/roam'
 import { drawRoom } from '../room/drawRoom'
-import { drawBook, drawSlime, drawZ } from '../room/slimeCanvas'
+import { drawArtSlime, drawBook, drawZ } from '../room/slimeCanvas'
+import { preloadSlime } from '../room/slimeArt'
+import { frameAt, initBlink, stepBlink } from '../core/overlayAnim'
+import type { BlinkState } from '../core/overlayAnim'
+import { overlayLook } from '../core/overlayLook'
+import { slimeDrawRect } from '../core/overlayLoop'
+import { makeRng } from '../core/rng'
 import { SlimeActor } from './actor'
 
 const NOT_CONNECTED_BUBBLE = 'Open the website to study with me'
 const ROOM_BUBBLE = 'Open the website to edit your room'
 const BUBBLE_MS = 3000
 const DRAG_START_PX = 4
+const HOP_PX = 2 // logical pixels
+const BOOK_GAP = 28
 const FRAME_ACTIVE_MS = 33 // about 30 fps while moving or animating
 const FRAME_IDLE_MS = 200 // about 5 fps while idle or asleep
 
@@ -56,7 +64,9 @@ let mouse: Vec | null = null
 let interactive = INITIAL_INTERACTIVE
 let sentInteractive = false
 let lastTime = performance.now()
-let colour = 'green'
+const rng = makeRng(Date.now())
+let blink: BlinkState = initBlink(performance.now(), rng)
+let lastDraw: { feet: Vec; scale: number; hop: number } | null = null
 let connected = false
 let timerSnap: SnapshotTimer | null = null
 
@@ -65,6 +75,8 @@ function layout(): void {
   const l = logicalSize(work)
   stage.width = l.w
   stage.height = l.h
+  stageCtx.clearRect(0, 0, stage.width, stage.height)
+  lastDraw = null
   stage.style.left = '0'
   stage.style.top = '0'
   stage.style.width = `${l.w * PIXEL_SCALE}px`
@@ -92,42 +104,44 @@ function layout(): void {
 // ---------- drawing ----------
 function render(now: number): void {
   const pose = actor.pose(now)
-  const hop = pose.hop && Math.floor(now / 180) % 2 === 1 ? SLIME_SCALE : 0 // one sprite pixel up
+  const reduced = actor.reducedMotion
+  const frameNo = frameAt(now, reduced)
+  const front = pose.look === 'downLeft' || pose.look === 'downRight'
+  const canBlink = pose.faceKind === 'idle' || pose.faceKind === 'happy'
+  const b = stepBlink(blink, now, rng, !reduced && canBlink && front)
+  blink = b.state
+  const look = overlayLook(pose.faceKind, pose.look, frameNo, { held: pose.held, blinking: b.blinking })
+  const hop = !reduced && pose.hop && Math.floor(now / 180) % 2 === 1 ? HOP_PX : 0
   const zFrame = Math.floor(now / 700) % 3
   const state = actor.effectiveState(now)
+  const book = state === 'study' && pose.sitting
 
   const key = [
     pose.inside ? 'in' : Math.round(pose.feet.x),
     pose.inside ? '' : Math.round(pose.feet.y),
     pose.scale.toFixed(2),
-    pose.facing,
-    pose.face,
+    look.layers.join(),
+    look.mirror ? 'm' : '',
     hop,
-    pose.squashX,
-    pose.squashY,
-    colour,
-    state === 'study' ? 'book' : '',
+    book ? 'book' : '',
   ].join('|')
   if (key !== lastKey) {
     lastKey = key
-    stageCtx.clearRect(0, 0, stage.width, stage.height)
+    if (lastDraw) {
+      const r = slimeDrawRect(lastDraw.feet, lastDraw.scale, lastDraw.hop)
+      stageCtx.clearRect(r.x, r.y, r.w, r.h)
+      lastDraw = null
+    }
     if (!pose.inside) {
-      drawSlime(stageCtx, {
-        feetX: pose.feet.x,
-        feetY: pose.feet.y - hop,
-        scale: pose.scale * SLIME_SCALE,
-        facing: pose.facing,
-        face: pose.face,
-        colour,
-        ember: pose.ember,
-        squashX: pose.squashX,
-        squashY: pose.squashY,
-      })
-      if (state === 'study' && pose.sitting) drawBook(stageCtx, pose.feet.x, pose.feet.y, pose.facing, SLIME_SCALE)
+      const scale = pose.scale * SLIME_SCALE
+      const feet = { x: pose.feet.x, y: pose.feet.y }
+      drawArtSlime(stageCtx, look, feet.x, feet.y - hop, scale, redraw)
+      if (book) drawBook(stageCtx, feet.x, feet.y, look.mirror ? 1 : -1, SLIME_SCALE, BOOK_GAP)
+      lastDraw = { feet, scale, hop }
     }
   }
 
-  const roomKey = pose.inside ? `in|${zFrame}|${colour}` : 'out'
+  const roomKey = pose.inside ? `in|${zFrame}|${frameNo}` : 'out'
   if (roomKey !== lastRoomKey && roomBase) {
     lastRoomKey = roomKey
     roomCtx.imageSmoothingEnabled = false
@@ -135,10 +149,16 @@ function render(now: number): void {
     roomCtx.drawImage(roomBase, 0, 0)
     if (pose.inside) {
       const rest = roomFeetInCanvas()
-      drawSlime(roomCtx, { feetX: rest.x, feetY: rest.y, scale: ROOM_SCALE, facing: 1, face: 'sleep', colour })
-      drawZ(roomCtx, rest.x + 8 * ROOM_SCALE, rest.y - 14 * ROOM_SCALE, zFrame)
+      const sleepLook = overlayLook('closed', 'downLeft', frameNo, { held: false, blinking: false })
+      drawArtSlime(roomCtx, sleepLook, rest.x, rest.y, SLIME_ROOM_SCALE * ROOM_SCALE, redraw)
+      drawZ(roomCtx, rest.x + 8 * ROOM_SCALE, rest.y - 30, zFrame)
     }
   }
+}
+
+function redraw(): void {
+  lastKey = ''
+  lastRoomKey = ''
 }
 
 function roomFeetInCanvas(): Vec {
@@ -381,4 +401,5 @@ if (bridge) {
   // Plain browser (development preview): run on the window size.
   handle({ type: 'init', work, debug: new URLSearchParams(location.search).has('debug'), demo: true, roamWhileStudying: false })
 }
+preloadSlime(redraw)
 frame()

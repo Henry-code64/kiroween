@@ -65,6 +65,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `npm test` passes. Existing behaviour with `reducedMotion` false is unchanged.
 
 **T9. Draw the real art** (R1, R5, R9, R13)
+- Status: done (run 20261203-145917)
 - Agent: animator
 - Depends on: T1, T4, T5, T6, T7, T8
 - Files: src/overlay/main.ts
