@@ -56,6 +56,7 @@ The tester may only write files ending in `.test.ts`, so the test files below us
 - Check: `npm test` passes and lists `src/pages/TimerPanel.uniqueids.test.ts` with four passing tests.
 
 **T9. Panel markup tests: pressed states** (R3)
+- Status: done (run 20261203-204919)
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/TimerPanel.pressed.test.ts
