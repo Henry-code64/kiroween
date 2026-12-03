@@ -76,6 +76,30 @@ describe('timer side', () => {
   });
 });
 
+describe('phone fit (T13)', () => {
+  it('lets the hint span the whole row in every phase and width', () => {
+    expect(decls(pages, '.timer__side > p')).toMatch(/grid-column:\s*1 \/ -1/);
+  });
+  it('puts the presets in one row at 480px and below', () => {
+    const rule = decls(pages, '.presets', small);
+    expect(rule).toMatch(/display:\s*grid/);
+    expect(rule).toMatch(/grid-template-columns:\s*1fr 1fr auto/);
+    expect(decls(pages, '.presets .btn', small)).toMatch(/padding:\s*0 4px/);
+  });
+  it('trims the timer gaps at 480px and below in 8px steps', () => {
+    expect(decls(pages, '.timer', small)).toMatch(/gap:\s*calc\(var\(--space\) \* 2\)/);
+    expect(decls(pages, '.timer__main', small)).toMatch(/gap:\s*var\(--space\)/);
+    expect(decls(pages, '.timer__side', small)).toMatch(/padding-top:\s*calc\(var\(--space\) \* 2\)/);
+  });
+  it('places the phone rules after the base rules, so they win', () => {
+    const css = strip(pages);
+    const media = css.lastIndexOf('@media (max-width: 480px)');
+    expect(media).toBeGreaterThan(css.indexOf('\n.presets {'));
+    expect(media).toBeGreaterThan(css.indexOf('\n.timer__main {'));
+    expect(css.slice(media)).toMatch(/\.presets \{[^}]*display:\s*grid/);
+  });
+});
+
 describe('timer start buttons', () => {
   it('is a grid, and two equal columns for study and break', () => {
     expect(decls(pages, '.timer__start')).toMatch(/display:\s*grid/);

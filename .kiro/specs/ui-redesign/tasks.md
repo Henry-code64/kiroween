@@ -128,6 +128,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `guards.test.ts` and it passes. `npm run build` passes. The report states that no shell was used and that the untouched-file list of R21.1 is only checked by U12.
 
 **T13. Start button fits a phone, hint text uses the full row** (R2.4, R5.5)
+- Status: done (run 20261203-102459)
 - Agent: designer
 - Depends on: T10
 - Files: `src/styles/pages.css`, `src/styles/timer.test.ts`
