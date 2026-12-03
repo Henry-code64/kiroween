@@ -33,8 +33,15 @@
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/TimerPanel.test.tsx
-- Do: rework after 3 failed rounds. The file does not exist yet: the earlier attempts tried to cover seven cases at once and never wrote it. Write the file first, with only the cases below; pressed states, break step and running phase belong to T9 and T10. Do not run any command other than the loop's own `npm test`; if a command is refused, do not retry, just write the file. Use `import { renderToStaticMarkup } from 'react-dom/server'`, `import { createElement } from 'react'`, `import { initTimer } from '../core/timer'` and `import type { TimerController } from './useTimer'` (type import only, so `useTimer.ts` does not run). Helper in the file: `const ctl = (over = {}): TimerController => ({ timer: { ...initTimer(), ...over }, dispatch: () => {}, nowMs: 0, remainingSec: 1500, finishCount: 0 })` and `const html = (c: TimerController, initialCustom?: boolean) => renderToStaticMarkup(createElement(TimerPanel, { timer: c, initialCustom }))`. Cases: (a) `initialCustom: true` gives `aria-label="Study minutes"` and `aria-label="Break minutes"` once each on `role="listbox"` elements, both visible label texts, two `tabindex="0"`; (b) in the same markup `html.indexOf('Start session')` is lower than the index of both `aria-label="Study minutes"` and `aria-label="Break minutes"`, and the study listbox comes before the break listbox; (c) `initialCustom: false` with 25/5 gives exactly one `role="listbox"`; (d) with Custom open, every `id="..."` value is unique, `aria-activedescendant="study-wheel-25"` and `"break-wheel-5"` each appear once, and the ids `study-wheel-25` and `break-wheel-5` each appear once as an element id. If `initTimer()` does not default to 25/5, pass `studyMinutes: 25, breakMinutes: 5` in `over`.
+- Do: rework after 3 failed rounds. The file does not exist yet: the earlier attempts spent their rounds on refused shell commands and never wrote it. Make your first and only action a single file write of `src/pages/TimerPanel.test.tsx` with the cases (a) and (b) below. Do not run any shell command, not even `npm test` (the loop runs it). Do not read other files first except `src/pages/TimerPanel.tsx` and `src/pages/useTimer.ts`. Cases (c) and (d) moved to T11; pressed states, break step and running phase belong to T9 and T10. Use `import { renderToStaticMarkup } from 'react-dom/server'`, `import { createElement } from 'react'`, `import { initTimer } from '../core/timer'` and `import type { TimerController } from './useTimer'` (type import only, so `useTimer.ts` does not run). Helper in the file: `const ctl = (over = {}): TimerController => ({ timer: { ...initTimer(), ...over }, dispatch: () => {}, nowMs: 0, remainingSec: 1500, finishCount: 0 })` and `const html = (c: TimerController, initialCustom?: boolean) => renderToStaticMarkup(createElement(TimerPanel, { timer: c, initialCustom }))`. Cases: (a) `initialCustom: true` gives `aria-label="Study minutes"` and `aria-label="Break minutes"` once each on `role="listbox"` elements, both visible label texts, two `tabindex="0"`; (b) in the same markup `html.indexOf('Start session')` is lower than the index of both `aria-label="Study minutes"` and `aria-label="Break minutes"`, and the study listbox comes before the break listbox. If `initTimer()` does not default to 25/5, pass `studyMinutes: 25, breakMinutes: 5` in `over`.
 - Check: `npm test` passes and lists `src/pages/TimerPanel.test.tsx`.
+
+**T11. Panel markup tests: one wheel when closed, unique ids** (R1, R7)
+- Agent: tester
+- Depends on: T3
+- Files: src/pages/TimerPanel.ids.test.tsx
+- Do: new file, separate from T5 so both can run at once. Make your first and only action one file write. Do not run any shell command (the loop runs `npm test`). Copy the same imports and `ctl`/`html` helper as in T5 (do not import from the T5 file). Cases: (c) `initialCustom: false` with 25/5 gives exactly one `role="listbox"`; (d) with `initialCustom: true`, every `id="..."` value in the markup is unique, `aria-activedescendant="study-wheel-25"` and `aria-activedescendant="break-wheel-5"` each appear once, and `id="study-wheel-25"` and `id="break-wheel-5"` each appear once. If `initTimer()` does not default to 25/5, pass `studyMinutes: 25, breakMinutes: 5` in `over`.
+- Check: `npm test` passes and lists `src/pages/TimerPanel.ids.test.tsx`.
 
 **T9. Panel markup tests: pressed states** (R3)
 - Agent: tester
@@ -69,7 +76,7 @@
 
 **T8. Final coverage review and wheel markup tests** (R1, R6, R7)
 - Agent: tester
-- Depends on: T5, T6, T7, T9, T10
+- Depends on: T5, T6, T7, T9, T10, T11
 - Files: src/pages/MinutesWheel.test.tsx
 - Do: compare requirements.md R1 to R9 with the tests from T4 to T7, T9 and T10 and list any case not covered as a comment at the top of the new file. Add tests for `MinutesWheel`: default ids are `wheel-<n>`, `idPrefix` changes them, `compact` adds `wheel--compact`, `aria-label` and `tabindex` are set, and `disabled` gives `tabindex="-1"`.
 - Check: `npm test` passes and lists the new file.
