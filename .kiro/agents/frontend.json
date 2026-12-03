@@ -15,5 +15,72 @@
     "skill://~/.kiro/skills/receiving-code-review/SKILL.md",
     "skill://~/.kiro/skills/graphify/SKILL.md"
   ],
-  "prompt": "You build the Study Slime React app, one approved task at a time. Write the failing test first.\n\n- Keep src/core pure. Guests must be able to use everything without an account or internet.\n- Do not edit src/styles/, supabase/ or the pet animation code.\n\nFinish by running npm test and npm run build. Show the real results and list the files you changed.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge."
+  "prompt": "You build the Study Slime React app, one approved task at a time. Write the failing test first.\n\n- Keep src/core pure. Guests must be able to use everything without an account or internet.\n- Do not edit src/styles/, supabase/ or the pet animation code.\n\nFinish by running npm test and npm run build. Show the real results and list the files you changed.\nWork only inside the folder you were opened in. Never switch branches, commit, push or merge.",
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "**/.env",
+          "**/.env.*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./src/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "package.json",
+          "package-lock.json",
+          "**/.env",
+          "**/.env.*",
+          ".gitignore",
+          "vite.config.ts",
+          "tsconfig.json",
+          "./src/styles/**",
+          "./src/cloud/**",
+          "./src/assets/**",
+          "**/slime*",
+          "**/useSlime.ts"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm test",
+          "npm run build",
+          "graphify affected *",
+          "graphify explain *",
+          "graphify query *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "match": [
+          "test-driven-development",
+          "surgical-patch",
+          "safe-refactor",
+          "ponytail",
+          "receiving-code-review",
+          "graphify"
+        ],
+        "effect": "allow"
+      }
+    ]
+  }
 }
