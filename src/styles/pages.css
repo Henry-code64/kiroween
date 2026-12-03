@@ -1,80 +1,76 @@
 /* ---------- Page frame ---------- */
-.page {
+/* Same column and side padding as .nav__inner, so the edges line up. */
+.home,
+.page,
+.foot {
   display: grid;
-  gap: calc(var(--space) * 6);
+  gap: calc(var(--space) * 2);
   max-width: var(--page-width);
   margin: 0 auto;
-  padding: calc(var(--space) * 3) calc(var(--space) * 3) calc(var(--space) * 9);
+  padding: calc(var(--space) * 2) calc(var(--space) * 2) calc(var(--space) * 6);
+}
+
+@media (min-width: 768px) {
+  .home,
+  .page,
+  .foot {
+    gap: calc(var(--space) * 3);
+    padding-left: calc(var(--space) * 3);
+    padding-right: calc(var(--space) * 3);
+  }
+}
+
+.foot:empty {
+  display: none;
 }
 
 /* ---------- Home: hero ---------- */
 .hero {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(196px, 1fr) auto auto;
-  min-height: calc(100vh - 64px); /* full viewport below the 64px nav */
-  min-height: calc(100svh - 64px);
+  grid-template-rows: auto auto auto;
   background: var(--wall);
-  border-bottom: var(--border);
+  border: var(--border);
+  box-shadow: var(--shadow);
 }
 
-.hero__top,
-.hero__bottom {
+/* Top row: actions on the left, timer pill and coins on the right. */
+.hero__bar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: calc(var(--space) * 2);
-}
-
-.hero__top {
-  padding: calc(var(--space) * 2) calc(var(--space) * 2) 0;
-}
-
-.hero__bottom {
-  align-items: flex-end;
   flex-wrap: wrap;
-  padding: 0 calc(var(--space) * 2) calc(var(--space) * 2);
-}
-
-/* Below the room on narrower screens: the panel is centred, not stuck to the left. */
-.hero__timer {
-  display: grid;
-  justify-items: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
   padding: calc(var(--space) * 2);
 }
+
+.hero__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space);
+  margin-left: auto;
+}
+
+.hero__timer {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--space) * 2);
+  padding: calc(var(--space) * 2);
+}
+
 @media (min-width: 1024px) {
   .hero {
     grid-template-columns: minmax(360px, 480px) 1fr;
-    grid-template-rows: minmax(196px, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .hero__bar {
+    grid-column: 1 / -1;
   }
   .hero__timer {
     grid-column: 1;
-    grid-row: 1;
-    align-self: center;
-    justify-items: stretch;
-    /* clear the absolutely placed timer pill (top) and webcam button (bottom) */
-    padding: calc(var(--space) * 12) calc(var(--space) * 2);
-  }
-  .room-fit {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .hero__top,
-  .hero__bottom {
-    position: absolute;
-    left: calc(var(--space) * 2);
-    right: calc(var(--space) * 2);
-    padding: 0;
-    z-index: 1;
-  }
-
-  .hero__top {
-    top: calc(var(--space) * 2);
-  }
-
-  .hero__bottom {
-    bottom: calc(var(--space) * 2);
+    grid-row: 2;
+    align-self: start;
   }
 }
 
@@ -83,7 +79,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: var(--space);
 }
 
@@ -203,12 +199,29 @@
   position: relative;
   min-width: 0;
   min-height: 0;
+  background: var(--night);
 }
 
-/* Below the two-column layout the room takes the full width at its own shape (256 x 192 view). */
-@media (max-width: 1023px) {
+/* Phones: a short strip, so Start session stays on the first screen. */
+@media (max-width: 511px) {
+  .room-fit {
+    height: 208px;
+  }
+}
+
+/* Tablets: the room's own shape (256 x 192 view), capped at scale 2. */
+@media (min-width: 512px) and (max-width: 1023px) {
   .room-fit {
     aspect-ratio: 256 / 192;
+    max-height: 400px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .room-fit {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 480px;
   }
 }
 
@@ -476,8 +489,13 @@
 .room-editor {
   display: grid;
   gap: calc(var(--space) * 2);
-  max-height: calc(100svh - 64px - var(--space) * 24);
-  overflow-y: auto;
+}
+
+@media (min-width: 1024px) {
+  .room-editor {
+    max-height: 560px;
+    overflow-y: auto;
+  }
 }
 
 .room-editor__section {
@@ -510,12 +528,8 @@
   color: var(--ember);
 }
 
-/* Shown in the room while the slime holds out its gift. */
+/* Shown above the timer panel, in the page flow, after a session. */
 .room-reward {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--space) * 9);
-  transform: translateX(-50%);
   margin: 0;
   padding: var(--space) calc(var(--space) * 2);
   background: var(--wall);
@@ -523,7 +537,6 @@
   box-shadow: var(--shadow);
   color: var(--slime);
   font-weight: 700;
-  z-index: 1;
 }
 
 /* Edit toolbar floating above the selected item in the room. */

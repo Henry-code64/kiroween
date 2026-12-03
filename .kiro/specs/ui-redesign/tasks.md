@@ -41,6 +41,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `rules.test.ts` and `shell.test.ts` (skip-link position and focus rule, notice modifiers, nav padding and height at both widths, current-page background). `npm run build` passes.
 
 **T2. Home frame and room editor CSS** (R1, R2, R3, R7, R8)
+- Status: done (run 20261203-093552)
 - Agent: designer
 - Depends on: T1
 - Files: `src/styles/pages.css`, `src/styles/home.test.ts`
