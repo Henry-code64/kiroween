@@ -30,6 +30,12 @@ function fake(result: Result | Error) {
         calls.update = v
         return chain
       },
+      delete: () => ({
+        eq(col: string, val: string) {
+          calls.eq.push([col, val])
+          return settle()
+        },
+      }),
     }),
   }
   return { client: client as unknown as SupabaseLike, calls }
@@ -108,6 +114,31 @@ describe('wrapSupabase', () => {
     const { client } = fake({ data: [{ updated_at: stamp }], error: null, status: 200 })
     const res = await wrapSupabase(client).updateRow('u1', defaultSave(), 4, 'old')
     expect(res.rows[0].updated_at).toBe(stamp)
+  })
+
+  it('deletes with a user_id filter', async () => {
+    const { client, calls } = fake({ data: null, error: null, status: 204 })
+    expect(await wrapSupabase(client).deleteRow('u1')).toEqual({ error: null })
+    expect(calls.eq).toEqual([['user_id', 'u1']])
+  })
+
+  it('marks a delete that never reached the server as network', async () => {
+    const { client } = fake({ data: null, error: { message: 'Failed to fetch' }, status: 0 })
+    expect((await wrapSupabase(client).deleteRow('u1')).error?.network).toBe(true)
+  })
+
+  it('marks a thrown delete as network', async () => {
+    const { client } = fake(new TypeError('Failed to fetch'))
+    expect((await wrapSupabase(client).deleteRow('u1')).error?.network).toBe(true)
+  })
+
+  it('keeps the code of a delete server error without network', async () => {
+    const { client } = fake({ data: null, error: { code: '42501', message: 'denied' }, status: 403 })
+    expect((await wrapSupabase(client).deleteRow('u1')).error).toEqual({
+      code: '42501',
+      message: 'denied',
+      network: false,
+    })
   })
 
   it('reports an update server error without network', async () => {

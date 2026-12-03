@@ -146,6 +146,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 - Check: migration test asserts any delete policy uses `auth.uid()`; `npm test` passes.
 
 **B5c. Delete call in the real client** (R17; needs B5a)
+- Status: done (run 20261203-081424)
 - Agent: backend
 - Files: `src/cloud/client.ts`, `src/cloud/client.test.ts`
 - Do: add `deleteRow` to `wrapSupabase`, `SupabaseLike` and the `CloudClient` type, as `.from('saves').delete().eq('user_id', userId)`. Map errors like the other calls.
