@@ -99,6 +99,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 ## Tests
 
 **T12. Facing tests** (R4)
+- Status: done (run 20261203-152820)
 - Agent: tester
 - Depends on: T3
 - Files: src/core/overlayFacing.test.ts
