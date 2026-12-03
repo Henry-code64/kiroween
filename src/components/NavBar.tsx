@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 export type PageId = 'home' | 'shop'
 
 const LINKS: { id: PageId; label: string }[] = [
@@ -8,9 +10,10 @@ const LINKS: { id: PageId; label: string }[] = [
 interface Props {
   page: PageId
   onNavigate: (page: PageId) => void
+  account?: ReactNode
 }
 
-export function NavBar({ page, onNavigate }: Props) {
+export function NavBar({ page, onNavigate, account }: Props) {
   return (
     <header className="nav">
       <nav className="nav__inner" aria-label="Main">
@@ -27,6 +30,7 @@ export function NavBar({ page, onNavigate }: Props) {
               {l.label}
             </button>
           ))}
+          {account}
         </div>
       </nav>
     </header>

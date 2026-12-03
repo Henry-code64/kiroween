@@ -124,17 +124,21 @@ export function migrateV2orV3(data: unknown): SaveData | null {
 }
 
 export function parseSave(raw: string | null): SaveData {
-  if (raw === null) return defaultSave()
+  return (raw === null ? null : readSave(raw)) ?? defaultSave()
+}
+
+/** Like `parseSave`, but null for unreadable data, so a caller can avoid overwriting it. */
+export function readSave(raw: string): SaveData | null {
   try {
     const data = renameStitches(JSON.parse(raw))
     const migrated = migrateV1(data) ?? migrateV2orV3(data)
     if (migrated) return migrated
     const parsed = schema.safeParse(data)
-    if (!parsed.success) return defaultSave()
+    if (!parsed.success) return null
     const save: SaveData = parsed.data
-    return isConsistent(save) ? save : defaultSave()
+    return isConsistent(save) ? save : null
   } catch {
-    return defaultSave()
+    return null
   }
 }
 

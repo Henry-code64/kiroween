@@ -14,4 +14,4 @@ No flashing or strobing effects, at any rate. Keep fades and transitions smooth.
 Use only assets we created or that are licensed for use. Record every asset (file, author or source, license) in `docs/ASSETS.md` when it is added. Do not add unlisted assets, fonts, sounds or models.
 
 ## Data
-Save data stays in the browser's local storage. No accounts, no personal data collected.
+Save data stays in the browser's local storage unless the player signs in. Signing in is optional: Supabase then holds the account's email address, password hash and the save, readable only by that player (row level security). Webcam data is never part of it. Only the publishable key goes in the app.
