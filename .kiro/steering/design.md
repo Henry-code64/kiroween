@@ -32,9 +32,9 @@ Direction: Pixel-art look: hard edges, no rounded corners, no blurry shadows. To
 
 ## Motion
 - `steps()` for movement, `ease-out` only for glows. Hover lifts 2px, press drops 2px and shrinks the shadow to 2px (`--press`).
-- The only entrance animation is the Home room intro (lamp glow 600ms, slime drop and squash), played once per page load. No other entrance animations.
+- The only entrance animations are the Home room intro (lamp glow 600ms, slime drop and squash), played once per page load, and the rift: it opens and closes over the room in under 1 second when a study session starts and when the timer changes between study and break. No other entrance animations.
 - Reusable classes: `.coin-pop` (+1 rises 16px in 4 steps), `.tick-down` (balance), `.stamp--land` (Owned stamp in 3 steps), `.dim` (room to 70% over 2s, ember eyes) and `.lunge` (400ms scale-up) on `.room-stage`.
-- Respect `prefers-reduced-motion`: no hops, wiggles, intro or lunge. Colour changes stay.
+- Respect `prefers-reduced-motion`: no hops, wiggles, intro, rift or lunge. Colour changes stay.
 - No flashing or strobing, ever.
 
 ## Do
