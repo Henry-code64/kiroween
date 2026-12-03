@@ -93,6 +93,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes.
 
 **T12. Save key tests** (R5, R9)
+- Status: done (run 20261203-112917)
 - Agent: tester
 - Depends on: T4
 - Files: src/pages/useGame.demo.test.ts

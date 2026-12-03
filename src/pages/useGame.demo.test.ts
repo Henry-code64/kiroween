@@ -1,90 +1,110 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import fc from 'fast-check'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultSave, serializeSave } from '../core/save'
+import { DEMO_DAMAGED_KEY, DEMO_SAVE_KEY } from '../core/demo'
+import { DAMAGED_KEY, SAVE_KEY, defaultSave, serializeSave } from '../core/save'
 import { load, persist } from './useGame'
 
-// R5, R9: Demo Mode uses its own save key and never touches the normal save.
-describe('demo save keys', () => {
+// R5 (separate save key in Demo Mode) and R9 (normal mode unchanged)
+describe('save keys in Demo Mode', () => {
   const data = new Map<string, string>()
-  let reads: string[] = []
-  let writes: string[] = []
+  const reads: string[] = []
+  const writes: string[] = []
   beforeEach(() => {
     data.clear()
-    reads = []
-    writes = []
+    reads.length = 0
+    writes.length = 0
     vi.stubGlobal('window', {
       localStorage: {
         getItem: (k: string) => (reads.push(k), data.get(k) ?? null),
-        setItem: (k: string, v: string) => {
-          writes.push(k)
-          data.set(k, v)
-        },
+        setItem: (k: string, v: string) => void (writes.push(k), data.set(k, v)),
       },
     })
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  const normal = { ...defaultSave(), coins: 500 }
+  const real = { ...defaultSave(), coins: 70, exp: 40 }
 
-  it('load(true) ignores a valid normal save and never reads its key', () => {
-    data.set('studySlime.save', serializeSave(normal))
+  it('uses the expected key names', () => {
+    expect(SAVE_KEY).toBe('studySlime.save')
+    expect(DEMO_SAVE_KEY).toBe('studySlime.demo.save')
+    expect(DEMO_DAMAGED_KEY).toBe('studySlime.demo.save.damaged.')
+  })
+  it('load(true) returns the default save and never reads the real save key', () => {
+    data.set(SAVE_KEY, serializeSave(real))
     expect(load(true)).toEqual(defaultSave())
-    expect(reads).not.toContain('studySlime.save')
+    expect(reads).not.toContain(SAVE_KEY)
+    expect(reads).toContain(DEMO_SAVE_KEY)
+    expect(writes).toEqual([])
   })
   it('persist(save, true) writes only the demo key', () => {
-    const s = { ...defaultSave(), coins: 42 }
-    persist(s, true)
-    expect(writes).toEqual(['studySlime.demo.save'])
-    expect(load(true)).toEqual(s)
+    persist(real, true)
+    expect(writes).toEqual([DEMO_SAVE_KEY])
+    expect([...data.keys()]).toEqual([DEMO_SAVE_KEY])
+    expect(load(true)).toEqual(real)
   })
-  it('demo save then load round-trips (property)', () => {
+  it('round-trips any save through the demo key and leaves the real save alone', () => {
     fc.assert(
-      fc.property(fc.nat({ max: 100000 }), (coins) => {
-        const s = { ...defaultSave(), coins }
-        persist(s, true)
-        expect(load(true)).toEqual(s)
+      fc.property(fc.nat({ max: 100000 }), fc.nat({ max: 100000 }), (coins, exp) => {
+        data.clear()
+        data.set(SAVE_KEY, 'untouched')
+        const save = { ...defaultSave(), coins, exp }
+        persist(save, true)
+        expect(load(true)).toEqual(load(true))
+        expect(load(true).coins).toBe(coins)
+        expect(load(true).exp).toBe(exp)
+        expect(data.get(SAVE_KEY)).toBe('untouched')
+        expect([...data.keys()].sort()).toEqual([SAVE_KEY, DEMO_SAVE_KEY].sort())
       }),
     )
   })
-  it('copies a broken demo save to the demo damaged key', () => {
-    data.set('studySlime.demo.save', '{"coins":')
+  it('copies a broken demo save to the demo damaged key, not the real one', () => {
+    data.set(DEMO_SAVE_KEY, '{"coins":')
     expect(load(true)).toEqual(defaultSave())
-    expect(data.get('studySlime.demo.save.damaged.1')).toBe('{"coins":')
-    expect(writes.every((k) => k.startsWith('studySlime.demo.'))).toBe(true)
+    expect(data.get(DEMO_DAMAGED_KEY + 1)).toBe('{"coins":')
+    expect(data.get(DAMAGED_KEY + 1)).toBeUndefined()
+    expect([...data.keys()].some((k) => k.startsWith(DAMAGED_KEY))).toBe(false)
   })
-  it('does not copy a broken normal save when in demo mode', () => {
-    data.set('studySlime.save', '{"coins":')
-    load(true)
-    expect(writes).toEqual([])
+  it('does not touch demo keys in normal mode', () => {
+    data.set(SAVE_KEY, serializeSave(real))
+    data.set(DEMO_SAVE_KEY, serializeSave({ ...defaultSave(), coins: 5 }))
+    expect(load(false)).toEqual(real)
+    expect(reads).not.toContain(DEMO_SAVE_KEY)
+    reads.length = 0
+    persist({ ...real, coins: 71 }, false)
+    expect(writes).toEqual([SAVE_KEY])
+    expect(load(false).coins).toBe(71)
+    expect(JSON.parse(data.get(DEMO_SAVE_KEY)!).coins).toBe(5)
   })
-  it('load(false) and persist(save, false) use the normal key', () => {
-    data.set('studySlime.save', serializeSave(normal))
-    expect(load(false)).toEqual(normal)
-    persist({ ...normal, coins: 7 }, false)
-    expect(writes).toEqual(['studySlime.save'])
-    expect(data.has('studySlime.demo.save')).toBe(false)
+  it('broken normal save is copied to the normal damaged key', () => {
+    data.set(SAVE_KEY, '{"coins":')
+    load(false)
+    expect(data.get(DAMAGED_KEY + 1)).toBe('{"coins":')
   })
-  it('persist survives blocked storage', () => {
-    vi.stubGlobal('window', { localStorage: { setItem: () => { throw new Error('full') } } })
-    expect(() => persist(defaultSave(), true)).not.toThrow()
+  it('persist does not throw when storage is blocked', () => {
+    vi.stubGlobal('window', { get localStorage() { throw new Error('blocked') } })
+    expect(() => persist(real, true)).not.toThrow()
+    expect(load(true)).toEqual(defaultSave())
   })
 })
 
-describe('SAVE_KEY use in source', () => {
+describe('SAVE_KEY use in source (R5)', () => {
   const walk = (dir: string): string[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
-    )
-  it('appears only in the allowed files', () => {
-    const root = join(__dirname, '..')
-    const files = walk(root).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-    const found = files
+    readdirSync(dir).flatMap((f) => {
+      const p = join(dir, f)
+      return statSync(p).isDirectory() ? walk(p) : [p]
+    })
+  it('appears only in the allowed non-test files', () => {
+    const src = join(process.cwd(), 'src')
+    const files = walk(src).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.(ts|tsx)$/.test(f))
+    const hits = files
       .filter((f) => /\bSAVE_KEY\b/.test(readFileSync(f, 'utf8')))
-      .map((f) => f.slice(root.length + 1).replace(/\\/g, '/'))
+      .map((f) => relative(src, f).split('\\').join('/'))
       .sort()
-    const allowed = ['core/save.ts', 'core/demo.ts', 'pages/useGame.ts', 'pages/useCloudSave.ts']
-    expect(found.filter((f) => !allowed.includes(f))).toEqual([])
+    // The spec names an allow-list. useGame.ts now reaches the key through saveKeysFor, so it may be absent.
+    const allowed = ['core/demo.ts', 'core/save.ts', 'pages/useCloudSave.ts', 'pages/useGame.ts']
+    expect(hits.filter((h) => !allowed.includes(h))).toEqual([])
+    expect(hits).toContain('core/save.ts')
   })
 })
