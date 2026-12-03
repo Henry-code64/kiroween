@@ -171,6 +171,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes and the file has at least 5 tests.
 
 **T19. Overlay source tests** (R1, R9, R10, R11, R13)
+- Status: done (run 20261203-194850)
 - Agent: tester
 - Depends on: T21
 - Files: src/overlay/main.test.ts
