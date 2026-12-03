@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { setTrayTooltip } from './core/desktopBridge'
 import { formatTrayTooltip } from './core/trayTooltip'
-import { NavBar } from './components/NavBar'
+import { NavBar, pageTitle } from './components/NavBar'
 import { useDesktopLink } from './desktop/useDesktopLink'
 import type { WebcamConsent } from './desktop/useDesktopLink'
 import type { PageId } from './components/NavBar'
@@ -53,6 +53,10 @@ export function App() {
     setTrayTooltip(running ? formatTrayTooltip(remaining) : '')
   }, [running, remaining])
 
+  useEffect(() => {
+    document.title = pageTitle(page)
+  }, [page])
+
   return (
     <>
       <NavBar page={page} onNavigate={setPage} account={<Account cloud={cloud} />} />
@@ -67,7 +71,7 @@ export function App() {
           onConsentOpenChange={setConsentOpen}
           onConsent={setWebcam}
         />
-      ) : <Shop store={store} />}
+      ) : <Shop store={store} onNavigate={setPage} />}
     </>
   )
 }

@@ -111,6 +111,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs the tests: owned text for each kind with no price or "coins" (property test over kinds), `buyLabel` for every state with the exact difference (property test), `pickSelected([], '')` is null, `Shop` markup with 0 coins has the notice and with 130 coins does not, an empty sub-category renders without throwing, the Room tab has a select and the Clothes tab has none. If `Shop` cannot be imported in node, test the notice texts through `shopDetail.ts` instead and say so in the final report. `npm run build` passes.
 
 **T10. Privacy note, skip link and page titles** (R14, R15, R16)
+- Status: done (run 20261203-100824)
 - Agent: frontend
 - Depends on: T5, T9
 - Files: `src/pages/Account.tsx`, `src/components/NavBar.tsx`, `src/components/NavBar.test.ts`, `src/App.tsx`

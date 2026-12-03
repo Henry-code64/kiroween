@@ -78,6 +78,9 @@ function AccountDialog({ mode, cloud, onMode, onClose }: DialogProps) {
     <dialog ref={ref} className="confirm" aria-labelledby="account-title" onClose={onClose}>
       <form className="account-form" onSubmit={(e) => void submit(e)}>
         <h2 id="account-title">{TITLES[mode]}</h2>
+        {(mode === 'signIn' || mode === 'signUp') && (
+          <p className="small muted">Optional. We store your progress and your sign-in email. We never send or save anything from your camera.</p>
+        )}
         {mode !== 'newPassword' && (
           <label>
             Email
