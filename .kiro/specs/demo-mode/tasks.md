@@ -133,6 +133,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes (the loop script runs it). The file has at least 4 tests.
 
 **T17. Coverage review** (R1 to R11)
+- Status: done (run 20261203-113856)
 - Agent: tester
 - Depends on: T8, T9, T10, T11, T12, T13, T14, T15, T16
 - Files: src/pages/demoCoverage.test.ts
