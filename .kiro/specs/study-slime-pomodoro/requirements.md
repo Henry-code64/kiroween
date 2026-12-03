@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Study Slime is a virtual pet study timer. A slime lives in an isometric room on the Home page. A Pomodoro-style timer sits beside the room (below it on narrow screens). An optional webcam check classifies whether the user is focused. Finishing a study session earns coins and unlocks a random accessory. Coins are spent in a separate Shop page on furniture and decor for the room. Everything runs in the browser and is saved in `localStorage`. There are no accounts and no backend.
+Study Slime is a virtual pet study timer. A slime lives in an isometric room on the Home page. A Pomodoro-style timer sits beside the room (below it on narrow screens). An optional webcam check classifies whether the user is focused. Finishing a study session earns coins and unlocks a random accessory. Coins are spent in a separate Shop page on furniture and decor for the room. The App runs in the browser and saves to `localStorage`. Signing in with email and password is optional and also saves the game to Supabase.
 
 This document describes the app as it is built today: the Vite, React and TypeScript app in `src/`. The earlier vanilla JavaScript version in `pomodoro/` and `legacy/` is out of scope.
 
@@ -215,7 +215,9 @@ Related specs: the desktop companion is covered by `.kiro/specs/desktop-companio
 5. THE App SHALL migrate saves of versions 1, 2 and 3. Version 1 SHALL keep coins, EXP, level, energy and pet colour and get the starter room. Versions 2 and 3 SHALL get an empty `wornItems`. THE old currency name `stitches` SHALL be read as `coins`.
 6. IF `localStorage` is blocked or full, THEN THE App SHALL keep running with the in-memory game and SHALL NOT show an error.
 7. THE App SHALL keep one game store. THE UI and the canvas SHALL read it and send actions to pure reducers in `src/core`.
-8. THE App SHALL collect no personal data and use no accounts.
+8. THE App SHALL be fully usable without an account. Accounts are optional email and password sign-in through Supabase, with password reset by email.
+9. WHEN a player signs in, THE App SHALL load their online Save, or upload the browser Save if they have none. It SHALL never copy one account's Save into another, nor overwrite an online Save it cannot read.
+10. WHILE signed in, THE App SHALL upload each change. WHEN the player signs out, THE App SHALL upload first and then reset the browser Save.
 
 ### Requirement 12: Accessibility and motion
 

@@ -576,3 +576,23 @@
   display: grid;
   gap: var(--space);
 }
+
+/* ---------- Account dialog (shares .confirm) ---------- */
+.account-form {
+  display: grid;
+  gap: calc(var(--space) * 2);
+}
+
+.account-form label {
+  display: grid;
+  gap: var(--space);
+}
+
+.account-form input {
+  min-height: 48px;
+  padding: 0 var(--space);
+  background: var(--night);
+  border: var(--border);
+  color: var(--bone);
+  font: inherit;
+}

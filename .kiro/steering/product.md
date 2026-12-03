@@ -8,7 +8,7 @@ A virtual pet study timer website with a slime pet. The pet lives in an customiz
 - Distracted is when the camera is detecting user doing something else beside being focused
 - Away is when the user is not seen on the screen. 
 
-User is awarded with coins when finishing a study session. These are spent in a separate Shop page furniture and clothes for the pet. Progress is saved locally in the browser. No accounts, no backend. A desktop wrapper around the same web code is a possible stretch goal.
+User is awarded with coins when finishing a study session. These are spent in a separate Shop page furniture and clothes for the pet. Progress is saved locally in the browser. Optional email and password sign-in also saves it online (Supabase). A desktop wrapper around the same web code is a possible stretch goal.
 
 
 ## Core loop

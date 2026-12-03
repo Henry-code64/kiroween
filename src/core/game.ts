@@ -73,11 +73,15 @@ export type GameAction =
   | { type: 'useStyle'; id: string }
   /** Developer tools only (`?dev`): add coins without studying. */
   | { type: 'grantCoins'; amount: number }
+  /** Replaces the whole game with an already validated save (cloud load, sign-out). */
+  | { type: 'load'; save: SaveData }
 
 /** Pure reducer. Any action that is not allowed returns the same state object. */
 export function gameReducer(state: SaveData, action: GameAction): SaveData {
   const withPlaced = (next: SaveData['placedItems'] | null) => (next ? { ...state, placedItems: next } : state)
   switch (action.type) {
+    case 'load':
+      return action.save
     case 'buy': {
       const item = catalogItem(action.id)
       if (!item || shopState(state, item) !== 'default') return state

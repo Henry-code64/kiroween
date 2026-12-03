@@ -1,7 +1,7 @@
 # Tech
 
 ## Stack
-Vite, React, TypeScript, plain Canvas 2D for the room and pet (no game engine). Vitest for unit tests, fast-check for property-based tests. Teachable Machine model via TensorFlow.js, in-browser only. Persistence in localStorage.
+Vite, React, TypeScript, plain Canvas 2D for the room and pet (no game engine). Vitest for unit tests, fast-check for property-based tests. Teachable Machine model via TensorFlow.js, in-browser only. Persistence in localStorage, plus optional Supabase (email and password sign-in, one `saves` row per user, `supabase/schema.sql`).
 
 ## Rules
 - TypeScript `strict` stays on. No `any` without a comment explaining why.
