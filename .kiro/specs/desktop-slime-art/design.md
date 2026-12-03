@@ -1,106 +1,136 @@
 # Desktop slime art: design
 
-Idea: the roaming desktop pet (`pet.html`, `src/overlay`) shows the same layered slime as the website room, and does less work while idle. Colour, type, shape and motion rules come from `.kiro/steering/design.md` and are not changed here. The overlay has no new colour, font, asset or setting.
+Read `requirements.md` first. R numbers below point to it.
 
-Check on start: `pgrep -fl agent-loop.py` was refused in this run, so the designer could not confirm that no loop is running. Demo Mode is finished (T1 to T17 done). This file is the only file written; the loop script that started this run owns the folder.
+## Approach
 
-## What the player sees
+Keep `SlimeActor` (movement) and `main.ts` (drawing, input, loop). Swap the placeholder drawing for the room's art, add small pure functions in `src/core` for the new rules, and make the loop stop when nothing changes. Each step keeps `npm run build` and `npm test` green, so old exports stay until the last build task removes them.
 
-| Before | After |
-| ------ | ----- |
-| A 22x9 placeholder blob, drawn by `slimeSprite.ts`. | The room slime: body, face and mouth layers from `src/assets/slime/`, the same pixels as the website room. |
-| One facing mirrored left or right. | Four facings. Walking up shows the back (no eyes, mouth or moustache). Down-right is the mirrored art. |
-| Static pose. | Frames 1 and 2 swap every second, and the slime blinks like the room slime. |
-| Angry has a glow. | Angry uses the `eye-angry` art. No glow, no colour wash. |
-| Slime picks a new waypoint on each website update. | It keeps walking to its current target. |
-| Reduced motion is not handled. | Static pose, see "Reduced motion". |
+## Art and size (R1, R2)
 
-Everything else the player does stays: roam, pauses, drag, fall, happy on click, dizzy on 5 quick clicks, march to the centre when angry, walk home, sleep in the room miniature, tray items "Send home", "Let slime out" and "Roam while studying", bubble text and click-through.
+Art: 64x64 parts, feet on `SLIME_PIVOT` (33,53). Mirrored art flips the whole canvas, so its pivot x is `64 - 33 = 31` (same rule as `RoomCanvas.drawSlime`).
 
-## Size and layout (for the animator)
+`src/core/overlayLayout.ts` changes (core cannot import `src/room`, so the art numbers are copied and a test compares them to `slimeArt.ts`):
 
-The stage canvas stays low resolution: 1 logical pixel = `PIXEL_SCALE` (2) CSS pixels, drawn with `image-rendering: pixelated`.
+```ts
+export const SLIME_SCALE = 1                       // logical px per art px
+export const SLIME_ART_PX = 64                     // = SLIME_ART
+export const SLIME_PIVOT_PX = { x: 33, y: 53 } as const // = SLIME_PIVOT
+export const SLIME_ROOM_SCALE = 0.5                // = slimeArt SLIME_ROOM_SCALE
+export const MINI_SCALE = (SLIME_ROOM_SCALE * ROOM_SCALE) / (PIXEL_SCALE * SLIME_SCALE) // 0.25
+export const SLIME_SIZE: Size = { w: 46, h: 42 }   // body box, art x 10..56, y 11..53
+```
 
-- Full size: 1 art pixel = 1 logical pixel = 2 CSS pixels. The 64x64 part is 128x128 CSS pixels. The idle body (x 10 to 56, y 11 to 54) is about 92x86 CSS pixels, close to the old 132x54. Use whole numbers only. `SLIME_SCALE` is 1, never a fraction.
-- Hit box and `SLIME_SIZE`: the body, not the empty canvas. Use `{ w: 46, h: 43 }` logical pixels. `SLIME_HIT_MARGIN` stays, so a thin click edge is forgiving. Do not use the full 64x64: the empty corners would catch clicks that should pass to the desktop.
-- Feet: the art pivot is `SLIME_PIVOT` (33, 53), which sits on the body's horizontal centre. Mirrored art flips around the 64 px canvas, so its pivot x is 64 - 33 = 31. Draw with the mirrored pivot, or the slime jumps 2 logical pixels when it turns.
-- Miniature: inside the room one art pixel is `SLIME_ROOM_SCALE` (0.5) room pixel, as in the website room. `MINI_SCALE` = `SLIME_ROOM_SCALE * ROOM_SCALE / PIXEL_SCALE` = 0.25 of full size. The sleeping body is about 23x21 CSS pixels, so the 168x156 miniature still reads as a room with a slime in it. Keep the sleep spot at `REST_FEET`.
-- Door, study spot, angry centre and the bubble anchor all use the new `SLIME_SIZE`, so they follow without new numbers. The bubble stays 8 CSS px above the top of the hit box (the body top, not the canvas top).
-- Slime stays fully on the work area and never overlaps the room miniature unless it is walking in or out of the door (existing roam rules).
-- Book (`drawBook`) and sleep Z (`drawZ`) stay. Move the book to the new hand position: beside the feet, at the facing side, 1 art pixel below the body bottom.
+Box and feet: `feetToPos` and `posToFeet` already use the bottom centre of `SLIME_SIZE`, which is the pivot. Art top-left on the stage is `feet - pivot * scale` (pivot x is 31 when mirrored). Everything else (`studySpot`, `screenCentre`, `doorOutsideFeet`, `clampBoxToArea`, `groundFor`, bubble anchor from `actor.box()`) reads `SLIME_SIZE` and needs no edit.
 
-## Faces and poses
+Inside the miniature: `drawArtSlime` at `SLIME_ROOM_SCALE * ROOM_SCALE` canvas px per art px (0.5), feet at `roomFeetInCanvas()`. The slime shrinks from 1 to `MINI_SCALE` (0.25 logical = 0.5 CSS px per art px) during the trip; `tripScale` is unchanged.
 
-| State | Eyes | Body | Notes |
-| ----- | ---- | ---- | ----- |
-| walk, idle, study | `idle` (neutral) | `base-idle` | Mouth: the slime's idle mouth pick, as in the room. |
-| happy (click) | `happy` | `base-idle` | Short hop stays (not in reduced motion). |
-| angry | `angry` | `base-idle` | No glow, no ember colour. Marches to the screen centre. |
-| sad | `cry` / sad mouth | `base-idle` | Existing sad state. |
-| sleep (in miniature) | `closed` | `base-idle` | Frame 1 and 2 swap, Z rises as now. |
-| dizzy | `idle` | `base-idle` | No art exists. Keep the left-right spin (facing alternates downLeft, downRight). |
-| held (drag) | `idle` | `base-hold-front` | Arms out. Facing down while held. |
+## New pure code in `src/core` (frontend)
 
-Facing rules (one pure, tested function):
-- Compare the movement vector with a small dead zone. Right and down gives `downRight`, left and down `downLeft`, right and up `upRight`, left and up `upLeft`.
-- Still: keep the last facing. Reacting (happy, dizzy, held, angry, sad) and sleeping: face down (keep the last left or right).
-- Study sitting by the room faces down, towards the player.
-- The facing changes only when the horizontal or vertical part of the move is clearly larger than the dead zone, so a slime walking straight left does not flicker between down and up.
+`overlayFacing.ts` (R4)
+```ts
+import type { Facing as SlimeFacing } from './slime'
+export function moveFacing(dx: number, dy: number, last: SlimeFacing): SlimeFacing
+export function faceDown(last: SlimeFacing): SlimeFacing   // downLeft or downRight, same side as last
+```
+Side: right if dx > 0.01, left if dx < -0.01, else the side of `last` (`downRight` and `upRight` are right). Up if dy < -0.01 and `-dy * 2 >= |dx|`. Both under 0.01: return `last`.
 
-## Motion
+`overlayLook.ts` (R3, R13)
+```ts
+export type FaceKind = 'idle' | 'happy' | 'angry' | 'sad' | 'closed'
+export function faceFor(state: PetState): FaceKind   // sleep -> closed; happy/angry/sad as named; rest, held, dizzy, study, walk, idle -> idle
+export function overlayLook(face: FaceKind, facing: SlimeFacing, frame: Frame, opts: { held: boolean; blinking: boolean }): SlimeLook
+```
+`overlayLook` calls `slimeLayers(mood, facing, frame, VARIANT, [], opts.held, blinking)` with `VARIANT = { idleMouth: 'happy', angryMouth: 'neutral' }`. Mood is `idle` for idle and closed, otherwise the same name. Closed passes `blinking = true` (idle mood can blink, so `eye-closed` is chosen). Blink for the other faces passes `opts.blinking` (`slimeLayers` itself ignores it for angry and sad).
 
-- Frame swap: 1 and 2 swap every second. Blink uses `nextBlinkDelay` and `BLINK_HOLD_MS`. Both are discrete swaps of art, not fades, and are slow (once per second at most for frames, seconds apart for blinks). No flashing.
-- Movement keeps `steps()`-like pixel motion: the slime moves in whole logical pixels, no sub-pixel blur.
-- Hops, squash and dizzy spin stay.
-- Frame rate: about 30 fps while moving, animating or showing a bubble; about 5 fps when still. When the slime is home, asleep in the miniature and the overlay is hidden: no draw, no timer. `comeOut` restarts the loop, and the first frame after the restart uses a fresh time so the slime does not jump.
-- Redraw cost: clear and redraw only the box that covers the old and new slime, plus the book. The room canvas is untouched.
+`overlayAnim.ts` (R5, R12)
+```ts
+export const FRAME_MS = 1000
+export function frameAt(nowMs: number, reduced: boolean): Frame            // reduced -> 1
+export interface BlinkState { startAt: number }
+export function initBlink(nowMs: number, rand: () => number): BlinkState    // startAt = now + nextBlinkDelay(rand)
+export function stepBlink(s: BlinkState, nowMs: number, rand: () => number, enabled: boolean): { state: BlinkState; blinking: boolean }
+```
+`blinking` is true when `enabled` and `startAt <= now < startAt + BLINK_HOLD_MS`. When `now >= startAt + BLINK_HOLD_MS`, or when not enabled, `startAt` is set to `now + nextBlinkDelay(rand)`. No clock and no `Math.random` inside: main passes `performance.now()` and a seeded `makeRng`.
 
-## Reduced motion (`prefers-reduced-motion: reduce`)
+`overlayLoop.ts` (R9, R11)
+```ts
+export const FRAME_ACTIVE_MS = 33
+export const FRAME_IDLE_MS = 200
+export function loopDelay(i: { animating: boolean; bubbleOn: boolean; blinking: boolean; atHome: boolean; hidden: boolean }): number | null
+// null when atHome && hidden. 33 when animating || bubbleOn || blinking. Else 200.
+export function frameDt(lastMs: number | null, nowMs: number): number   // 0 when lastMs is null (after a stop); else clamp((now-last)/1000, 0, 0.25)
+export function slimeDrawRect(feet: Vec, scale: number, hopPx: number): Rect
+// whole numbers; covers art box [feet.x - 35*scale, feet.x + 35*scale] x [feet.y - 53*scale - hop, feet.y + 11*scale] (35 covers both pivot sides and the book), plus 1 px each side.
+```
+`hitTest.ts` gets (R10):
+```ts
+export function releaseDelay(s: InteractiveState, nowMs: number, holdMs = HIT_HOLD_MS): number | null
+// null when not interactive; otherwise max(0, s.lastOverMs + holdMs - nowMs)
+```
 
-- No roaming, no hop, no spin, no blink, no frame swap, no squash, no Z rise, no march.
-- Static pose: frame 1, idle face, facing `downLeft`, standing at its current spot.
-- Click still gives happy (face change only, no hop). Five quick clicks still show the bubble but the face stays idle, with no spin.
-- Drag, drop and "Send home" still work. Dragging moves the slime with the pointer. Drop places it at the drop spot with no fall. "Send home" and an angry march place it at the end point (door, centre) at once and then go in or stand there. Colour and face changes stay.
-- Sleeping in the miniature: closed eyes, frame 1, one still Z.
-- Read the setting on start and on change (`matchMedia` listener), not each frame.
+## Actor (`src/overlay/actor.ts`, animator)
 
-## States
+Additive first, cleanup last.
 
-- **Loading:** until the parts for the current look are loaded, draw no slime at all. Never draw a body without its face (`composeSlime` skips parts that are not ready). Call `preloadSlime` on start; on each load, redraw once. Click-through works as normal and the bubble can show. No spinner.
-- **Error:** if a face part fails to load, draw the body alone. If the body fails, draw nothing and show the bubble "Couldn't load my art. Restart the desktop slime." once. The tray menu still works.
-- **Empty (website not connected):** the slime roams and the bubble says "Open the website to study with me", as today. Click shows the same line.
-- **Offline (website closed or link lost):** the slime keeps roaming and the bubble "Website closed" shows for 6 seconds, as today. The timer line reads "No session running". Nothing new to learn.
-- **Hidden at home:** nothing drawn, nothing waking the CPU.
+- `reducedMotion = false` public field.
+- `look: SlimeFacing = 'downLeft'` public field. After each `update` that moved the box (not falling, not held), `look = moveFacing(newPos - oldPos, look)`. While held, reacting (`happy`, `sad`, `dizzy`, `angry` with no target) or inside, `look = faceDown(look)` in `pose()` (the field keeps the last real direction). During `entering` or `leaving` the direction is the sign of the path segment: entering goes `out -> door -> rest`, leaving is the reverse, so `moveFacing(to - from)` of that segment.
+- `Pose` gains `look: SlimeFacing`, `faceKind: FaceKind` (`faceFor(state)`, or `closed` when inside or when entering past 1.5), `held: boolean`. Old fields stay until the cleanup task (then `facing`, `ember`, `squashX`, `squashY` and `face` go; `facing` of roam, `1 | -1`, stays as a private input for `stepRoam`, and the book side comes from `look`).
+- Dizzy: `look` alternates `downLeft` and `downRight` every `DIZZY_SPIN_MS` (150) unless `reducedMotion`.
+- `hop` is false when `reducedMotion`.
+- `setView(state)`: `if (state === this.view.state) return`; else set state and clear `target` (R7).
+- Reduced motion in `update` (R12), checked after the held and reaction handling:
+  - falling: place at `groundFor(...)`, `falling = null`.
+  - `entering`: `trip = { phase: 'inside', progress: 0 }`; `leaving`: `trip = INITIAL_TRIP` and `pos = feetToPos(doorOutsideFeet)`.
+  - outside, wants the room: `pos = feetToPos(doorOutsideFeet)`, then `trip = inside`.
+  - outside, `study` without roam: `pos = studySpot`; `angry`: `pos = screenCentre`; `idle`, `walk`, study with roam: no move. `moved` stays false.
+  - Positions go through `clampBoxToArea`.
+- `animating(now)` is unchanged (it is false in reduced motion unless held or reacting).
 
-## Keyboard and pointer
+## Drawing (`src/overlay/main.ts`, animator)
 
-The overlay is click-through and has no keyboard focus in normal use. Everything the pointer does has a keyboard path through the tray menu: "Send home", "Let slime out", "Roam while studying". Only the bubble is a focusable control. It keeps the 3px `--lamp` focus outline with 2px offset, 44px minimum height and hover border in `--lamp`. The slime cursor stays `grab` and `grabbing`.
+`slimeCanvas.ts` gets:
+```ts
+export function drawArtSlime(ctx, look: SlimeLook /* core */, feetX, feetY, scale, onLoad: () => void): void
+// composeSlime(look, onLoad) then drawImage at (round(feetX - pivotX*scale), round(feetY - 53*scale), 64*scale, 64*scale), smoothing off.
+export function drawBook(ctx, feetX, feetY, facing, scale = 1, gap = 13)   // gap is new and optional
+```
+The overlay calls `drawBook(ctx, x, y, side, SLIME_SCALE, 28)`.
 
-## CSS (`src/overlay/overlay.css`)
+Render per frame (R1, R5, R9, R13):
+1. `pose = actor.pose(now)`; `frame = frameAt(now, reduced)`; blink from `stepBlink(blink, now, rng, !reduced && canBlinkFace && front)`.
+2. `look = overlayLook(pose.faceKind, pose.look, frame, { held: pose.held, blinking })`.
+3. `hop = pose.hop && floor(now / 180) % 2 === 1 ? 2 : 0`.
+4. Key = rounded feet, scale, `look.layers.join()`, `look.mirror`, hop, book flag. If equal to last key, draw nothing.
+5. Else: clear `slimeDrawRect(lastFeet, lastScale, lastHop)` (if any), draw the new slime, draw the book when studying and sitting, store the new draw state. `layout()` resets the stored draw state and clears the whole canvas once.
+6. The miniature canvas keeps its own key `in|zFrame|frame`. It clears and redraws the whole (small) miniature canvas as today, and draws the slime with `overlayLook('closed', 'downLeft', frame, ...)` and the `z` above its head (`rest.y - 30`).
+7. `preloadSlime(() => { lastKey = ''; lastRoomKey = '' })` once at start so late images trigger a redraw.
+8. Remove `colour` and every use of `SLIME_SCALE` as a drawing multiplier other than the book and hop.
 
-No change in `src/styles/`. In `overlay.css`:
-- Keep the transparent page, the bubble style and the cursor rules as they are.
-- Keep `canvas { image-rendering: pixelated }`. Add no animation, glow, filter or blur.
-- No `opacity` on text. The bubble uses `--bone` on `--wall` with `var(--border)` and `var(--shadow)`.
+## Loop and input (`src/overlay/main.ts`, animator)
 
-## Component and code changes for the other agents
+- `running`, `timer` and `lastTime: number | null` module state.
+- `frame()`: `dt = frameDt(lastTime, now)`; `lastTime = now`; update, `evalInteractive`, render, bubble; `delay = loopDelay({ animating, bubbleOn, blinking, atHome: actor.atHome, hidden: document.visibilityState === 'hidden' })`. Null: `running = false; lastTime = null; return`. Else `timer = setTimeout(frame, delay)`.
+- `wake()`: if `running`, return. Else `running = true; lastTime = null; frame()`. Called from `handle` (every message), `pointerdown`, `mousemove`, and `visibilitychange` when visible.
+- Remove `setInterval(() => evalInteractive(...), 50)`. In `evalInteractive`, after `interactiveStep`, clear `releaseTimer`; when `interactive.interactive && !over`, set `releaseTimer = setTimeout(() => evalInteractive(performance.now()), releaseDelay(interactive, now) ?? 0)`. Frames and mouse events already call `evalInteractive`, which covers the slime walking under a still cursor and the 100 ms hold.
+- Reduced motion: `const reduce = matchMedia('(prefers-reduced-motion: reduce)')`; set `actor.reducedMotion = reduce.matches` at init and on `change` (then `lastKey = ''`, `wake()`).
 
-Animator (`src/**` only):
-1. `src/core/overlayLayout.ts`: `SLIME_SCALE` 1, `SLIME_SIZE` `{ w: 46, h: 43 }`, `MINI_SCALE` 0.25 (derived from `SLIME_ROOM_SCALE`). Update the comments that mention the 22x9 placeholder.
-2. New pure function for facing in `src/core` (movement vector, last facing, reacting flag).
-3. `src/room/slimeCanvas.ts` or the overlay renderer: draw with `slimeLayers`, `composeSlime`, `preloadSlime`, at pivot (33, 53) or (31, 53) when mirrored. Keep `drawBook` and `drawZ`. Remove `slimeSprite.ts` code only if unused.
-4. `src/overlay/main.ts`: partial clear, drop the 50 ms hit-test interval in favour of the frame loop plus mouse events (keep the 100 ms hold and the slime-under-still-cursor case), stop and restart the loop at home, `matchMedia` for reduced motion, no `ember` glow.
-5. `src/overlay/actor.ts`: `setView` with the same state keeps the target.
+## Tests plan
 
-Tester: tests listed in the task, plus the facing dead zone, mirrored pivot, reduced-motion placement at the end point, and the static pose (frame 1, idle, `downLeft`).
+Pure core tests sit next to each new file. Overlay tests import `SlimeActor` (it has no DOM) and run `update` with fixed `dt` and `now`. `main.ts` cannot run under Vitest (DOM, canvas), so its rules are checked by reading the source as text, as `Home.test.ts` does. Property tests (fast-check): facing is always valid; dirty rect always contains the art box; slime box stays on screen and out of the miniature; `frameDt` is within 0 to 0.25.
 
-## Do not change
+## Who writes what
 
-- Colours, tokens, fonts, bubble copy and tray labels.
-- Accessories on the desktop pet, the timer window, focus reactions from the website, the new room art in the miniature, several monitors.
-- `desktop/**`, package files, timer, coins, saves, webcam and cloud code.
-- Click-through: only the slime body, the bubble and the room miniature catch clicks.
+| Area | Agent |
+| ---- | ----- |
+| New and changed pure code in `src/core` | frontend |
+| `src/overlay/actor.ts`, `src/overlay/main.ts`, `src/room/slimeCanvas.ts`, deleting `src/room/slimeSprite.ts` | animator |
+| Test files | tester |
 
-## Owner check (U1)
+## Order and files
 
-On the Mac run `npm run desktop:dev`. Check roam in all four directions (back view when going up), drag and drop, five quick clicks, right-click "Send home", "Let slime out", and that clicks pass through everywhere else. Turn on Reduce motion in macOS settings and check the static pose, drop and "Send home". Compare CPU in Activity Monitor before and after, with the slime still and with it hidden at home.
+T1 to T6 and T7 touch different files and may run together (T6 reads `overlayLayout.ts` after T1). T8 follows T1, T3 and T4. T9 and T10 both edit `main.ts`, so T10 runs after T9. T11 (cleanup) runs last among build tasks. Test tasks follow the code they cover. No two tasks that can run at the same time share a file.
+
+## UI direction
+
+No new UI. The bubble, the hit margin and the cursor classes stay. Nothing warm or green is added; the art carries its own colours. This matches `design.md` in steering (hard edges, no glow, no blur).
