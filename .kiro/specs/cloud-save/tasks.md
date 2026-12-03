@@ -13,7 +13,7 @@ Every code task ends with `npm test` and `npm run build` passing. Start only aft
 - U5. After T1 is done, read `supabase/migrations/20260601000000_create_saves.sql` and apply it to the Supabase project.
 - U6. Two-account RLS test in the Supabase dashboard or SQL editor: user A cannot select, insert or update user B's row; the anon role gets no rows. Record the result.
 - U7. Turn on email magic links in Supabase, check the email sending limits, and add the Vercel and local URLs to the allowed redirect URLs.
-- U8. Apply the steering wording changes from `requirements.md`, and confirm the cloud save is added to a scope tier.
+- U8. Done: the steering wording is applied and cloud save is in a scope tier.
 - U9. Done: the five questions are answered (D1 to D5).
 - U10. Check the account panel by hand in a browser: keyboard, focus, offline, sign in, the 50 and 200 coins choice, logout with both answers, a second account on the same device, and delete.
 
