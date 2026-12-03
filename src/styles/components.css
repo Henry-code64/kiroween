@@ -377,3 +377,15 @@
   background: var(--wall-light);
   border-bottom-color: var(--lamp);
 }
+
+/* ---------- Demo label (not interactive) ---------- */
+.demo-label {
+  max-width: 1120px;
+  margin: var(--space) auto;
+  padding: var(--space) calc(var(--space) * 2);
+  border: var(--border);
+  border-radius: 0;
+  background: var(--wall);
+  color: var(--bone);
+  font: 700 16px/1.6 var(--font-body);
+}

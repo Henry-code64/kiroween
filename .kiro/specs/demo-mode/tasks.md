@@ -52,6 +52,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm run build` passes. `src/pages/Home.test.ts` passes unchanged.
 
 **T7. Label style** (R4)
+- Status: done (run 20261203-112340)
 - Agent: designer
 - Files: src/styles/components.css
 - Do: Add one flat `.demo-label` rule as described under "UI direction" in design.md: `var(--font-body)`, 14px or larger, `var(--bone)` text, `var(--wall)` background, `var(--border)`, `border-radius: 0`, padding and margin from `var(--space)` multiples, no animation, no shadow, no opacity, no `!important`, no raw hex.
