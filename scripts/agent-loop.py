@@ -98,7 +98,9 @@ PROTECTED = re.compile(r"(^|/)\.env|^\.kiro/(agents|steering|skills|hooks)/|^scr
 TASK_FORMAT = (
     "\n\nIn tasks.md write each task as a line '**T1. Title** (R1)' followed by '- Agent: <one of frontend, backend, "
     "designer, animator, tester>', '- Depends on: T1, U1' when it needs something first, '- Files:', '- Do:' and '- Check:'. "
-    "Exactly one agent per task. Write things only the user can do as '- U1. ...'. Put any final coverage review last, "
+    "Exactly one agent per task. Every file a task lists must be one its agent may write: backend only src/cloud/ and "
+    "supabase/migrations/; designer only src/styles/; frontend src/ except src/styles/, src/cloud/, src/assets/ and slime files; "
+    "animator src/, for slime files, assets and motion; tester only src/ test files. Pure code in src/core/ is frontend work. Write things only the user can do as '- U1. ...'. Put any final coverage review last, "
     "with agent tester, depending on the last build task."
 )
 HOW = (
