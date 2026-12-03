@@ -1,10 +1,21 @@
 import { useEffect, useReducer } from 'react'
 import { gameReducer } from '../core/game'
-import { SAVE_KEY, parseSave, serializeSave } from '../core/save'
+import { DAMAGED_KEY, SAVE_KEY, parseSave, readSave, serializeSave } from '../core/save'
 
-function load() {
+/** Copies an unreadable save to the first free key. The same text is never copied twice. */
+function keepDamaged(raw: string) {
+  const storage = window.localStorage
+  let n = 1
+  for (let old = storage.getItem(DAMAGED_KEY + n); old !== null && old !== raw; old = storage.getItem(DAMAGED_KEY + n)) n++
+  storage.setItem(DAMAGED_KEY + n, raw)
+}
+
+export function load() {
   try {
-    return parseSave(window.localStorage.getItem(SAVE_KEY))
+    const raw = window.localStorage.getItem(SAVE_KEY)
+    // shortcut: if storage is too full for the copy, the damaged save is still replaced; upgrade if saves grow large.
+    if (raw !== null && !readSave(raw)) keepDamaged(raw)
+    return parseSave(raw)
   } catch {
     return parseSave(null) // storage blocked: play with a fresh save
   }
