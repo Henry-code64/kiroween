@@ -30,6 +30,21 @@ export interface SavesClient {
   insertRow(row: SavesInsert): Promise<{ error: SavesError | null }>
 }
 
+/** Conditional update, kept apart from SavesClient so existing fakes keep compiling. */
+export interface SavesUpdateClient {
+  /**
+   * Updates the user's row only where `updated_at` equals `expectedUpdatedAt`
+   * (`... where user_id = $1 and updated_at = $2`). Returns the rows it changed,
+   * so an empty list means nothing matched.
+   */
+  updateRow(
+    userId: string,
+    data: SaveData,
+    version: number,
+    expectedUpdatedAt: string,
+  ): Promise<{ rows: { updated_at: string }[]; error: SavesError | null }>
+}
+
 export type PullResult =
   | { kind: 'none' }
   | { kind: 'ok'; save: SaveData; updatedAt: string }
@@ -38,6 +53,12 @@ export type PullResult =
   | { kind: 'error' }
 
 export type InsertResult = { kind: 'ok' } | { kind: 'exists' } | { kind: 'offline' } | { kind: 'error' }
+
+export type UpdateResult =
+  | { kind: 'ok'; updatedAt: string }
+  | { kind: 'conflict' }
+  | { kind: 'offline' }
+  | { kind: 'error' }
 
 const UNIQUE_VIOLATION = '23505'
 
@@ -67,6 +88,29 @@ export async function insertSave(client: SavesClient, userId: string, save: Save
     if (!error) return { kind: 'ok' }
     if (error.code === UNIQUE_VIOLATION) return { kind: 'exists' }
     return isNetwork(error) ? { kind: 'offline' } : { kind: 'error' }
+  } catch {
+    return { kind: 'offline' }
+  }
+}
+
+/**
+ * Updates the row only if `updated_at` still equals `updatedAt` (the value from the last pull
+ * or update). If it changed, or the row is gone, nothing is written and the result is `conflict`.
+ * Never throws.
+ */
+export async function updateSave(
+  client: SavesUpdateClient,
+  userId: string,
+  save: SaveData,
+  updatedAt: string,
+): Promise<UpdateResult> {
+  try {
+    const payload = toCloudPayload(save)
+    const { rows, error } = await client.updateRow(userId, payload, payload.version, updatedAt)
+    if (error) return isNetwork(error) ? { kind: 'offline' } : { kind: 'error' }
+    const next = rows[0]
+    if (!next || typeof next.updated_at !== 'string') return { kind: 'conflict' }
+    return { kind: 'ok', updatedAt: next.updated_at }
   } catch {
     return { kind: 'offline' }
   }

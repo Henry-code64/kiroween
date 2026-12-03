@@ -116,6 +116,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 - Check: `npm test` uses `renderToStaticMarkup` to cover R14 and R15: note before the button, `role="status"`, hidden when `off`, disabled offline. Keyboard and focus are checked by hand (U10).
 
 **B3a. Update API** (D1; needs T6)
+- Status: done (run 20261203-014715)
 - Agent: backend
 - Files: `src/cloud/saves.ts`, `src/cloud/saves.test.ts`
 - Do: `updateSave` that only updates when `updated_at` still matches what was pulled, so a newer save elsewhere is not overwritten.
