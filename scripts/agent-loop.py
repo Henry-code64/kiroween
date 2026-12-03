@@ -195,9 +195,12 @@ def build_loop(run):
             ok, said = run.kiro("reviewer", f"Review this change for: {run.task}\n\n{shown}", r, judge=True)
             feedback = "" if ok else f"Reviewer:\n{said[-5000:]}"
         if not feedback:
-            ok, said = run.kiro("tester", f"Test this work against its spec: {run.task}. Add missing tests. The script runs npm test and npm run build after you. FAIL only for a requirement that is not met.", r, judge=True)
-            feedback = "" if ok else f"Tester:\n{said[-5000:]}\n"
-            feedback += run.checks(r)
+            ok, said = run.kiro("tester", f"Test this work against its spec: {run.task}. Add missing tests. Read CSS and source files from disk with readFileSync, because a '?raw' import of CSS is empty here. The script runs npm test and npm run build after you. FAIL only for a requirement that is not met.", r, judge=True)
+            broken = run.checks(r)
+            if ok and broken:  # the builder's work passed these checks before the tester wrote, so the new tests are the first suspect
+                ok, said = run.kiro("tester", f"The checks passed before you added tests and fail now. Repair only the tests you just wrote, and never weaken an older test. If the app is wrong, change nothing and FAIL. Task: {run.task}\n\n{broken}", r, judge=True)
+                broken = run.checks(r)
+            feedback = ("" if ok else f"Tester:\n{said[-5000:]}\n") + broken
         if not feedback:
             break
         history.append(f"Round {r}: {feedback}")

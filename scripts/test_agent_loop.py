@@ -27,6 +27,9 @@ if agent == "planner":
 if agent in ("frontend", "backend"):
     name = "package.json" if "Bad" in prompt else agent + ".txt"
     with open(name, "a") as f: f.write("work\\n")
+if agent == "tester" and "Shaky" in prompt:
+    if "Repair only" in prompt: pathlib.Path("shaky.test").unlink(missing_ok=True)
+    else: pathlib.Path("shaky.test").write_text("bad")
 if "Critique this part" in prompt:
     n = len(list(pathlib.Path.cwd().glob("frontend.txt")))
     if "Vague" in prompt: print("Looks fine")
@@ -62,7 +65,7 @@ def scenario(tasks, *command):
         tmp = Path(tmp).resolve()
         root, bin_ = tmp / "app", tmp / "bin"
         bin_.mkdir()
-        for name, body in (("kiro-cli", FAKE_KIRO), ("npm", "#!/bin/sh\nexit 0\n"), ("graphify", "#!/bin/sh\nexit 0\n")):
+        for name, body in (("kiro-cli", FAKE_KIRO), ("npm", "#!/bin/sh\n[ ! -e shaky.test ]\n"), ("graphify", "#!/bin/sh\nexit 0\n")):
             (bin_ / name).write_text(body)
             (bin_ / name).chmod(0o755)
         (root / "scripts").mkdir(parents=True)
@@ -102,6 +105,9 @@ assert code == 0 and "ALL DONE" in out and len(log) == 5, out
 
 code, out, log, after = scenario(TASKS.replace("First", "Reject"))
 assert code and "T1 did not pass" in out and log == ["start"] and "failed/" in after, out
+
+code, out, log, _ = scenario(TASKS.replace("First", "Shaky"))
+assert code == 0 and "round 2" not in out and "First (demo T1)" not in log and "Shaky (demo T1)" in log, out
 
 code, out, log, _ = scenario(TASKS.replace("First", "Bad"))
 assert code and "protected files changed" in out and log == ["start"], out
