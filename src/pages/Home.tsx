@@ -13,6 +13,7 @@ import { RoomCanvas } from '../room/RoomCanvas'
 import { WebcamPanel } from '../room/WebcamPanel'
 import type { WebcamConsent } from '../desktop/useDesktopLink'
 import { TimerPanel } from './TimerPanel'
+import { HeroBar, HeroStatus, WebcamSlot, isFirstVisit } from './HomeParts'
 import type { SessionReward } from './useSessionReward'
 import type { TimerController } from './useTimer'
 
@@ -71,20 +72,20 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
   const { phase, paused } = timer.timer
   const label = phase === 'idle' ? 'not started' : paused ? 'paused' : phase === 'break' ? 'on a break' : 'studying'
   return (
-    <main>
+    <main id="main" className="home">
+      <h1 className="visually-hidden">Your slime's room</h1>
       <section className="hero" aria-label="Your slime's room">
-        <div className="hero__top">
-          <div className="timer-pill" role="timer" aria-label={`Timer ${time}, ${label}`}>
-            <span className="dot" aria-hidden="true" />
-            <span aria-hidden="true">{time}</span>
-          </div>
-          <div className="hero__actions">
-            <DesktopLinkControls link={desktop} onLaunch={onLaunchDesktop} />
-            <Button variant={editing ? 'primary' : undefined} aria-pressed={editing} onClick={toggleEditing}>
-              {editing ? 'Finish editing' : 'Edit room'}
-            </Button>
-          </div>
-        </div>
+        <HeroBar
+          actions={
+            <>
+              <DesktopLinkControls link={desktop} onLaunch={onLaunchDesktop} />
+              <Button variant={editing ? 'primary' : undefined} aria-pressed={editing} onClick={toggleEditing}>
+                {editing ? 'Finish editing' : 'Edit room'}
+              </Button>
+            </>
+          }
+          status={<HeroStatus phase={phase} time={time} label={label} coins={game.coins} gift={reaction?.kind === 'gifting' ? { earned: reaction.earned } : null} />}
+        />
         <RoomCanvas
           game={game}
           editing={editing}
@@ -97,22 +98,22 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
           slimeOut={desktop.slimeOut}
           onCallBack={desktop.callBack}
         />
-        {reaction?.kind === 'gifting' && (
-          <p className="room-reward" role="status">
-            {`Session done! +${reaction.earned} ${reaction.earned === 1 ? 'coin' : 'coins'}. `}
-            {reaction.unlocked ? `You unlocked: ${catalogItem(reaction.unlocked)?.name ?? reaction.unlocked}.` : 'You have every accessory.'}
-          </p>
-        )}
-        <div className="hero__bottom">
-          <WebcamPanel open={consentOpen} timerActive={phase !== 'idle'} onOpenChange={onConsentOpenChange} onConsent={onConsent} onFocusChange={setFocus} />
-        </div>
         <div className="hero__timer">
+          {reaction?.kind === 'gifting' && (
+            <p className="room-reward" role="status">
+              {`Session done! +${reaction.earned} ${reaction.earned === 1 ? 'coin' : 'coins'}. `}
+              {reaction.unlocked ? `You unlocked: ${catalogItem(reaction.unlocked)?.name ?? reaction.unlocked}.` : 'You have every accessory.'}
+            </p>
+          )}
           {/* While editing, the editor takes the timer's place. The timer keeps running and shows in the pill. */}
           {editing ? (
-            <RoomEditor game={game} dispatch={dispatch} selectedId={selectedId} onSelect={select} message={message} />
+            <RoomEditor game={game} dispatch={dispatch} selectedId={selectedId} onSelect={select} message={message} onDone={toggleEditing} />
           ) : (
-            <TimerPanel timer={timer} />
+            <TimerPanel timer={timer} firstVisit={isFirstVisit(game)} />
           )}
+          <WebcamSlot>
+            <WebcamPanel open={consentOpen} timerActive={phase !== 'idle'} onOpenChange={onConsentOpenChange} onConsent={onConsent} onFocusChange={setFocus} />
+          </WebcamSlot>
         </div>
       </section>
     </main>

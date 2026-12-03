@@ -87,6 +87,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `TimerPanel.test.ts`: study phase has no `class="presets"` and no `role="listbox"`; idle has both; break choice has the break wheel and no presets; `data-phase` and `data-paused` values; the three status words; both hint texts; button labels. Existing timer tests pass unchanged. `npm run build` passes.
 
 **T7. Home bar, reward in flow and editor button** (R2, R3, R4, R7, R8, R9)
+- Status: done (run 20261203-095957)
 - Agent: frontend
 - Depends on: T6
 - Files: `src/pages/HomeParts.tsx`, `src/pages/HomeParts.test.ts`, `src/pages/Home.tsx`, `src/pages/Home.test.ts`, `src/room/RoomEditor.tsx`, `src/room/RoomEditor.test.ts`

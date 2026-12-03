@@ -1,3 +1,4 @@
+import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 import { CATALOG, catalogItem } from '../core/game'
 import type { GameAction } from '../core/game'
@@ -57,10 +58,11 @@ interface Props {
   selectedId: string | null
   onSelect: (id: string | null) => void
   message: string | null
+  onDone: () => void
 }
 
 /** Edit-room panel: what is selected, the items in the room and put away, walls and floor. The selected item's buttons float above it in the room. */
-export function RoomEditor({ game, dispatch, selectedId, onSelect, message }: Props) {
+export function RoomEditor({ game, dispatch, selectedId, onSelect, message, onDone }: Props) {
   const placedIds = new Set(game.placedItems.map((p) => p.id))
   const owned = CATALOG.filter((i) => game.ownedItems.includes(i.id))
   const stored = owned.filter((i) => isPlaceable(i.id) && !placedIds.has(i.id))
@@ -74,10 +76,10 @@ export function RoomEditor({ game, dispatch, selectedId, onSelect, message }: Pr
         {selected ? (
           <>
             <p className="room-editor__title">{nameOf(selected)}</p>
-            <p className="small muted">Drag it to move it a tile at a time, or use the arrow keys. Use the buttons above it to put it away, place it or rotate it.</p>
+            <p className="small muted">Drag it, or use the arrow keys. Use the buttons above it to put away, place or rotate.</p>
           </>
         ) : (
-          <p className="small muted">Click an item in the room to select it, or pick one below.</p>
+          <p className="small muted">Select an item in the room, or pick one below.</p>
         )}
         <p className="small room-editor__message" role="status">
           {message ?? ''}
@@ -144,6 +146,10 @@ export function RoomEditor({ game, dispatch, selectedId, onSelect, message }: Pr
           ))}
         </ul>
       </section>
+
+      <Button variant="primary" onClick={onDone}>
+        Finish editing
+      </Button>
     </Panel>
   )
 }
