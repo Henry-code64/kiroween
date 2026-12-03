@@ -3,6 +3,7 @@
 T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 can run at the same time once their dependencies are done.
 
 **T1. Alert timing function** (R1, R2, R3, R4, R5, R6, R15)
+- Status: done (run 20261203-195801)
 - Agent: frontend
 - Files: src/core/angryAlert.ts
 - Do: Add `ALERT_REPEAT_MS` (10000), `SHAKE_MS` (400), `AlertState`, `initialAlertState`, `AlertInput`, `stepAlert` and `shouldShake` exactly as in design.md. Pure: no `Date.now`, timers, `window` or imports from `src/room`, `src/pages` or React. Doc comment on each export.
