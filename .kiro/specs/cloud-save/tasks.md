@@ -52,6 +52,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 - Check: `npm test` runs valid, inconsistent and same-object cases and the non-negative property test. Existing game tests still pass.
 
 **T5. Account panel styles** (R14, design states)
+- Status: done (run 20261203-013249)
 - Agent: designer
 - Files: `src/styles/account.css`, `src/styles/index.css`
 - Do: classes for the panel, note, status line and its modifiers (`synced`, `offline`, `error`, `conflict`) using tokens only. List the markup and class names the frontend must use in a short note at the end of the spec `design.md`.

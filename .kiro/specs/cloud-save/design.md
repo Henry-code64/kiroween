@@ -140,3 +140,37 @@ Draft privacy note (the designer finalises it):
 - Supabase's built-in email sender is meant for testing and limits how many emails it sends. Check its current limits before real players sign in (U7).
 - Agents cannot cross folders: backend cannot edit `src/core` or `src/pages`; frontend cannot edit `src/cloud` or `src/styles`; none can edit `package.json`. The task split follows that.
 - `supabase-js` must be installed by the user, in every agent folder, before `client.ts` can build (U2).
+
+## Account panel markup (note for the frontend agent)
+
+Styles are in `src/styles/account.css`. Use these class names. Reuse `Panel` (`.panel`) and `Button` (`.btn`, `.btn--primary`, `.btn--secondary`); do not restyle them.
+
+```html
+<section class="panel account" aria-labelledby="account-title">
+  <h2 class="account__title" id="account-title">Online save</h2>
+  <p class="account__note">…privacy note…</p>                  <!-- first, before any button -->
+
+  <!-- signed out -->
+  <div class="account__field">
+    <label class="account__label" for="account-email">Email address</label>
+    <input class="account__input" id="account-email" type="email" autocomplete="email" />
+  </div>
+  <div class="account__actions"><button class="btn btn--primary">Send sign-in link</button></div>
+
+  <!-- signed in -->
+  <p class="account__user">Signed in as name@example.com</p>
+  <div class="account__actions"><button class="btn btn--secondary">Sign out</button></div>
+
+  <!-- status: always last, always present when not `off` -->
+  <p class="account__status account__status--synced" role="status">Saved online</p>
+</section>
+```
+
+- Status modifiers: `account__status--synced` (status `synced`), `--offline` (`offline`), `--error` (`error`, `invalid`), `--conflict` (`conflict`, `ask-owner`). No modifier for `checking` and `signed-out`. Keep one `role="status"` element mounted so changes are announced; change only its text and modifier.
+- Order in the DOM is the focus order: title, note, field, action, user line, status. Conflict and logout choices sit between the action and the status.
+- Conflict (B3b): wrap two `div.account__choice` in `div.account__choices`. Each has `h3.account__choice-title` ("This device" / "Online save"), `ul.account__facts` with `li` for coins, level and the last change, and one `.btn.btn--secondary` ("Use this device's save" / "Use online save"). Do not mark one as primary.
+- `ask-owner` and logout choices (B4): use `div.account__actions` with two `.btn.btn--secondary` buttons. The safe choice ("Keep progress on this device") comes first.
+- Offline: set `disabled` on the sign-in button and the input. The styles show the muted dashed look.
+- Status text must say the state in words (see the table above). Colour only supports it.
+- Mark the delete button (B5b) `.btn.btn--secondary` with a verb label ("Delete online save"), and ask for confirmation in a second `account__actions` row. Do not use `--lamp` for a destructive action beyond the standard button.
+- Checked: all targets at least 44px (buttons and input 48px), text at least 14px, tokens only, no radius, gradient, blur, animation or `!important`. Under 480px the choices stack and buttons fill the row.
