@@ -127,5 +127,5 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 
 ## Steps only the owner can do
 
-- U1. Add the `## Demo Mode` section from design.md ("README text for step U1") to `README.md`, after the "Commands" section. No agent may edit `README.md`.
+- U1. Done 2026-12-03: the `## Demo Mode` section is in `README.md`.
 - U2. Optional, before recording the demo: run `npm run dev`, open `http://localhost:5173/?demo`, and check by eye that the label shows on Home and Shop, there is no Sign in and no Launch desktop slime button, a 25 minute session ends in about 4 minutes, and the slime is angry about 5 seconds after you look away. Then open the page without `?demo` and check your normal save is unchanged.
