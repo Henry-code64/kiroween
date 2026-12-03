@@ -1,0 +1,107 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import type { SyncStatus } from '../core/cloudSave'
+import { Button } from './Button'
+import { Panel } from './Panel'
+
+const NOTE =
+  'Sign in to keep a copy of your game progress online and use it on other devices. ' +
+  'We store your game progress and the email you sign in with. ' +
+  'We never send or save anything from your camera. ' +
+  'You can keep playing without an account.'
+
+const STATUS_TEXT: Record<Exclude<SyncStatus, 'off'>, string> = {
+  'signed-out': 'Not signed in. Your progress is saved on this device.',
+  checking: 'Checking your online save…',
+  synced: 'Saved online',
+  offline: 'You are offline. Your progress is saved on this device.',
+  error: 'We could not reach your online save. Your progress on this device is safe.',
+  invalid: 'We could not read your online save. Your progress on this device is safe.',
+  conflict: 'Your online save and this device differ. Nothing was changed.',
+  'ask-owner': 'This device has progress from another account.',
+}
+
+/** The status line in words. Colour only supports it. */
+export function statusText(status: SyncStatus): string {
+  return status === 'off' ? '' : STATUS_TEXT[status]
+}
+
+function modifier(status: SyncStatus): string {
+  switch (status) {
+    case 'synced':
+      return ' account__status--synced'
+    case 'offline':
+      return ' account__status--offline'
+    case 'error':
+    case 'invalid':
+      return ' account__status--error'
+    case 'conflict':
+    case 'ask-owner':
+      return ' account__status--conflict'
+    default:
+      return ''
+  }
+}
+
+interface Props {
+  status: SyncStatus
+  /** Browser connectivity. Offline disables sign-in even before there is a user. */
+  online: boolean
+  signedIn: boolean
+  email: string | null
+  /** A one-off line from sign-in or sign-out (for example "Check your email"). Shown only while signed out. */
+  message: string | null
+  onSignIn: (email: string) => void
+  onSignOut: () => void
+}
+
+/** Online-save panel. Hidden when cloud save is not configured. Markup follows the spec's design.md note. */
+export function AccountPanel({ status: syncStatus, online, signedIn, email, message, onSignIn, onSignOut }: Props) {
+  const [typed, setTyped] = useState('')
+  if (syncStatus === 'off') return null
+  const status: SyncStatus = syncStatus === 'signed-out' && !online ? 'offline' : syncStatus
+  const offline = status === 'offline'
+  const reason = offline ? 'account-status' : undefined
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!offline) onSignIn(typed)
+  }
+
+  return (
+    <Panel as="section" className="account" aria-labelledby="account-title">
+      <h2 className="account__title" id="account-title">Online save</h2>
+      <p className="account__note">{NOTE}</p>
+      {signedIn ? (
+        <>
+          <p className="account__user">{email ? `Signed in as ${email}` : 'Signed in'}</p>
+          <div className="account__actions">
+            <Button variant="secondary" onClick={onSignOut}>Sign out</Button>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={submit}>
+          <div className="account__field">
+            <label className="account__label" htmlFor="account-email">Email address</label>
+            <input
+              className="account__input"
+              id="account-email"
+              type="email"
+              autoComplete="email"
+              value={typed}
+              disabled={offline}
+              aria-describedby={reason}
+              onChange={(e) => setTyped(e.target.value)}
+            />
+          </div>
+          <div className="account__actions">
+            <Button variant="primary" type="submit" disabled={offline} aria-describedby={reason}>Send sign-in link</Button>
+          </div>
+        </form>
+      )}
+      <p className={`account__status${modifier(status)}`} id="account-status" role="status">
+        {status === 'signed-out' && message ? message : statusText(status)}
+      </p>
+    </Panel>
+  )
+}
