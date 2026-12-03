@@ -65,6 +65,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `shop.test.ts`: `.buybar` is sticky below 768px with padding of 16px or less; `.grid > li` has `scroll-margin-bottom`; `.sidebar__select` is 48px high and hidden from 768px; `.sidebar--long .sidebar__list` hidden below 768px; both `.grid` minimums. `rules.test.ts` still passes. `npm run build` passes.
 
 **T5. Sign-in dialog CSS** (R19, R20)
+- Status: done (run 20261203-095221)
 - Agent: designer
 - Depends on: T4
 - Files: `src/styles/pages.css`, `src/styles/components.css`, `src/styles/account.test.ts`
