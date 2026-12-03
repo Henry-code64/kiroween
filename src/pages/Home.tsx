@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
 import { catalogItem } from '../core/game'
+import { distractionTickMs } from '../core/demo'
+import { DEMO } from './demoMode'
 import type { FocusReading } from '../core/slime'
 import { Button } from '../components/Button'
 import { RoomEditor, runEditCommand } from '../room/RoomEditor'
@@ -65,7 +67,7 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
       setDistractedMs(0)
       return
     }
-    const id = setInterval(() => setDistractedMs((d) => trackDistraction(d, true, focus, 1000)), 1000)
+    const id = setInterval(() => setDistractedMs((d) => trackDistraction(d, true, focus, distractionTickMs(1000, DEMO))), 1000)
     return () => clearInterval(id)
   }, [studying, focus])
   const mood = slimeMood({ reaction: reaction?.kind ?? null, studying, focus, distractedMs })
@@ -80,7 +82,7 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
         <HeroBar
           actions={
             <>
-              <DesktopLinkControls link={desktop} onLaunch={onLaunchDesktop} />
+              {!DEMO && <DesktopLinkControls link={desktop} onLaunch={onLaunchDesktop} />}
               <Button variant={editing ? 'primary' : undefined} aria-pressed={editing} onClick={toggleEditing}>
                 {editing ? 'Finish editing' : 'Edit room'}
               </Button>

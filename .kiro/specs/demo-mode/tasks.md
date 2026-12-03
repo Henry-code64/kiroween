@@ -44,6 +44,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm run build` passes. With `?demo` the sign-in control does not show in the browser (U2). Existing cloud tests pass.
 
 **T6. Home: angry timing and desktop button** (R3, R7, R8, R9)
+- Status: done (run 20261203-112113)
 - Agent: frontend
 - Depends on: T1, T2
 - Files: src/pages/Home.tsx
