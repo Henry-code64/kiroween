@@ -48,6 +48,7 @@ The tester may only write files ending in `.test.ts`, so the test files below us
 - Check: `npm test` passes and lists `src/pages/TimerPanel.ids.test.ts` with one passing test.
 
 **T12. Panel markup test: unique wheel ids when Custom is open** (R7)
+- Status: done (run 20261203-204850)
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/TimerPanel.uniqueids.test.ts
