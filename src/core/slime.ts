@@ -82,7 +82,7 @@ export interface SlimeLook {
  * The layers for one frame of the slime. `holding` uses the hold body (arms out); gifting always
  * holds and always faces down-left, towards the player.
  */
-export function slimeLayers(mood: Mood, facing: Facing, frame: Frame, variant: SlimeVariant, worn: readonly string[] = [], holding = false): SlimeLook {
+export function slimeLayers(mood: Mood, facing: Facing, frame: Frame, variant: SlimeVariant, worn: readonly string[] = [], holding = false, blinking = false): SlimeLook {
   const gifting = mood === 'gifting'
   const face: Facing = gifting ? 'downLeft' : facing
   const back = isBack(face)
@@ -97,7 +97,8 @@ export function slimeLayers(mood: Mood, facing: Facing, frame: Frame, variant: S
     const art = back && d.backArt ? d.backArt : d.art
     ;(back && d.backUnderBody ? under : over).push(art + n)
   }
-  const faceParts = back ? [] : [`eye-${EYES[mood]}${n}`, `mouth-${mouthFor(mood, variant)}${n}`]
+  const eyes = blinking && canBlink(mood) ? 'closed' : EYES[mood]
+  const faceParts = back ? [] : [`eye-${eyes}${n}`, `mouth-${mouthFor(mood, variant)}${n}`]
   const layers = [...under, body + n, ...faceParts, ...over]
   if (gifting) layers.push('gift' + n)
   return { layers, mirror: isMirrored(face), facing: face }
@@ -107,6 +108,7 @@ export function slimeLayers(mood: Mood, facing: Facing, frame: Frame, variant: S
 export function allSlimeParts(): string[] {
   const parts = ['base-idle', 'base-hold-front', 'base-hold-back', 'gift']
   for (const e of new Set(Object.values(EYES))) parts.push(`eye-${e}`)
+  parts.push('eye-closed')
   for (const m of ['happy', 'neutral', 'sad']) parts.push(`mouth-${m}`)
   for (const d of Object.values(ACCESSORIES)) parts.push(d.art, ...(d.backArt ? [d.backArt] : []))
   return [...new Set(parts)].flatMap((p) => [`${p}-1`, `${p}-2`])
@@ -118,6 +120,25 @@ export function toggleWorn(worn: readonly string[], id: string): string[] {
   if (!def) return worn.slice()
   if (worn.includes(id)) return worn.filter((w) => w !== id)
   return [...worn.filter((w) => accessoryDef(w)?.slot !== def.slot), id]
+}
+
+// ---------- Blinking ----------
+
+/** The slime blinks every 3 to 6 seconds, eyes shut for 150 ms. */
+export const BLINK_WAIT_MIN_MS = 3000
+export const BLINK_WAIT_MAX_MS = 6000
+export const BLINK_HOLD_MS = 150
+
+/** Wait before the next blink, in [3000, 6000). `rand` returns numbers in [0, 1). */
+export function nextBlinkDelay(rand: () => number): number {
+  const r = rand()
+  const safe = Number.isFinite(r) ? r : 0
+  return BLINK_WAIT_MIN_MS + Math.min(0.999999, Math.max(0, safe)) * (BLINK_WAIT_MAX_MS - BLINK_WAIT_MIN_MS)
+}
+
+/** Blinks happen only while idle or happy. */
+export function canBlink(mood: Mood): boolean {
+  return mood === 'idle' || mood === 'happy'
 }
 
 // ---------- Walking ----------

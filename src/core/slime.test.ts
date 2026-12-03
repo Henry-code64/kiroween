@@ -3,6 +3,10 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   ANGRY_AFTER_MS,
+  BLINK_WAIT_MAX_MS,
+  BLINK_WAIT_MIN_MS,
+  canBlink,
+  nextBlinkDelay,
   STEPS,
   allSlimeParts,
   WALK_STEPS,
@@ -59,6 +63,62 @@ describe('slimeLayers', () => {
       }),
     )
     for (const p of allSlimeParts()) expect(existsSync(new URL(`../assets/slime/${p}.png`, import.meta.url)), p).toBe(true)
+  })
+})
+
+describe('blinking', () => {
+  it('waits 3 to 6 seconds between blinks, whatever the dice give', () => {
+    expect(nextBlinkDelay(() => 0)).toBe(BLINK_WAIT_MIN_MS)
+    expect(nextBlinkDelay(() => 0.999999)).toBeLessThan(BLINK_WAIT_MAX_MS)
+    for (const r of [NaN, -1, 2, Infinity]) {
+      const d = nextBlinkDelay(() => r)
+      expect(d >= BLINK_WAIT_MIN_MS && d < BLINK_WAIT_MAX_MS, String(r)).toBe(true)
+    }
+    fc.assert(fc.property(fc.double({ min: 0, max: 1 }), (r) => {
+      const d = nextBlinkDelay(() => r)
+      expect(d >= BLINK_WAIT_MIN_MS && d < BLINK_WAIT_MAX_MS).toBe(true)
+    }))
+  })
+  it('only idle and happy can blink', () => {
+    expect(MOODS.filter(canBlink)).toEqual(['idle', 'happy'])
+  })
+  it('swaps the open eyes for closed eyes in idle and happy', () => {
+    for (const n of [1, 2] as Frame[]) {
+      for (const m of ['idle', 'happy'] as Mood[]) {
+        const open = slimeLayers(m, 'downLeft', n, v).layers
+        const shut = slimeLayers(m, 'downLeft', n, v, [], false, true).layers
+        expect(shut).toEqual(open.map((l) => (l.startsWith('eye-') ? `eye-closed-${n}` : l)))
+        expect(shut).toContain(`eye-closed-${n}`)
+      }
+    }
+  })
+  it('never closes the eyes in angry, sad or gifting', () => {
+    for (const m of ['angry', 'sad', 'gifting'] as Mood[])
+      for (const f of FACINGS) expect(slimeLayers(m, f, 1, v, [], false, true)).toEqual(slimeLayers(m, f, 1, v))
+  })
+  it('shows no eyes from behind, blinking or not', () => {
+    for (const f of ['upRight', 'upLeft'] as Facing[]) {
+      const shut = slimeLayers('idle', f, 1, v, [], false, true)
+      expect(shut).toEqual(slimeLayers('idle', f, 1, v))
+      expect(shut.layers.some((l) => l.startsWith('eye-'))).toBe(false)
+    }
+  })
+  it('blinking changes at most the eye layer and keeps the frame number', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...MOODS), fc.constantFrom(...FACINGS), fc.constantFrom<Frame>(1, 2), fc.subarray(['hat', 'camera', 'moustache', 'headphone']), fc.boolean(), (m, f, n, worn, hold) => {
+        const a = slimeLayers(m, f, n, v, worn, hold, false)
+        const b = slimeLayers(m, f, n, v, worn, hold, true)
+        expect(b.layers).toHaveLength(a.layers.length)
+        b.layers.forEach((l, i) => {
+          expect(l.endsWith(`-${n}`)).toBe(true)
+          if (l !== a.layers[i]) expect(a.layers[i].startsWith('eye-') && l === `eye-closed-${n}`).toBe(true)
+        })
+        expect({ ...b, layers: 0 }).toEqual({ ...a, layers: 0 })
+      }),
+    )
+  })
+  it('lists both closed-eye frames as parts', () => {
+    expect(allSlimeParts()).toEqual(expect.arrayContaining(['eye-closed-1', 'eye-closed-2']))
   })
 })
 

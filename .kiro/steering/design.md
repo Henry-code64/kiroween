@@ -11,8 +11,8 @@ Direction: Pixel-art look: hard edges, no rounded corners, no blurry shadows. To
 - UI colours never change when the player recolours the slime. Pet colours are separate (`--pet-*` in `.room-stage`).
 
 ## Type
-- Pixelify Sans (`--font-display`): big timer digits 64px, page title 32px, section headings 24px, hero timer pill 24px. Pixel sizes are multiples of 8 where possible.
-- Atkinson Hyperlegible (`--font-body`): body 16px, line-height 1.6; prices and helper text 14px, prices bold. Nothing below 14px.
+- Pixelify Sans (`--font-display`): page title 32px, section headings 24px. Pixel sizes are multiples of 8 where possible.
+- Atkinson Hyperlegible (`--font-body`): all timer numbers, because Pixelify digits are hard to tell apart (readout 64px, hero timer pill 24px, minutes wheel), with `font-variant-numeric: tabular-nums`; body 16px, line-height 1.6; prices and helper text 14px, prices bold. Nothing below 14px.
 - Body lines stay under 80 characters (`.prose` is 70ch).
 - Fonts are bundled via `@fontsource`. No external font requests.
 
