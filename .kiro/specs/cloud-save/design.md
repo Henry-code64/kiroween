@@ -79,11 +79,11 @@ One table, `public.saves`, created by a migration file in `supabase/migrations/`
 | `user_id` | uuid, primary key | References `auth.users(id)`, `on delete cascade`. One row per user. |
 | `data` | jsonb, not null | The `SaveData` object. Check: JSON object, `octet_length(data::text) <= 65536`. |
 | `version` | integer, not null | Copy of `data.version`, for later migrations. |
-| `updated_at` | timestamptz, not null, default `now()` | Set by a before-update trigger, so clients cannot set it. |
+| `updated_at` | timestamptz, not null, default `now()` | Set by a before-insert-or-update trigger, so clients cannot set it. |
 
 Security:
 - `enable row level security` on the table.
-- Revoke all from `anon`. Grant select, insert, update to `authenticated`.
+- Revoke all from `anon` and from `authenticated` (Supabase may grant extra rights by default). Then grant select, insert, update to `authenticated`.
 - Three policies, each `to authenticated`, each testing `(select auth.uid()) = user_id`. Insert has `with check`. Update has `using` and `with check`, so a user cannot move a row to another id.
 - The first migration has no delete policy or grant. B5 adds them in its own migration: own row only, `to authenticated`. Rows also go away through `on delete cascade` when the account is deleted.
 - No service key anywhere. The browser holds only the URL and the publishable key.
