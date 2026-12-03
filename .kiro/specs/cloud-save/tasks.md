@@ -24,6 +24,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 ### Wave A
 
 **T1. Migration for `saves` table** (R8)
+- Status: done (run 20261203-011434)
 - Agent: backend
 - Files: `supabase/migrations/20260601000000_create_saves.sql`, `src/cloud/migration.test.ts`
 - Do: write the failing test first, then the migration as described in `design.md` (Database). Do not apply it.
@@ -82,19 +83,21 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 
 **T10. Privacy and boundary tests** (R6, R7, R9)
 - Agent: tester
+- Depends on: T7, T8
 - Files: `src/cloud/boundaries.test.ts`
 - Do: node-based static scan (add `// @vitest-environment node` if needed): no file outside `src/cloud` imports `@supabase/supabase-js`; `src/cloud` has no `localStorage` or `window.`; `src/cloud` imports nothing from `src/room`, `src/desktop` or webcam modules; no file under `src/` or `supabase/` contains the forbidden service-role text (build the search string from parts).
 - Check: `npm test` passes. Report PASS or FAIL.
 
 **T11. Requirement coverage review** (R1 to R17)
 - Agent: tester
+- Depends on: T10, B5b
 - Files: `.kiro/workflow-output/cloud-save-report.md`
 - Do: map each requirement to a test, list gaps, list what cannot be tested (RLS against a real database, real network, sign-in).
 - Check: report exists, ends with PASS or FAIL and the reason. `npm test` and `npm run build` output shown.
 
 ## Account tasks (after T8)
 
-These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 share `useCloud.ts` or `AccountPanel.tsx`, so run them one after another: B1, B2, B3a, B3b, B4, B5. Run T10 and T11 again at the end.
+These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 share `useCloud.ts` or `AccountPanel.tsx`, so run them one after another: B1, B2, B3a, B3b, B4, B5a, B5b. T11 runs last, because it covers R1 to R17. The T10 tests run with every `npm test`.
 
 **B1. Sign-in module** (D3; needs T7)
 - Agent: backend
@@ -123,10 +126,14 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 - Files: `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`, `src/components/AccountPanel.tsx`
 - Check: `npm test` covers keep and clear, the warning when the last change is not uploaded, the remembered user id, user B signing in after user A, and that no damaged or backup copy is removed.
 
-**B5. Deletion and retention** (D4, R17; needs B4)
-- Agent: backend for the database part, then frontend for the button
-- Files (backend): new `supabase/migrations/<timestamp>_saves_delete.sql`, `src/cloud/saves.ts`, `src/cloud/saves.test.ts`
-- Files (frontend): `src/components/AccountPanel.tsx`, `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`
-- Check: migration test asserts any delete policy uses `auth.uid()`; button label starts with a verb and asks for confirmation; R17 tests (delete, then sign out, then no upload); `npm test` passes. Full account deletion and any purge job stay user steps.
+**B5a. Deletion, database part** (D4, R17; needs B3a, B4)
+- Agent: backend
+- Files: new `supabase/migrations/<timestamp>_saves_delete.sql`, `src/cloud/saves.ts`, `src/cloud/saves.test.ts`
+- Check: migration test asserts any delete policy uses `auth.uid()`; `npm test` passes.
+
+**B5b. Deletion, button** (D4, R17; needs B5a)
+- Agent: frontend
+- Files: `src/components/AccountPanel.tsx`, `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`
+- Check: button label starts with a verb and asks for confirmation; R17 tests (delete, then sign out, then no upload); `npm test` passes. Full account deletion and any purge job stay user steps.
 
 **B6. Server-side limits:** dropped (D5).

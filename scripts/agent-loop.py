@@ -3,11 +3,18 @@
 
   python3 scripts/agent-loop.py frontend "Do task 1 of .kiro/specs/<name>/tasks.md"
   python3 scripts/agent-loop.py planner "Spec this feature: ..."     (one run, then you approve)
+  python3 scripts/agent-loop.py auto <spec>                          (every ready task of a spec)
+  python3 scripts/agent-loop.py tasks <spec>                         (list task states, no credits)
   python3 scripts/agent-loop.py graph                                (redraw only, no credits)
 
 One round: builder, then npm test and npm run build (run by this script), then reviewer, then
 tester, then the two commands again. It stops when all pass, or after 3 rounds. At most 10 Kiro
-runs per task. It never commits, merges, pushes or edits agent rules: you read the diff and decide.
+runs per task. It never pushes, touches main or edits agent rules: you read the diff and decide.
+
+auto reads .kiro/specs/<spec>/tasks.md, gives each ready task to the agent it names, and after a pass
+commits it and fast-forwards the local kiro-agents branch, so the next agent builds on it. It stops at
+the first task that does not pass, when only blocked tasks are left, or near 40 Kiro runs. Run it again
+to continue. A task waits for the tasks and user steps (U1, U2...) it depends on.
 
 Each agent works in ../kiroween-agents/<name>. Output goes to .kiro/workflow-output/ (git ignores it):
 graph.html, runs.jsonl, lessons-proposed.md and one folder of full logs per run.
@@ -28,7 +35,18 @@ OUT = ROOT / ".kiro/workflow-output"
 BUILDERS = ("frontend", "backend", "designer", "animator")
 MAX_ROUNDS = 3
 AGENT_TIMEOUT_S = 15 * 60
+MAX_AUTO_RUNS = 40
+RUNS_PER_TASK = 3 * MAX_ROUNDS + 1
+NO_FINDER = ("--", ".", ":(exclude,glob)**/.DS_Store")  # tracked here, and Finder rewrites them
 COMMANDS = ("npm test", "npm run build")
+# auto commits with nobody watching, so a change to any of these stops it.
+PROTECTED = re.compile(r"(^|/)\.env|^\.kiro/(agents|steering|skills|hooks)/|^scripts/|^\.github/|^package(-lock)?\.json$|^[^/]*config[^/]*$")
+TASK_FORMAT = (
+    "\n\nIn tasks.md write each task as a line '**T1. Title** (R1)' followed by '- Agent: <one of frontend, backend, "
+    "designer, animator, tester>', '- Depends on: T1, U1' when it needs something first, '- Files:', '- Do:' and '- Check:'. "
+    "Exactly one agent per task. Write things only the user can do as '- U1. ...'. Put any final coverage review last, "
+    "with agent tester, depending on the last build task."
+)
 HOW = (
     "\n\nRules for this run: work only in this folder. Run shell commands exactly as your rules list them, "
     "one per call, with no pipes, '2>&1', 'cd', ';' or '&&'. If a command is refused, do not retry it: the loop "
@@ -170,19 +188,130 @@ def draw():
 <table><tr><th>Run<th>Agent<th>Task<th>Rounds<th>Refused commands<th>Result</tr>{table}</table></html>""")
 
 
+def read_tasks(text):
+    """Returns ({task id: title, agent, needs, done}, ids of finished user steps)."""
+    tasks = {}
+    for block in re.split(r"^(?=\*\*[A-Z]\d+[a-z]?\. |#)", text, flags=re.M):
+        head = re.match(r"\*\*([A-Z]\d+[a-z]?)\. (.+?)\*\*(.*)", block)
+        if not head or "dropped" in head[3]:
+            continue
+        agent = re.search(r"^- Agent: *(\w+) *$", block, re.M)
+        if not agent or agent[1] not in (*BUILDERS, "tester"):
+            sys.exit(f"Task {head[1]} must name exactly one agent: {', '.join(BUILDERS)} or tester.")
+        if head[1] in tasks:
+            sys.exit(f"Task {head[1]} appears twice.")
+        needs = " ".join(re.findall(r"^- Depends on:(.*)", block, re.M) + re.findall(r"\bneeds\b(.*)", head[3]))
+        tasks[head[1]] = dict(title=head[2], agent=agent[1], needs=re.findall(r"\b[A-Z]\d+[a-z]?\b", needs), done=bool(re.search(r"^- Status: done", block, re.M)))
+    return tasks, set(re.findall(r"^- (U\d+)\. Done\b", text, re.M))
+
+
+def load(spec):
+    path = ROOT / ".kiro/specs" / spec / "tasks.md"
+    if not path.is_file():
+        sys.exit(f"No file {path}")
+    tasks, user_done = read_tasks(path.read_text())
+    if not tasks:
+        sys.exit(f"{path} has no tasks in the format auto reads.")
+    finished = user_done | {k for k, t in tasks.items() if t["done"]}
+    for t in tasks.values():
+        t["waits"] = [n for n in t["needs"] if n not in finished]
+    return tasks
+
+
+def show(tasks):
+    for k, t in tasks.items():
+        print(f"{k:4} {t['agent']:9} {'done' if t['done'] else 'waits for ' + ', '.join(t['waits']) if t['waits'] else 'ready':22} {t['title']}")
+
+
+def save(spec, key, task, run):
+    """Marks the task done, commits it and fast-forwards kiro-agents. Local only."""
+    run.diff()  # new files become visible to git diff
+    changed = sh(["git", "-c", "core.quotePath=false", "diff", "--no-renames", "--name-only", "HEAD"], run.cwd)[1].splitlines()
+    blocked = [x for x in changed if PROTECTED.search(x)]
+    if blocked:
+        sys.exit(f"Stopped before committing {key}: protected files changed in {run.cwd}: {', '.join(blocked)}")
+    path = run.cwd / ".kiro/specs" / spec / "tasks.md"
+    text, n = re.subn(rf"^(\*\*{key}\. .*)$", rf"\1\n- Status: done (run {run.id})", path.read_text(), flags=re.M)
+    if n != 1:
+        sys.exit(f"Could not mark {key} as done in {path}")
+    path.write_text(text)
+    for cmd, cwd in (
+        (["git", "add", "-A", *NO_FINDER], run.cwd),
+        (["git", "commit", "-q", "-m", f"{task['title'].replace('`', '')} ({spec} {key})"], run.cwd),
+        (["git", "merge", "--ff-only", f"agent/{run.agent}"], ROOT),
+    ):
+        code, out = sh(cmd, cwd)
+        if code:
+            sys.exit(f"{' '.join(cmd[:2])} failed for {key} in {cwd}:\n{out}")
+
+
+def auto(spec):
+    used = 0
+    start = sh(["git", "rev-parse", "--short", "HEAD"], ROOT)[1].strip()
+    while True:
+        if sh(["git", "branch", "--show-current"], ROOT)[1].strip() != "kiro-agents" or sh(["git", "status", "--porcelain", *NO_FINDER], ROOT)[1].strip():
+            sys.exit(f"{ROOT} must be on kiro-agents with no uncommitted changes.")
+        tasks = load(spec)
+        ready = next((k for k, t in tasks.items() if not t["done"] and not t["waits"]), None)
+        if not ready:
+            break
+        if used + RUNS_PER_TASK > MAX_AUTO_RUNS:
+            sys.exit(f"Stopped at the limit after {used} Kiro runs. Run the same command again to continue with {ready}.")
+        task = tasks[ready]
+        prepare(task["agent"])
+        run = Run(task["agent"], f"Do task {ready} ({task['title']}) of .kiro/specs/{spec}/tasks.md")
+        ok = test_task(run) if task["agent"] == "tester" else build_loop(run)
+        used += run.n
+        if not ok:
+            sys.exit(f"{ready} did not pass. Its changes are uncommitted in {run.cwd}\nLogs: {run.dir}")
+        save(spec, ready, task, run)
+        print(f"{ready} passed and is committed ({used} Kiro runs so far)", flush=True)
+    show(tasks)
+    print(f"{'ALL DONE' if all(t['done'] for t in tasks.values()) else 'BLOCKED: the rest waits for the steps above'}. Read it all: git -C {ROOT} diff {start} kiro-agents")
+
+
+def test_task(run):
+    """A task for the tester itself. Its report may be a git-ignored file, so an empty diff is fine."""
+    ok, said = run.kiro("tester", f"Task: {run.task}", 1, judge=True)
+    bad = run.checks(1)
+    run.log("done", ok and not bad, 1)
+    print(said[-3000:] + bad)
+    return ok and not bad
+
+
 def main():
     if sys.argv[1:] == ["graph"]:
         draw()
         return print(OUT / "graph.html")
+    if len(sys.argv) == 3 and sys.argv[1] == "tasks":
+        return show(load(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] == "auto":
+        return auto(sys.argv[2])
     if len(sys.argv) != 3 or sys.argv[1] not in (*BUILDERS, "planner"):
         sys.exit(__doc__)
     agent, task = sys.argv[1:]
+    cwd = folder(agent)
+    prepare(agent)
+    run = Run(agent, task)
+    if agent == "planner":
+        ok, said = run.kiro("planner", f"{task}\n\nYou cannot ask questions in this run. Put them under 'Open questions' at the top of requirements.md.{TASK_FORMAT}", 1)
+        ok = ok and bool(run.diff().strip())
+        run.log("done", ok, 1)
+        print(said[-3000:])
+    else:
+        ok = build_loop(run)
+    print(f"{'PASSED' if ok else 'NOT PASSED'}. Read the diff: git -C {cwd} diff HEAD\nGraph: {OUT / 'graph.html'}\nLogs: {run.dir}")
+    sys.exit(0 if ok else 1)
+
+
+def prepare(agent):
+    """Checks the agent's folder is ready and brings it up to date with kiro-agents."""
     cwd = folder(agent)
     if not cwd.is_dir():
         sys.exit(f"No folder {cwd}")
     if not shutil.which("kiro-cli"):
         sys.exit("kiro-cli is not installed")
-    if sh(["git", "status", "--porcelain"], cwd)[1].strip():
+    if sh(["git", "status", "--porcelain", *NO_FINDER], cwd)[1].strip():
         sys.exit(f"{cwd} has uncommitted changes. Commit or restore them first.")
     code, out = sh(["git", "merge", "--ff-only", "kiro-agents"], cwd)
     if code:
@@ -191,16 +320,6 @@ def main():
         sys.exit(f"{agent} has no permission rules, so Kiro would refuse its edits. Add them first.")
     if shutil.which("graphify"):
         sh(["graphify", "update", "."], cwd)  # local code map the agents can query, no credits
-    run = Run(agent, task)
-    if agent == "planner":
-        ok, said = run.kiro("planner", f"{task}\n\nYou cannot ask questions in this run. Put them under 'Open questions' at the top of requirements.md.", 1)
-        ok = ok and bool(run.diff().strip())
-        run.log("done", ok, 1)
-        print(said[-3000:])
-    else:
-        ok = build_loop(run)
-    print(f"{'PASSED' if ok else 'NOT PASSED'}. Read the diff: git -C {cwd} diff HEAD\nGraph: {OUT / 'graph.html'}\nLogs: {run.dir}")
-    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
