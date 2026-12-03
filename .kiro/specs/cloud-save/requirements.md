@@ -2,7 +2,7 @@
 
 Optional login and cloud save with Supabase, hosted on Vercel. Guests keep saving to localStorage and the app stays fully usable without an account or network.
 
-Status: the five questions are answered (below). The owner approved this spec on 2026-12-03. The steering changes below still need approval before any task starts.
+Status: the five questions are answered (below). The owner approved this spec on 2026-12-03. The owner approved the steering changes below on the same day, and they are applied.
 
 ## Decisions
 
@@ -16,16 +16,16 @@ Answered by the owner on 2026-12-03.
 
 ## Steering lines that conflict with this feature
 
-Steering files are not edited by this spec. Suggested replacements for the team to apply:
+Applied to the steering files on 2026-12-03:
 
 | File | Current line | Problem | Suggested wording |
 | ---- | ------------ | ------- | ----------------- |
 | `product.md` | "Progress is saved locally in the browser. No accounts, no backend." | Adds optional accounts and a hosted backend. | "Progress is saved locally in the browser. Accounts are optional: guests need no account and no backend. Signed-in players also keep a copy of their save in Supabase." |
-| `safety-and-privacy.md` (Data) | "Save data stays in the browser's local storage. No accounts, no personal data collected." | Two statements become false. | "Guest save data stays in the browser's local storage. A signed-in player's save is also stored in their own row in Supabase, readable only by them. The only personal data collected is what the sign-in method needs (an email address), used only to sign in. Webcam video, frames and focus readings are never uploaded." |
+| `safety-and-privacy.md` (Data) | "Save data stays in the browser's local storage. No accounts, no personal data collected." | Two statements become false. | "Guest save data stays in the browser's local storage. A signed-in player's save is also stored in their own row in Supabase, readable by no other player; the project owner can see it in Supabase. The only personal data collected is what the sign-in method needs (an email address), used only to sign in. Webcam video, frames and focus readings are never uploaded." |
 | `safety-and-privacy.md` (Webcam) | "Only the class label is used." | Does not say the label is never stored or sent. | Add: "The class label is never uploaded or saved." |
 | `tech.md` (Stack) | "Persistence in localStorage." | Adds a second store. | "Persistence in localStorage. Signed-in players also sync to Supabase." |
 | `tech.md` (Folders) | Folder list has no place for network code. | Supabase code needs a home. | Add: "`src/cloud` Supabase client, login and sync (side effects, outside `src/core`)." |
-| `product.md` (Scope tiers) | MUST and LATER lists do not include cloud save. | Rule says not to add features outside the tiers without asking. | Ask the owner to add "Cloud save (optional login)" to a tier. Not approved yet. Demo Mode is a MUST item and no code by that name was found in `src`, so the owner must either finish it first or allow cloud save early. |
+| `product.md` (Scope tiers) | MUST and LATER lists do not include cloud save. | Rule says not to add features outside the tiers without asking. | Ask the owner to add "Cloud save (optional login)" to a tier. The owner allowed cloud save before Demo Mode, which is still to be built. |
 | `data-model.md` | "Changing the shape requires bumping `version`." | Not a conflict. The cloud stores the unchanged `SaveData` in a `data` column, so `version` stays 4. | None. A future shape change needs a migration function that the cloud copy also passes through. |
 
 ## Assumptions
