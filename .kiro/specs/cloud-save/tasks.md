@@ -61,6 +61,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 ### Wave B (after Wave A)
 
 **T6. Saves API** (R5, R11, R12 support)
+- Status: done (run 20261203-013559)
 - Agent: backend
 - Depends on: T3
 - Files: `src/cloud/saves.ts`, `src/cloud/saves.test.ts`
