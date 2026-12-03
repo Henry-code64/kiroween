@@ -5,10 +5,14 @@ import { describe, expect, it } from 'vitest'
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 const home = read('./Home.tsx')
 
-// The desktop pop-out is a LATER item: Home shows no desktop button until every MUST item works.
-describe('Home.tsx desktop button', () => {
-  it('does not render DesktopLinkControls', () => {
-    expect(home).not.toMatch(/<DesktopLinkControls\b/)
+// R7: no desktop button in Demo Mode.
+describe('Home.tsx desktop button (R7)', () => {
+  it('renders DesktopLinkControls exactly once', () => {
+    expect(home.match(/<DesktopLinkControls\b/g)?.length).toBe(1)
+  })
+
+  it('renders DesktopLinkControls only behind !DEMO', () => {
+    expect(home).toMatch(/\{!DEMO && <DesktopLinkControls\b/)
   })
 
   it('imports DEMO from demoMode', () => {
