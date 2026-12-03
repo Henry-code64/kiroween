@@ -30,8 +30,12 @@ describe('P1 Shop tab and coin pill fonts', () => {
 
   it('the active tab keeps its colours', () => {
     const rule = decls(components, ".tab[aria-pressed='true']");
-    expect(rule).toMatch(/background:\s*var\(--lamp\)/);
-    expect(rule).toMatch(/color:\s*var\(--night\)/);
+    // Selected tab: amber border + underline on a --wall-light panel. Amber fill is for actions only.
+    expect(rule).toMatch(/background:\s*var\(--wall-light\)/);
+    expect(rule).toMatch(/border-color:\s*var\(--lamp\)/);
+    expect(rule).toMatch(/box-shadow:\s*inset 0 -6px 0 var\(--lamp\)/);
+    expect(rule).toMatch(/color:\s*var\(--bone\)/);
+    expect(rule).not.toMatch(/background:\s*var\(--lamp\)/);
   });
 
   it('page title h1 still uses the display font', () => {

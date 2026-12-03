@@ -95,9 +95,10 @@
 }
 
 .tab[aria-pressed='true'] {
-  background: var(--lamp);
+  background: var(--wall-light);
   border-color: var(--lamp);
-  color: var(--night);
+  box-shadow: inset 0 -6px 0 var(--lamp); /* hard underline; fill stays for actions */
+  color: var(--bone);
 }
 
 /* ---------- Coin icon and pill ---------- */
