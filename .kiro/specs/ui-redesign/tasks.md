@@ -103,6 +103,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `WebcamPanel.test.ts`: the three bullets, both buttons, `role="group"`, no `role="dialog"`, no `role="alert"` before an error; a source text test finds the texts for asking, error, loading and failed, `Escape`, `request.current++` and the cleanup effects still present. Focus and Escape are left to U7. `npm run build` passes.
 
 **T9. Shop detail logic and page** (R3, R11, R12, R13)
+- Status: done (run 20261203-100517)
 - Agent: frontend
 - Depends on: T4
 - Files: `src/pages/shopDetail.ts`, `src/pages/shopDetail.test.ts`, `src/pages/Shop.tsx`, `src/pages/Shop.test.ts`

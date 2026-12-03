@@ -6,14 +6,16 @@ import { Panel } from '../components/Panel'
 import { CoinIcon, CoinPill } from '../components/CoinPill'
 import { Tabs } from '../components/Tabs'
 import { CATALOG, shopState } from '../core/game'
+import type { CatalogItem } from '../core/game'
 import { roomDef } from '../core/room'
 import { accessoryDef } from '../core/slime'
 import { useShopIcon } from '../room/shopIcons'
 import { SHOP_TABS } from './shopData'
+import { buyLabel, pickSelected, shopDetail, sidebarKind } from './shopDetail'
 import type { GameStore } from './useGame'
 
 /** Developer tools show under `npm run dev`, or on any build opened with `?dev` in the address. */
-const DEV_TOOLS = import.meta.env.DEV || new URLSearchParams(window.location.search).has('dev')
+const DEV_TOOLS = import.meta.env.DEV || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('dev'))
 
 interface ShopItem {
   id: string
@@ -25,63 +27,73 @@ interface ShopItem {
   real: boolean
 }
 
-const WHERE: Record<string, string> = {
-  wall: 'covers your walls',
-  floor: 'covers your floor',
-  rug: 'goes on your floor',
-  furniture: 'goes in your room',
-  addon: 'goes on a table top',
+interface ShopProps {
+  store: GameStore
+  /** Home calls this with a page name; the App passes it. Without it the "Start studying" button is not shown. */
+  onNavigate?: (page: 'home') => void
+  /** Test hooks: the tab and sub-category to open with, and the catalog to list. */
+  initialTab?: string
+  initialSub?: string
+  catalog?: readonly CatalogItem[]
 }
 
-export function Shop({ store }: { store: GameStore }) {
+export function Shop({ store, onNavigate, initialTab = 'furniture', initialSub, catalog: source = CATALOG }: ShopProps) {
   const { game, dispatch } = store
-  const [tabId, setTabId] = useState('furniture')
+  const [tabId, setTabId] = useState(initialTab)
   const tab = SHOP_TABS.find((t) => t.id === tabId) ?? SHOP_TABS[0]
-  const [subId, setSubId] = useState(tab.subs[0].id)
+  const [subId, setSubId] = useState(initialSub ?? tab.subs[0].id)
   const [selectedId, setSelectedId] = useState('')
   const [justBought, setJustBought] = useState('')
   const sub = tab.subs.find((s) => s.id === subId) ?? tab.subs[0]
-  const catalog = CATALOG.filter((i) => i.category === tab.id && i.subcategory === sub.id)
-  const items: ShopItem[] =
-    catalog.length > 0
-      ? catalog.map((i) => ({ id: i.id, name: i.name, price: i.price, requiredLevel: i.requiredLevel, state: shopState(game, i), real: true }))
-      : []
-  const selected = items.find((i) => i.id === selectedId) ?? items[0]
+  const catalog = source.filter((i) => i.category === tab.id && i.subcategory === sub.id)
+  const items: ShopItem[] = catalog.map((i) => ({ id: i.id, name: i.name, price: i.price, requiredLevel: i.requiredLevel, state: shopState(game, i), real: true }))
+  const selected = pickSelected(items, selectedId)
   const changeTab = (id: string) => {
     setTabId(id)
     setSubId((SHOP_TABS.find((t) => t.id === id) ?? SHOP_TABS[0]).subs[0].id)
     setSelectedId('')
   }
+  const changeSub = (id: string) => {
+    setSubId(id)
+    setSelectedId('')
+  }
   const buy = () => {
+    if (!selected) return
     dispatch({ type: 'buy', id: selected.id })
     setJustBought(selected.id)
   }
-  const buyLabel =
-    selected.state === 'owned'
-      ? 'Owned'
-      : selected.state === 'locked'
-        ? accessoryDef(selected.id)
-          ? 'Unlocks when you finish a study session'
-          : `Needs level ${selected.requiredLevel}`
-        : selected.state === 'unaffordable'
-          ? 'Not enough coins'
-          : `Buy for ${selected.price} coins`
-  const kind = roomDef(selected.id)?.kind
-  const wearable = selected.real && selected.state === 'owned' && accessoryDef(selected.id) !== undefined
-  const wearing = game.wornItems.includes(selected.id)
-  const where = accessoryDef(selected.id) ? 'your slime wears it' : ((kind && WHERE[kind]) ?? 'goes in your room')
-  const priceText = accessoryDef(selected.id) ? 'A reward for finishing a study session' : `${selected.price} coins`
+  const isAccessory = selected ? accessoryDef(selected.id) !== undefined : false
+  const kind = selected ? roomDef(selected.id)?.kind : undefined
+  const wearable = selected !== null && selected.real && selected.state === 'owned' && isAccessory
+  const wearing = selected !== null && game.wornItems.includes(selected.id)
+  const detail = selected ? shopDetail({ state: selected.state, kind, isAccessory, price: selected.price }) : null
+  const longSidebar = sidebarKind(tab.subs.length) === 'long'
   return (
-    <main className="page page--shop">
-      <h1>Shop</h1>
+    <main id="main" className="page page--shop">
       <div className="shop__head">
-        <Tabs label="Shop categories" tabs={SHOP_TABS} active={tab.id} onChange={changeTab} />
+        <h1>Shop</h1>
         <CoinPill amount={game.coins} />
+        <Tabs label="Shop categories" tabs={SHOP_TABS} active={tab.id} onChange={changeTab} />
         {DEV_TOOLS && <Button onClick={() => dispatch({ type: 'grantCoins', amount: 100 })}>Add 100 coins (dev only)</Button>}
       </div>
+      {game.coins === 0 && (
+        <div className="notice" role="status">
+          <p>You have 0 coins. Finish a study session to earn some.</p>
+          {onNavigate && <Button onClick={() => onNavigate('home')}>Start studying</Button>}
+        </div>
+      )}
       <div className="shop__body">
-        <aside className="sidebar" aria-label={`${tab.label} types`}>
+        <aside className={longSidebar ? 'sidebar sidebar--long' : 'sidebar sidebar--short'} aria-label={`${tab.label} types`}>
           <p className="sidebar__title">{tab.label} types</p>
+          {longSidebar && (
+            <select className="sidebar__select" aria-label={`${tab.label} types`} value={sub.id} onChange={(e) => changeSub(e.target.value)}>
+              {tab.subs.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          )}
           <ul className="sidebar__list">
             {tab.subs.map((s) => (
               <li key={s.id}>
@@ -89,10 +101,7 @@ export function Shop({ store }: { store: GameStore }) {
                   type="button"
                   className="subtab"
                   aria-pressed={s.id === sub.id}
-                  onClick={() => {
-                    setSubId(s.id)
-                    setSelectedId('')
-                  }}
+                  onClick={() => changeSub(s.id)}
                 >
                   {s.label}
                 </button>
@@ -101,31 +110,37 @@ export function Shop({ store }: { store: GameStore }) {
           </ul>
         </aside>
         <div className="shop__main">
+          {items.length === 0 && (
+            <p className="notice" role="status">
+              Nothing here yet. Try another category.
+            </p>
+          )}
           <ul className="grid" aria-label={sub.label}>
             {items.map((item) => (
               <li key={item.id}>
-                <ShopCard item={item} selected={item.id === selected.id} stampLands={item.id === justBought} onSelect={() => setSelectedId(item.id)} />
+                <ShopCard item={item} selected={item.id === selected?.id} stampLands={item.id === justBought} onSelect={() => setSelectedId(item.id)} />
               </li>
             ))}
           </ul>
-          <Panel className="buybar" aria-label="Selected item">
-            <div>
-              <p className="buybar__name">{selected.name}</p>
-              <p className="small muted">
-                {!accessoryDef(selected.id) && <CoinIcon />} {priceText}, {where}
-                {selected.state === 'owned' && kind !== undefined && kind !== 'wall' && kind !== 'floor' ? '. Add it with Edit room on Home.' : ''}
-              </p>
-            </div>
-            {wearable ? (
-              <Button variant="primary" onClick={() => dispatch({ type: 'toggleWear', id: selected.id })}>
-                {wearing ? `Take off ${selected.name.toLowerCase()}` : `Wear ${selected.name.toLowerCase()}`}
-              </Button>
-            ) : (
-              <Button variant="primary" disabled={!selected.real || selected.state !== 'default'} onClick={buy}>
-                {buyLabel}
-              </Button>
-            )}
-          </Panel>
+          {selected && detail && (
+            <Panel className="buybar" aria-label="Selected item">
+              <div>
+                <p className="buybar__name">{selected.name}</p>
+                <p className="small muted">
+                  {detail.showCoin && <CoinIcon />} {detail.text}
+                </p>
+              </div>
+              {wearable ? (
+                <Button variant="primary" onClick={() => dispatch({ type: 'toggleWear', id: selected.id })}>
+                  {wearing ? `Take off ${selected.name.toLowerCase()}` : `Wear ${selected.name.toLowerCase()}`}
+                </Button>
+              ) : (
+                <Button variant="primary" disabled={!selected.real || selected.state !== 'default'} onClick={buy}>
+                  {buyLabel(selected.state, selected.price, game.coins, isAccessory, selected.requiredLevel)}
+                </Button>
+              )}
+            </Panel>
+          )}
         </div>
       </div>
     </main>
