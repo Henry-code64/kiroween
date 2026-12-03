@@ -18,6 +18,8 @@ This run could not ask. Each question has the choice that changes least, and the
 
 8. **T5 failed after 3 rounds.** The CSS and `account.test.ts` disagreed (the test wanted a scroll rule on `.account-form`) and the designer could not run `npm test`. Used: keep the scroll rule the last attempt added and make it a requirement (R19.3), and have T5 list the exact declarations once so the test and the CSS match. Alternative: drop the scroll rule and its assertion, and let the page scroll.
 
+9. **T11 failed after 3 rounds because every shell command was refused.** The tester could not list files, run `git diff`, or run tests. Used: new task T12 turns the diff checks of R10.1, R21.1 and R21.2 into node tests that read files (`src/guards.test.ts`), and T11 becomes a review that does not use the shell (read and write tools only). T12 uses a fixed package allowlist and runs after T1 to T10. Node tests cannot prove that files such as `tokens.css` are untouched, so the user checks that in U12. The loop script runs `npm test` and `npm run build`. Alternative: the owner grants the tester shell access (`--trust-tools=run_command`).
+
 ## Steering conflicts
 
 - Question 1: button labels need a verb. The spec follows the steering rule.
@@ -57,7 +59,7 @@ Each requirement names how it is checked. A1 to A13 and B1 to B10 are the checks
 - R5.4 `.timer` has `data-phase` set to the phase, and `data-paused` set only while paused. Check: A8.
 - R5.5 The idle hint reads "Pick a preset or scroll the minutes." When `exp === 0` it reads "Study for a set time to earn coins. Spend them in the Shop on things for your slime." Check: A8.
 - R5.6 The stop dialog keeps its copy ("Stop session?", "Keep studying", "Stop without coins"), its focus handling and Escape meaning "keep studying". Check: existing behaviour kept, A8 markup.
-- R5.7 Timer rules, `useTimer`, `src/core/timer.ts` and the moment coins are paid do not change. Check: no edits to those files, existing tests pass.
+- R5.7 Timer rules, `useTimer`, `src/core/timer.ts` and the moment coins are paid do not change. Check: existing tests pass.
 
 **R6. Timer look.**
 - R6.1 `.timer__readout` is 64px in `var(--font-body)` with `font-variant-numeric: tabular-nums`. `.timer[data-paused] .timer__readout` is `--bone-dim`. Check: CSS text test.
@@ -87,7 +89,7 @@ Each requirement names how it is checked. A1 to A13 and B1 to B10 are the checks
 - R9.8 `.webcam__live` stays 224px wide with a status word. Check: CSS text test.
 
 **R10. Webcam privacy and camera logic stay as they are.**
-- R10.1 In `WebcamPanel.tsx` only markup, focus, Escape and copy change. The `request` counter, `stop`, the stream cleanup when the timer ends, the unmount cleanup, `allow` and `turnOff` keep their behaviour. Check: review of the diff (T11).
+- R10.1 In `WebcamPanel.tsx` only markup, focus, Escape and copy change. The `request` counter, `stop`, the stream cleanup when the timer ends, the unmount cleanup, `allow` and `turnOff` keep their behaviour. Check: source text tests in `WebcamPanel.test.ts` and `guards.test.ts` (T8, T12).
 - R10.2 The explanation (R9.3) is shown before the browser asks for permission. "Start without webcam" is offered in every state of the box. Nothing is stored, uploaded or sent. Check: A12, review.
 
 **R11. Shop layout.**
@@ -116,7 +118,7 @@ Each requirement names how it is checked. A1 to A13 and B1 to B10 are the checks
 - R14.5 `.nav__inner` is 56px high below 768px and 64px from 768px. `.nav__brand` is 16px below 480px and 24px above. Check: CSS text test.
 
 **R15. Sign-in stays as it works today.**
-- R15.1 `Account.tsx` keeps every mode (sign in, create account, reset, new password), field, `autoComplete`, button, handler and `role="status"` line. `useCloudSave.ts`, `supabase.ts` and `src/core/cloudSave.ts` are not edited. Check: diff review (T11).
+- R15.1 `Account.tsx` keeps every mode (sign in, create account, reset, new password), field, `autoComplete`, button, handler and `role="status"` line. `useCloudSave.ts`, `supabase.ts` and `src/core/cloudSave.ts` are not edited. Check: the T10 Files list excludes them, and the existing tests pass.
 - R15.2 With no Supabase settings, `Account` renders nothing. Check: existing behaviour kept.
 
 **R16. Privacy note before any sign-in field.**
@@ -138,8 +140,8 @@ Each requirement names how it is checked. A1 to A13 and B1 to B10 are the checks
 - R20.4 Reduced motion: no new movement. The existing `.coin-pop` and hover rules in `motion.css` already apply. Check: U9.
 
 **R21. What does not change.**
-- R21.1 Not edited: `src/core`, `src/cloud`, `src/pages/useGame.ts`, `useTimer.ts`, `useSessionReward.ts`, `useCloudSave.ts`, `supabase.ts`, `tokens.css`, `motion.css`, steering files, and the room and slime art and `RoomCanvas`. Check: review of the diff (T11).
-- R21.2 No new font, package, image, colour or token. `docs/ASSETS.md` needs no entry. Check: T11.
+- R21.1 Not edited: `src/core`, `src/cloud`, `src/pages/useGame.ts`, `useTimer.ts`, `useSessionReward.ts`, `useCloudSave.ts`, `supabase.ts`, `tokens.css`, `motion.css`, steering files, and the room and slime art and `RoomCanvas`. Check: the task Files lists name no file in this list, `guards.test.ts` checks the `src/core` imports (T12), and U12 checks the diff. Node tests cannot prove the other files are untouched.
+- R21.2 No new font, package, image, colour or token. `docs/ASSETS.md` needs no entry. Check: `guards.test.ts` (fixed package allowlist written in T12, every `var(--name)` defined in `src/styles`, no font or URL in CSS).
 - R21.3 The save format, coins, EXP, the confirm dialog, "Start without webcam", whole-number room scaling and 128px shop icons are unchanged. Check: existing tests pass.
 
 **R22. Browser checks.** Done by the user at 375x812, 768x1024 and 1280x800. They are U1 to U10 in `tasks.md` (B1 to B10 of `design.md`). No task depends on them.
