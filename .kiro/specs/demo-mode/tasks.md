@@ -101,6 +101,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes.
 
 **T13. No cloud calls tests** (R6, R9)
+- Status: done (run 20261203-113112)
 - Agent: tester
 - Depends on: T5
 - Files: src/pages/supabase.demo.test.ts

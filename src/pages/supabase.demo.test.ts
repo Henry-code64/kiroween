@@ -1,57 +1,60 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createClient } from '@supabase/supabase-js'
 import { Account } from './Account'
 import type { CloudSave } from './useCloudSave'
 
-// R6, R9: no Supabase client and no sign-in control in Demo Mode.
-const createClient = vi.fn(() => ({ fake: true }))
-vi.mock('@supabase/supabase-js', () => ({ createClient: (...args: unknown[]) => (createClient as (...a: unknown[]) => unknown)(...args) }))
+vi.mock('@supabase/supabase-js', () => ({ createClient: vi.fn(() => ({ fake: true })) }))
 
-async function loadSupabase(search: string) {
-  vi.resetModules()
-  vi.stubGlobal('window', { location: { search, protocol: 'https:' } })
-  vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
-  return (await import('./supabase')).supabase
-}
-
-describe('supabase client in Demo Mode (R6)', () => {
-  beforeEach(() => createClient.mockClear())
+// R6 (no cloud calls in Demo Mode) and R9 (normal mode unchanged)
+describe('Supabase client in Demo Mode', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    vi.mocked(createClient).mockClear()
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
+  })
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
   })
 
-  it('is null and createClient is not called with ?demo', async () => {
-    expect(await loadSupabase('?demo')).toBeNull()
+  const loadWith = async (search: string) => {
+    vi.stubGlobal('window', { location: { search, protocol: 'https:' } })
+    return (await import('./supabase')).supabase
+  }
+
+  it('is null and never calls createClient with ?demo', async () => {
+    expect(await loadWith('?demo')).toBeNull()
     expect(createClient).not.toHaveBeenCalled()
   })
 
-  it('is null with ?demo mixed with other params', async () => {
-    expect(await loadSupabase('?a=1&demo')).toBeNull()
+  it('is null with ?demo mixed among other params', async () => {
+    expect(await loadWith('?x=1&demo')).toBeNull()
     expect(createClient).not.toHaveBeenCalled()
   })
 
   it('creates the client once without ?demo', async () => {
-    expect(await loadSupabase('')).not.toBeNull()
+    expect(await loadWith('')).not.toBeNull()
     expect(createClient).toHaveBeenCalledTimes(1)
+    expect(createClient).toHaveBeenCalledWith('https://example.supabase.co', 'sb_publishable_test')
   })
 
-  it('stays null without ?demo when the env is missing', async () => {
-    vi.resetModules()
-    vi.stubGlobal('window', { location: { search: '', protocol: 'https:' } })
+  it('stays null without ?demo when the cloud env is missing', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', '')
-    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', '')
+    expect(await loadWith('')).toBeNull()
+    expect(createClient).not.toHaveBeenCalled()
+  })
+
+  it('stays null without ?demo on a non-http page', async () => {
+    vi.stubGlobal('window', { location: { search: '', protocol: 'file:' } })
     expect((await import('./supabase')).supabase).toBeNull()
     expect(createClient).not.toHaveBeenCalled()
   })
-})
 
-describe('Account in Demo Mode (R6)', () => {
-  it('renders nothing when cloud is disabled', () => {
-    // Only `enabled` is read before the early return.
-    const cloud = { enabled: false } as unknown as CloudSave
+  it('Account renders nothing when cloud is disabled', () => {
+    const cloud = { enabled: false } as unknown as CloudSave // only `enabled` is read before the early return
     expect(renderToStaticMarkup(createElement(Account, { cloud }))).toBe('')
   })
 })
