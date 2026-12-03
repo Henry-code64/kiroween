@@ -108,6 +108,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 share `useCloud.ts` or `AccountPanel.tsx`, so run them one after another: B1, B2, B3a, B3b, B4, B5a, B5b. T11 runs last, because it covers R1 to R17. The T10 tests run with every `npm test`.
 
 **B1. Sign-in module** (D3; needs T7)
+- Status: done (run 20261203-072505)
 - Agent: backend
 - Files: `src/cloud/auth.ts`, `src/cloud/auth.test.ts`
 - Check: `npm test` with a fake auth client: sign-in start, session change, sign-out, errors map to status text. Exposes only the user id and email.
