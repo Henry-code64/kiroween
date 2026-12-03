@@ -1,6 +1,13 @@
 import type { SaveData } from '../core/save'
 import type { CloudConfig } from './config'
-import type { SavesClient, SavesError, SavesInsert, SavesRow, SavesUpdateClient } from './saves'
+import type {
+  SavesClient,
+  SavesDeleteClient,
+  SavesError,
+  SavesInsert,
+  SavesRow,
+  SavesUpdateClient,
+} from './saves'
 
 /** What the wrapper needs from a Supabase query result. */
 interface QueryResult<T> {
@@ -37,6 +44,9 @@ export interface SupabaseLike {
         }
       }
     }
+    delete(): {
+      eq(column: string, value: string): PromiseLike<QueryResult<unknown>>
+    }
   }
 }
 
@@ -45,7 +55,7 @@ export type SupabaseClientLike = SupabaseLike
 export interface CloudClient {
   /** The raw client, for auth.ts. */
   supabase: SupabaseClientLike
-  saves: SavesClient & SavesUpdateClient
+  saves: SavesClient & SavesUpdateClient & SavesDeleteClient
 }
 
 const TABLE = 'saves'
@@ -63,8 +73,16 @@ function thrownError(e: unknown): SavesError {
 }
 
 /** Wraps a Supabase client to the shapes saves.ts expects. Never throws. */
-export function wrapSupabase(supabase: SupabaseLike): SavesClient & SavesUpdateClient {
+export function wrapSupabase(supabase: SupabaseLike): SavesClient & SavesUpdateClient & SavesDeleteClient {
   return {
+    async deleteRow(userId) {
+      try {
+        const res = await supabase.from(TABLE).delete().eq('user_id', userId)
+        return { error: res.error ? toError(res.error, res.status) : null }
+      } catch (e) {
+        return { error: thrownError(e) }
+      }
+    },
     async selectRow(userId) {
       try {
         const res = await supabase.from(TABLE).select('data, updated_at').eq('user_id', userId).maybeSingle()
