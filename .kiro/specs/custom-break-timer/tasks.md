@@ -18,8 +18,8 @@
 - Agent: frontend
 - Depends on: T1, T2
 - Files: src/pages/TimerPanel.tsx
-- Do: follow design.md "Components and classes". Add the `custom` state, `initialCustom` prop, `studyRef`, `breakRef`, the `focusStudy` flag and its effect, the pressed rules for presets and Custom, the labelled wheel pair using `idPrefix` `study-wheel` and `break-wheel` with `compact`, `data-custom` on `.timer__side`, presets closing Custom, and the Custom idle hint. Build the Start block once and place it first in the custom case so DOM order is Start, study wheel, break wheel, hint. Keep the break step, running-phase buttons, readout, presets and stop dialog as they are.
-- Check: `npm test` and `npm run build` pass.
+- Do: follow design.md "Components and classes". Add the `custom` state, `initialCustom` prop, `studyRef`, `breakRef`, the `focusStudy` flag and its effect, the pressed rules for presets and Custom, the labelled wheel pair using `idPrefix` `study-wheel` and `break-wheel` with `compact`, `data-custom` on `.timer__side`, presets closing Custom, and the Custom idle hint. Build the Start block once and place it first in the custom case so DOM order is Start, study wheel, break wheel, hint. Keep the break step, running-phase buttons, readout, presets and stop dialog as they are. Rework after the failed rounds: the previous attempt left scratch files `src/pages/TimerPanel.t3tmp.test.ts` and `src/pages/TimerPanel.t3tmp.test.tsx` in the diff. If either exists, delete it. Do not create any scratch, temporary or test file in this task: the panel tests belong to T5 and T6. The only file in the final diff is `src/pages/TimerPanel.tsx`. Also confirm that `.timer__wheels`, `.timer__wheel`, `.timer__wheel-label` and `.wheel--compact` exist in `src/styles/pages.css` (T2 added them) and use exactly those class names.
+- Check: `npm test` and `npm run build` pass. `src/pages/` contains no file with `t3tmp` in its name, and `TimerPanel.tsx` is the only changed file.
 
 **T4. Reducer tests: each wheel changes only its own value** (R2, R3)
 - Agent: tester
