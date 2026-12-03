@@ -134,6 +134,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 - Check: `npm test` has a test for the exact 50 vs 200 coins case, and a property test that no outcome loses both saves.
 
 **B4. Logout behaviour** (D2, R16; needs B3b)
+- Status: done (run 20261203-073927)
 - Agent: frontend
 - Files: `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`, `src/components/AccountPanel.tsx`
 - Check: `npm test` covers keep and clear, the warning when the last change is not uploaded, the remembered user id, user B signing in after user A, and that no damaged or backup copy is removed.

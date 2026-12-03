@@ -81,10 +81,13 @@ export function App() {
         email={account.email}
         message={account.message}
         onSignIn={account.signIn}
-        onSignOut={account.signOut}
+        onSignOut={sync.requestLogout}
         choice={sync.choice}
         device={store.game}
         onChoose={sync.choose}
+        logout={sync.logoutAsk}
+        onLogout={sync.finishLogout}
+        onCancelLogout={sync.cancelLogout}
       />
     </>
   )
