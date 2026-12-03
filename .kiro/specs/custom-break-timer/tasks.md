@@ -92,6 +92,7 @@ The tester may only write files ending in `.test.ts`, so the test files below us
 
 
 **T8. Final coverage review and wheel markup tests** (R1, R6, R7)
+- Status: done (run 20261203-205521)
 - Agent: tester
 - Depends on: T5, T6, T7, T9, T10, T11, T12
 - Files: src/pages/MinutesWheel.custom.test.ts
