@@ -9,6 +9,8 @@ import type { Placement } from './room'
  */
 export const SAVE_VERSION = 4
 export const SAVE_KEY = 'studySlime.save'
+/** Unreadable saves are copied to this key plus a number (1, 2, ...) before a fresh save replaces them. */
+export const DAMAGED_KEY = 'studySlime.save.damaged.'
 
 export interface SaveData {
   version: typeof SAVE_VERSION
@@ -123,19 +125,21 @@ export function migrateV2orV3(data: unknown): SaveData | null {
   return parsed.success && isConsistent(parsed.data) ? parsed.data : null
 }
 
-export function parseSave(raw: string | null): SaveData {
-  if (raw === null) return defaultSave()
+/** The saved game, or null when the text is malformed, inconsistent or from an unknown version. */
+export function readSave(raw: string): SaveData | null {
   try {
     const data = renameStitches(JSON.parse(raw))
     const migrated = migrateV1(data) ?? migrateV2orV3(data)
     if (migrated) return migrated
     const parsed = schema.safeParse(data)
-    if (!parsed.success) return defaultSave()
-    const save: SaveData = parsed.data
-    return isConsistent(save) ? save : defaultSave()
+    return parsed.success && isConsistent(parsed.data) ? parsed.data : null
   } catch {
-    return defaultSave()
+    return null
   }
+}
+
+export function parseSave(raw: string | null): SaveData {
+  return (raw === null ? null : readSave(raw)) ?? defaultSave()
 }
 
 export function serializeSave(save: SaveData): string {
