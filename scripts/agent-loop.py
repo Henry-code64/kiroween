@@ -576,6 +576,10 @@ if(b.textContent.trim()===location.hash.slice(1))b.click()},900)}</script>"""
 PHONE = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36"
 
 
+KEEP = ("A fix changes look, layout or wording inside the target only. It never removes, hides or disables a feature, button or page, "
+        "and never drops a rule in .kiro/specs or its test, even when a scope tier seems to say so: that is the owner's choice.")
+
+
 def screenshots(dest):
     """Fresh screenshots of Home and Shop (guest, idle) in dest. Returns their names, or [] without a browser."""
     browsers = sorted((Path.home() / "Library/Caches/ms-playwright").glob("chromium_headless_shell-*/*/*headless*shell"))
@@ -637,7 +641,7 @@ def improve(target):
             "Steering product.md and design.md count as PRODUCT.md and DESIGN.md and win over any reference file. Score all 10 heuristics 0 to 4.\n"
             + (f"Open every screenshot in .kiro/workflow-output/ui/ ({', '.join(shots)}): guest, idle, reduced motion. The number is the width in px. Judge only what you can see or prove in the code.\n" if shots else "There are no screenshots. Judge only what you can prove in the code.\n")
             + (f"Earlier results, to choose commands that helped and avoid ones that did not:\n{history}\n" if history else "")
-            + "Name at most 2 fixes, the worst problems first, each small enough for one agent. designer edits only src/styles; frontend edits components and wording, never src/styles.\n"
+            + f"Name at most 2 fixes, the worst problems first, each small enough for one agent. {KEEP} designer edits only src/styles; frontend edits components and wording, never src/styles.\n"
             f"Commands for designer: {', '.join(UI_COMMANDS['designer'])}. For frontend: {', '.join(UI_COMMANDS['frontend'])}.\n"
             "End with these lines and nothing after them:\nSCORE: <total>/40\n"
             "FIX: <designer or frontend> | <command> | <P0 to P3> | <file, what is wrong, what it must be, how to check it>\n(no FIX line when nothing is worth changing)"), n)
@@ -661,7 +665,7 @@ def improve(target):
             within_limit(f"the {command} fix")
             prepare(agent)
             give_reference(agent)
-            job = Run(agent, f"Use impeccable's '{command}' (.kiro/workflow-output/impeccable-reference/{command}.md, no launcher, no questions) on {target}. Steering files win over it. Fix only this {severity}: {fix}")
+            job = Run(agent, f"Use impeccable's '{command}' (.kiro/workflow-output/impeccable-reference/{command}.md, no launcher, no questions) on {target}. Steering files win over it. {KEEP} Fix only this {severity}: {fix}")
             if build_loop(job):
                 guard(job, f"the {command} fix")
                 commit(job, f"UI {command}: {target[:60]}")
