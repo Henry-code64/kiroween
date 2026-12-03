@@ -73,6 +73,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `npm test` passes. `main.ts` has no `slimeSprite` import and one `clearRect(0, 0, stage.width, stage.height)`, inside `layout`.
 
 **T10. Loop, polling and reduced motion hook** (R10, R11, R12)
+- Status: done (run 20261203-150301)
 - Agent: animator
 - Depends on: T2, T6, T9
 - Files: src/overlay/main.ts
