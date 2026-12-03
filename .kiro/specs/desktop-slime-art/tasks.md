@@ -89,6 +89,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `npm test` passes. A search of `src/` for `slimeSprite` finds only `src/room/slimeSprite.ts` and test files. No file imports `./slimeSprite` or `../room/slimeSprite`, by any relative path.
 
 **T21. Clear leftover users of the placeholder** (R1)
+- Status: done (a plain-text search of src found no users left, so nothing had to change)
 - Agent: animator
 - Depends on: T11
 - Files: src/room/slimeCanvas.ts, src/overlay/actor.ts, src/overlay/main.ts
