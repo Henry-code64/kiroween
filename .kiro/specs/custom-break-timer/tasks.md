@@ -32,6 +32,7 @@
 The tester may only write files ending in `.test.ts`, so the test files below use `React.createElement` (or `h = createElement`) instead of JSX. No permission change is needed.
 
 **T5. Panel markup tests: Custom wheels, order and unique ids** (R1, R6, R7)
+- Status: done (run 20261203-204228)
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/TimerPanel.custom.test.ts
