@@ -64,6 +64,7 @@ The tester may only write files ending in `.test.ts`, so the test files below us
 - Check: `npm test` passes and lists `src/pages/TimerPanel.pressed.test.ts`.
 
 **T10. Panel markup tests: break step and running phases** (R4, R8)
+- Status: done (run 20261203-205003)
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/TimerPanel.phases.test.ts
