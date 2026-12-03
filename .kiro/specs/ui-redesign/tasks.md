@@ -33,6 +33,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 ## Tasks
 
 **T1. Skip link, notice, nav and the CSS guard test** (R1, R14, R20)
+- Status: done (run 20261203-093044)
 - Agent: designer
 - Depends on: U11
 - Files: `src/styles/base.css`, `src/styles/components.css`, `src/styles/rules.test.ts`, `src/styles/shell.test.ts`

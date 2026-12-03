@@ -60,6 +60,42 @@ button {
   max-width: 70ch;
 }
 
+/* Skip link: off screen until it gets keyboard focus. No transition. */
+.skip-link {
+  position: absolute;
+  left: calc(var(--space) * 2);
+  top: -72px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 calc(var(--space) * 3);
+  background: var(--lamp);
+  color: var(--night);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  top: var(--space);
+}
+
+/* Message block. Text stays --bone; only the border carries the state. */
+.notice {
+  display: grid;
+  gap: var(--space);
+  padding: calc(var(--space) * 2);
+  background: var(--night);
+  border: var(--border);
+}
+
+.notice--ok {
+  border-color: var(--slime);
+}
+
+.notice--error {
+  border-color: var(--ember);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
