@@ -1,13 +1,78 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSave } from '../core/save'
 import { toCloudPayload } from '../core/cloudSave'
-import { insertSave, pullSave } from './saves'
-import type { SavesClient, SavesInsert } from './saves'
+import { insertSave, pullSave, updateSave } from './saves'
+import type { SavesClient, SavesInsert, SavesUpdateClient } from './saves'
 
 const fake = (over: Partial<SavesClient>): SavesClient => ({
   selectRow: async () => ({ row: null, error: null }),
   insertRow: async () => ({ error: null }),
   ...over,
+})
+
+const fakeUpdate = (over: Partial<SavesUpdateClient>): SavesUpdateClient => ({
+  updateRow: async () => ({ rows: [], error: null }),
+  ...over,
+})
+
+describe('updateSave', () => {
+  it('updates when updated_at matches and returns the new updatedAt', async () => {
+    const calls: unknown[][] = []
+    const c = fakeUpdate({
+      updateRow: async (...args) => { calls.push(args); return { rows: [{ updated_at: 't2' }], error: null } },
+    })
+    const save = { ...defaultSave(), coins: 9 }
+    expect(await updateSave(c, 'u1', save, 't1')).toEqual({ kind: 'ok', updatedAt: 't2' })
+    expect(calls).toEqual([['u1', toCloudPayload(save), save.version, 't1']])
+  })
+
+  it('returns conflict when no row matches the old updated_at', async () => {
+    expect(await updateSave(fakeUpdate({}), 'u1', defaultSave(), 't1')).toEqual({ kind: 'conflict' })
+  })
+
+  it('returns offline for a network error or a throw', async () => {
+    const a = fakeUpdate({ updateRow: async () => ({ rows: [], error: { network: true } }) })
+    const b = fakeUpdate({ updateRow: async () => { throw new Error('down') } })
+    expect(await updateSave(a, 'u1', defaultSave(), 't1')).toEqual({ kind: 'offline' })
+    expect(await updateSave(b, 'u1', defaultSave(), 't1')).toEqual({ kind: 'offline' })
+  })
+
+  it('returns error for a server error', async () => {
+    const c = fakeUpdate({ updateRow: async () => ({ rows: [], error: { code: '42501' } }) })
+    expect(await updateSave(c, 'u1', defaultSave(), 't1')).toEqual({ kind: 'error' })
+  })
+})
+
+describe('updateSave edge cases', () => {
+  it('sends only SaveData keys, dropping extras', async () => {
+    let sent: Record<string, unknown> = {}
+    const c = fakeUpdate({
+      updateRow: async (_u, data) => { sent = data as unknown as Record<string, unknown>; return { rows: [{ updated_at: 't2' }], error: null } },
+    })
+    const save = { ...defaultSave(), extra: 'x' } as ReturnType<typeof defaultSave>
+    await updateSave(c, 'u1', save, 't1')
+    expect(Object.keys(sent).sort()).toEqual(Object.keys(defaultSave()).sort())
+  })
+
+  it('returns conflict when the returned row has no string updated_at', async () => {
+    const c = fakeUpdate({ updateRow: async () => ({ rows: [{ updated_at: 5 as unknown as string }], error: null }) })
+    expect(await updateSave(c, 'u1', defaultSave(), 't1')).toEqual({ kind: 'conflict' })
+  })
+
+  it('prefers the error over returned rows', async () => {
+    const c = fakeUpdate({ updateRow: async () => ({ rows: [{ updated_at: 't2' }], error: { code: '500' } }) })
+    expect(await updateSave(c, 'u1', defaultSave(), 't1')).toEqual({ kind: 'error' })
+  })
+
+  it('returns error for an error with no code', async () => {
+    const c = fakeUpdate({ updateRow: async () => ({ rows: [], error: {} }) })
+    expect(await updateSave(c, 'u1', defaultSave(), 't1')).toEqual({ kind: 'error' })
+  })
+
+  it('uses the first row when several are returned', async () => {
+    const c = fakeUpdate({ updateRow: async () => ({ rows: [{ updated_at: 'a' }, { updated_at: 'b' }], error: null }) })
+    expect(await updateSave(c, 'u1', defaultSave(), 't1')).toEqual({ kind: 'ok', updatedAt: 'a' })
+  })
 })
 
 describe('pullSave', () => {
