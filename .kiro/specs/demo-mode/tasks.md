@@ -109,6 +109,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm test` passes.
 
 **T14. Home source tests** (R3, R7, R8)
+- Status: done (run 20261203-113324)
 - Agent: tester
 - Depends on: T6
 - Files: src/pages/Home.demo.test.ts
