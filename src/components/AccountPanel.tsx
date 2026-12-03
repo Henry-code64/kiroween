@@ -18,6 +18,10 @@ const LOGOUT_UNSYNCED =
   'Your last change is not saved online yet. Clearing this device will lose it. ' +
   'Keep progress on this device to avoid that.'
 
+const DELETE_QUESTION =
+  'This removes your online save for good. Your progress stays on this device. ' +
+  'You will be signed out, and your account itself is not deleted.'
+
 const STATUS_TEXT: Record<Exclude<SyncStatus, 'off'>, string> = {
   'signed-out': 'Not signed in. Your progress is saved on this device.',
   checking: 'Checking your online save…',
@@ -70,10 +74,19 @@ interface Props {
   logout?: { unsynced: boolean } | null
   onLogout?: (pick: LogoutPick) => void
   onCancelLogout?: () => void
+  /** Opens the delete confirmation. When absent, no delete button is shown. */
+  onRequestDelete?: () => void
+  /** True while the player is asked to confirm deleting the online save. */
+  deleteAsk?: boolean
+  /** Confirms the deletion. */
+  onDelete?: () => void
+  onCancelDelete?: () => void
+  /** Result of a failed or partial delete, shown while still signed in. */
+  deleteMessage?: string | null
 }
 
 /** Online-save panel. Hidden when cloud save is not configured. Markup follows the spec's design.md note. */
-export function AccountPanel({ status: syncStatus, online, signedIn, email, message, onSignIn, onSignOut, choice, device, onChoose, logout, onLogout, onCancelLogout }: Props) {
+export function AccountPanel({ status: syncStatus, online, signedIn, email, message, onSignIn, onSignOut, choice, device, onChoose, logout, onLogout, onCancelLogout, onRequestDelete, deleteAsk, onDelete, onCancelDelete, deleteMessage }: Props) {
   const [typed, setTyped] = useState('')
   if (syncStatus === 'off') return null
   const status: SyncStatus = syncStatus === 'signed-out' && !online ? 'offline' : syncStatus
@@ -105,11 +118,23 @@ export function AccountPanel({ status: syncStatus, online, signedIn, email, mess
                 <Button variant="secondary" onClick={onCancelLogout}>Cancel sign out</Button>
               </div>
             </>
+          ) : deleteAsk ? (
+            <>
+              <p className="account__note" id="account-delete-note">{DELETE_QUESTION}</p>
+              <div className="account__actions">
+                <Button variant="secondary" aria-describedby="account-delete-note" onClick={onDelete}>
+                  Delete my cloud save for good
+                </Button>
+                <Button variant="secondary" onClick={onCancelDelete}>Keep my cloud save</Button>
+              </div>
+            </>
           ) : (
             <div className="account__actions">
               <Button variant="secondary" onClick={onSignOut}>Sign out</Button>
+              {onRequestDelete && <Button variant="secondary" onClick={onRequestDelete}>Delete my cloud save</Button>}
             </div>
           )}
+          {deleteMessage && <p className="account__note" role="alert">{deleteMessage}</p>}
         </>
       ) : (
         <form onSubmit={submit}>
