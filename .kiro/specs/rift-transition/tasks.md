@@ -5,6 +5,7 @@ U1 comes first and gates every build task. After U1, T1 and T2 touch different f
 - U1. Done 2026-12-03: the owner said to build the rift before Demo Mode and Gentle mode exist.
 
 **T1. Pure rift rule and state** (R1, R2, R3, R4, R7)
+- Status: done (run 20261203-105601)
 - Agent: frontend
 - Depends on: U1
 - Files: `src/core/rift.ts`, `src/core/rift.test.ts`
