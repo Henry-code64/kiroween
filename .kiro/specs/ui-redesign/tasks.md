@@ -68,8 +68,14 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Agent: designer
 - Depends on: T4
 - Files: `src/styles/pages.css`, `src/styles/components.css`, `src/styles/account.test.ts`
-- Do: Read `src/pages/Account.tsx` and `src/components/NavBar.tsx`, then critique the dialog and the nav with the impeccable references. Write `account.test.ts` first. Improve only `.account-form` (and its parts) and how the nav holds the sign-in button and the `role="status"` save error at 375px, as in R19. Style the status `<span>` as a child of the nav list, because it has no class. Do not change markup or the shared `.confirm` rules of the stop dialog. Reuse tokens, no new animation.
-- Check: `npm test` runs `account.test.ts` (input height and border, label size, no fixed width over 327px, nav wrapping rule) and `rules.test.ts`. `npm run build` passes.
+- Do: This task failed 3 rounds because the CSS and `account.test.ts` disagreed and the designer cannot run `npm test`. Work in this order, and compare by reading, since the designer cannot run `npm test`.
+  1. Read `src/pages/Account.tsx`, `src/components/NavBar.tsx`, the current `.account-form` rules in `pages.css`, and any existing `src/styles/account.test.ts`.
+  2. Fix the exact declarations first, as one list written at the top of `account.test.ts` in a comment: `.account-form` has `max-height: calc(100vh - var(--space) * 12)` and `overflow-y: auto` (R19.3), labels `font-size: 14px` or more, inputs `min-height: 48px` and `border: var(--border)`, no `width` or `min-width` over 327px, no `overflow-x` other than `hidden` or `visible`; the nav list wraps (`flex-wrap: wrap`) and the status span rule has `flex-basis: 100%`.
+  3. Write each test assertion as a regex on exactly one declaration from that list (same property, same value text, no extra wording). Do not assert anything not in the list.
+  4. Edit `pages.css` and `components.css` so each declaration in the list appears once, in the rule the test names. Keep the `max-height` and `overflow-y` already added to `.account-form`; do not add them twice.
+  5. Re-read the test and the CSS side by side and tick every assertion against its declaration before finishing. Check the same for `rules.test.ts` (no `!important`, no raw hex, no `font-size` below 14px, `opacity` only in `.card--locked .card__sprite`).
+  Do not change markup or the shared `.confirm` rules of the stop dialog. Reuse tokens, no new animation.
+- Check: `npm test` runs `account.test.ts` (dialog max-height and vertical scroll, input height and border, label size, no fixed width over 327px, nav wrapping and status rule) and `rules.test.ts`. `npm run build` passes. The report says which tests were compared by reading and that `npm test` is run by the loop.
 
 **T6. Timer panel shows only usable controls** (R5)
 - Agent: frontend

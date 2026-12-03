@@ -16,6 +16,8 @@ This run could not ask. Each question has the choice that changes least, and the
 6. **Sizes off the 8-step spacing scale.** `design.md` uses a 56px nav height and `scroll-margin-bottom: 120px`. Steering lists the spacing scale as 8, 16, 24, 32, 48, 72. Used: as written, because they are a height and an offset, not gaps.
 7. **Focus and Escape cannot be tested in node.** Focus moving to "Allow camera", Escape returning focus to "Set up webcam", and the skip link target are checked in the browser (U7, U6). The node tests check the markup and the source text.
 
+8. **T5 failed after 3 rounds.** The CSS and `account.test.ts` disagreed (the test wanted a scroll rule on `.account-form`) and the designer could not run `npm test`. Used: keep the scroll rule the last attempt added and make it a requirement (R19.3), and have T5 list the exact declarations once so the test and the CSS match. Alternative: drop the scroll rule and its assertion, and let the page scroll.
+
 ## Steering conflicts
 
 - Question 1: button labels need a verb. The spec follows the steering rule.
@@ -127,6 +129,7 @@ Each requirement names how it is checked. A1 to A13 and B1 to B10 are the checks
 **R19. Sign-in dialog look.**
 - R19.1 `.account-form` labels are at least 14px, its inputs are 48px high with `var(--border)`, and its width fits a 375px screen with no sideways scroll. Check: CSS text test, U8.
 - R19.2 At 375px the nav with the sign-in button has no sideways scroll, and a save error in the nav wraps and does not push the links off screen. Check: CSS text test, U8.
+- R19.3 On a short screen the sign-in form scrolls up and down inside the dialog and never sideways: `.account-form` has `max-height: calc(100vh - var(--space) * 12)` and `overflow-y: auto`. Check: CSS text test (`account.test.ts`), U8.
 
 **R20. Design-system guards.**
 - R20.1 In `base.css`, `components.css` and `pages.css`: no `!important`, no `gradient`, no `blur(`, no raw hex or `rgb`/`hsl` colour, no `font-size` below 14px, every `border-radius` is 0, and `opacity` appears only in the existing `.card--locked .card__sprite` rule. Check: A1.
