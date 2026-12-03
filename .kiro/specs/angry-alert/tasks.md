@@ -33,6 +33,7 @@ T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 
 - Check: `npm test` passes.
 
 **T5. Angry tone** (R10, R11, R13)
+- Status: done (run 20261203-200239)
 - Agent: frontend
 - Files: src/pages/angrySound.ts
 - Do: Add `playAngryTone(): () => void` as in design.md: lazy `AudioContext`, two square steps (220 Hz, 165 Hz, 150 ms each), gain 0.12 with a 40 ms ramp down, `resume()` when suspended with a stopped-flag check after the await, safe double stop, all errors caught, no-op when `AudioContext` is missing. No audio file, no import from `src/assets`, no new package.
