@@ -1,14 +1,14 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { savesEqual, toCloudPayload } from '../core/cloudSave'
 import type { SyncStatus } from '../core/cloudSave'
 import { defaultSave, parseSave } from '../core/save'
 import type { SaveData } from '../core/save'
 import type { SavesError, SavesInsert, SavesRow } from '../cloud/saves'
-import { BACKUP_KEY, backupSave, resolveChoice, runCloudStep, uploadChange, useCloud } from './useCloud'
-import type { BackupStorage, CloudChoice, CloudDeps, CloudInput, CloudSaves, UploadDeps } from './useCloud'
+import { BACKUP_KEY, backupSave, hasUnsyncedChange, resolveChoice, runCloudStep, runLogout, uploadChange, useCloud } from './useCloud'
+import type { BackupStorage, CloudChoice, CloudDeps, CloudInput, CloudSaves, LogoutDeps, UploadDeps } from './useCloud'
 import type { GameStore } from './useGame'
 
 const played: SaveData = { ...defaultSave(), coins: 50 }
@@ -521,5 +521,188 @@ describe('uploadChange', () => {
     const u = makeUpload(f, { updatedAt: '2026-12-03T00:00:00Z', save: played })
     await uploadChange(u.deps)
     expect(u.statuses).toHaveLength(0)
+  })
+})
+
+describe('hasUnsyncedChange (D2)', () => {
+  const base = { updatedAt: 'u1', save: played }
+
+  it('is false when the device save equals the last uploaded one', () => {
+    expect(hasUnsyncedChange(played, base)).toBe(false)
+  })
+
+  it('is true when the device save changed after the last upload', () => {
+    expect(hasUnsyncedChange({ ...played, coins: 60 }, base)).toBe(true)
+  })
+
+  it('without a baseline, true for played progress and false for an untouched new game', () => {
+    expect(hasUnsyncedChange(played, null)).toBe(true)
+    expect(hasUnsyncedChange(defaultSave(), null)).toBe(false)
+  })
+})
+
+describe('runLogout (D2, R16)', () => {
+  function makeLogout(opts: { local?: SaveData; signOutOk?: boolean; warned?: boolean; onSignOut?: (store: { save: SaveData }) => void } = {}) {
+    const log: string[] = []
+    const store = { save: opts.local ?? played }
+    const baseline = { updatedAt: 'u1', save: played }
+    let remembered: string | null = 'user-a'
+    const deps: LogoutDeps = {
+      signOut: async () => {
+        log.push('signOut')
+        opts.onSignOut?.(store)
+        return opts.signOutOk ?? true
+      },
+      stopSync: () => log.push('stopSync'),
+      replaceSave: (s) => {
+        log.push('replaceSave')
+        store.save = s
+      },
+      forgetUserId: () => {
+        log.push('forgetUserId')
+        remembered = null
+      },
+      getLocal: () => store.save,
+      baseline: () => baseline,
+      warned: opts.warned ?? false,
+    }
+    return { deps, log, store, remembered: () => remembered }
+  }
+
+  it('keep: signs out, leaves the save and the remembered user id alone', async () => {
+    const f = makeLogout()
+    expect(await runLogout(f.deps, 'keep')).toBe('done')
+    expect(f.log).toEqual(['signOut', 'stopSync'])
+    expect(f.store.save).toEqual(played)
+    expect(f.remembered()).toBe('user-a')
+  })
+
+  it('clear: signs out first, stops syncing, then forgets the user and resets to a new game', async () => {
+    const f = makeLogout()
+    expect(await runLogout(f.deps, 'clear')).toBe('done')
+    expect(f.log).toEqual(['signOut', 'stopSync', 'forgetUserId', 'replaceSave'])
+    expect(f.store.save).toEqual(defaultSave())
+    expect(f.remembered()).toBeNull()
+  })
+
+  it('changes nothing when sign-out fails', async () => {
+    for (const pick of ['keep', 'clear'] as const) {
+      const f = makeLogout({ signOutOk: false })
+      expect(await runLogout(f.deps, pick)).toBe('failed')
+      expect(f.log).toEqual(['signOut'])
+      expect(f.store.save).toEqual(played)
+      expect(f.remembered()).toBe('user-a')
+    }
+  })
+
+  it('clear: a payout after the question opened re-asks with the warning and signs nothing out', async () => {
+    const f = makeLogout({ local: { ...played, coins: 80 }, warned: false })
+    expect(await runLogout(f.deps, 'clear')).toBe('warn')
+    expect(f.log).toEqual([])
+    expect(f.store.save.coins).toBe(80)
+    expect(f.remembered()).toBe('user-a')
+  })
+
+  it('clear: a player who was warned can still clear unsynced progress', async () => {
+    const f = makeLogout({ local: { ...played, coins: 80 }, warned: true })
+    expect(await runLogout(f.deps, 'clear')).toBe('done')
+    expect(f.store.save).toEqual(defaultSave())
+  })
+
+  it('clear: a payout that lands during sign-out is kept, not wiped', async () => {
+    const f = makeLogout({ onSignOut: (st) => { st.save = { ...played, coins: 99 } } })
+    expect(await runLogout(f.deps, 'clear')).toBe('done')
+    expect(f.log).toEqual(['signOut', 'stopSync'])
+    expect(f.store.save.coins).toBe(99)
+    expect(f.remembered()).toBe('user-a')
+  })
+
+  it('keep never warns, even with unsynced progress', async () => {
+    const f = makeLogout({ local: { ...played, coins: 80 } })
+    expect(await runLogout(f.deps, 'keep')).toBe('done')
+  })
+
+  describe('device storage (hook wiring, fake window.localStorage)', () => {
+    const damaged = 'studySlime.save.damaged.1'
+    const backup = `${BACKUP_KEY}1`
+
+    async function logoutWith(pick: 'keep' | 'clear') {
+      const items = new Map<string, string>([
+        ['studySlime.cloudUser', 'user-a'],
+        ['studySlime.save', 'x'],
+        [damaged, 'broken'],
+        [backup, 'old'],
+      ])
+      const removed: string[] = []
+      vi.stubGlobal('window', {
+        localStorage: {
+          getItem: (k: string) => items.get(k) ?? null,
+          setItem: (k: string, v: string) => void items.set(k, v),
+          removeItem: (k: string) => {
+            removed.push(k)
+            items.delete(k)
+          },
+        },
+      })
+      try {
+        const dispatched: unknown[] = []
+        const fresh = defaultSave()
+        const store = { game: fresh, dispatch: (a: unknown) => dispatched.push(a), getLatest: () => fresh } as unknown as GameStore // test stub of the store
+        let out: ReturnType<typeof useCloud> | undefined
+        const C = () => {
+          out = useCloud(store, {
+            config: { url: 'https://x.supabase.co', publishableKey: 'k' },
+            userId: 'user-a',
+            saves: null,
+            signOut: async () => true,
+          })
+          return null
+        }
+        renderToStaticMarkup(createElement(C))
+        out!.finishLogout(pick)
+        await new Promise((r) => setTimeout(r, 0))
+        return { items, removed, dispatched }
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+
+    it('clear removes only the remembered user id; damaged and backup copies stay', async () => {
+      const r = await logoutWith('clear')
+      expect(r.removed).toEqual(['studySlime.cloudUser'])
+      expect(r.items.get(damaged)).toBe('broken')
+      expect(r.items.get(backup)).toBe('old')
+      expect(r.items.has('studySlime.cloudUser')).toBe(false)
+      expect(r.dispatched).toEqual([{ type: 'replaceSave', save: defaultSave() }])
+    })
+
+    it('keep removes nothing from storage and replaces nothing', async () => {
+      const r = await logoutWith('keep')
+      expect(r.removed).toEqual([])
+      expect(r.items.get('studySlime.cloudUser')).toBe('user-a')
+      expect(r.items.get(damaged)).toBe('broken')
+      expect(r.items.get(backup)).toBe('old')
+      expect(r.dispatched).toEqual([])
+    })
+  })
+
+  it('user B signing in after user A is asked, because A is still remembered after keep (R16)', async () => {
+    const f = makeLogout()
+    await runLogout(f.deps, 'keep')
+    const g = make({ row: null, lastUserId: f.remembered() })
+    g.deps.userId = 'user-b'
+    await runCloudStep(g.deps)
+    expect(last(g)).toBe('ask-owner')
+    expect(g.inserted).toHaveLength(0)
+  })
+
+  it('user B signing in after clear gets a plain first upload of the new game (R16)', async () => {
+    const f = makeLogout()
+    await runLogout(f.deps, 'clear')
+    const g = make({ row: null, local: f.store.save, lastUserId: f.remembered() })
+    g.deps.userId = 'user-b'
+    await runCloudStep(g.deps)
+    expect(g.inserted).toHaveLength(1)
+    expect(g.inserted[0].data).toEqual(toCloudPayload(defaultSave()))
   })
 })

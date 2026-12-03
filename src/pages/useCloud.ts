@@ -21,6 +21,8 @@ export interface CloudInput {
   /** The signed-in user, or null. */
   userId: string | null
   saves: CloudSaves | null
+  /** Signs the user out; resolves false on failure. Optional so tests and guests can leave it out. */
+  signOut?: () => Promise<boolean>
 }
 
 /** A question for the player. Nothing is written until it is answered. */
@@ -227,13 +229,69 @@ export async function uploadChange(deps: UploadDeps): Promise<void> {
   }
 }
 
+export type LogoutPick = 'keep' | 'clear'
+
+/**
+ * True when signing out would leave the device with progress the cloud does not have. Before the
+ * player's first choice there is no baseline, so any played progress counts; an untouched new game does not.
+ */
+export function hasUnsyncedChange(local: SaveData, baseline: { updatedAt: string; save: SaveData } | null): boolean {
+  return !savesEqual(local, baseline ? baseline.save : defaultSave())
+}
+
+export interface LogoutDeps {
+  /** Signs out. Resolves false when that failed (the player is still signed in). */
+  signOut: () => Promise<boolean>
+  /** Cancels pending and late uploads, so nothing is sent for the account that just left. */
+  stopSync: () => void
+  replaceSave: (save: SaveData) => void
+  /** Removes the remembered user id. */
+  forgetUserId: () => void
+  /** The store's latest save, read when the player answers and again after sign-out. */
+  getLocal: () => SaveData
+  /** The last known online save, or null before the first choice. */
+  baseline: () => { updatedAt: string; save: SaveData } | null
+  /** True when the player has already seen the "not saved online" warning. */
+  warned: boolean
+}
+
+/** `done`: signed out. `failed`: still signed in. `warn`: nothing happened; ask again with the warning. */
+export type LogoutResult = 'done' | 'failed' | 'warn'
+
+/**
+ * Signs out, then carries out the player's answer. `keep` leaves the save and the remembered user id,
+ * so the next account is asked before anything uploads (R16). `clear` resets this device to a new game
+ * and forgets the user id. Sign-out comes first and uploads stop before the reset, so the new game is
+ * never sent over the account's online save. `clear` re-checks the save at the moment of clearing: if
+ * it holds unsynced progress the player was not warned about, nothing happens and `warn` is returned;
+ * if the save changed during sign-out, it is kept instead of wiped. Never throws.
+ */
+export async function runLogout(deps: LogoutDeps, pick: LogoutPick): Promise<LogoutResult> {
+  const before = deps.getLocal()
+  if (pick === 'clear' && !deps.warned && hasUnsyncedChange(before, deps.baseline())) return 'warn'
+  let signedOut = false
+  try {
+    signedOut = await deps.signOut()
+  } catch {
+    signedOut = false
+  }
+  if (!signedOut) return 'failed'
+  deps.stopSync()
+  if (pick === 'clear' && savesEqual(deps.getLocal(), before)) {
+    deps.forgetUserId()
+    deps.replaceSave(defaultSave())
+  }
+  return 'done'
+}
+
 export interface CloudAccount {
   cloud: CloudInput
   email: string | null
   /** One-off line for the account panel after a sign-in or sign-out attempt. */
   message: string | null
   signIn: (email: string) => void
-  signOut: () => void
+  /** Resolves false when sign-out failed. */
+  signOut: () => Promise<boolean>
 }
 
 /** The structural slice of the loaded client that auth.ts needs. client.ts types it narrower, so cast here. */
@@ -294,15 +352,15 @@ export function useCloudAccount(config: CloudConfig | null): CloudAccount {
     })
   }
 
-  const signOut = () => {
-    if (!client) return
+  const signOut = async (): Promise<boolean> => {
+    if (!client) return false
     setMessage(null)
-    void signOutOf(authOf(client)).then((result) => {
-      if (alive.current && !result.ok) setMessage(result.message)
-    })
+    const result = await signOutOf(authOf(client))
+    if (alive.current && !result.ok) setMessage(result.message)
+    return result.ok
   }
 
-  const cloud: CloudInput = { config, userId: user?.id ?? null, saves: client?.saves ?? null }
+  const cloud: CloudInput = { config, userId: user?.id ?? null, saves: client?.saves ?? null, signOut }
   return { cloud, email: user?.email ?? null, message, signIn, signOut }
 }
 
@@ -340,6 +398,14 @@ function writeLastUser(id: string) {
   }
 }
 
+function forgetLastUser() {
+  try {
+    window.localStorage.removeItem(LAST_USER_KEY)
+  } catch {
+    // Storage blocked: nothing to forget.
+  }
+}
+
 /** localStorage, read lazily so blocked storage throws inside backupSave's try, not at render. */
 const deviceStorage: BackupStorage = {
   getItem: (key) => window.localStorage.getItem(key),
@@ -356,6 +422,13 @@ export interface CloudState {
   choice: CloudChoice | null
   /** Answers the question. */
   choose: (pick: CloudPick) => void
+  /** Set while the player is answering the logout question; `unsynced` adds a warning. */
+  logoutAsk: { unsynced: boolean } | null
+  /** Opens the logout question. Nothing is signed out or cleared yet. */
+  requestLogout: () => void
+  cancelLogout: () => void
+  /** Signs out and keeps or clears this device's progress. */
+  finishLogout: (pick: LogoutPick) => void
 }
 
 /** Cloud save status for the app. With no config it returns `off` and does nothing. */
@@ -363,6 +436,8 @@ export function useCloud(store: GameStore, cloud: CloudInput): CloudState {
   const [flow, setFlow] = useState<SyncStatus>('checking')
   const [choice, setChoice] = useState<CloudChoice | null>(null)
   const [round, setRound] = useState(0)
+  const [logoutAsk, setLogoutAsk] = useState<{ unsynced: boolean } | null>(null)
+  const loggingOut = useRef(false)
   const baseline = useRef<{ updatedAt: string; save: SaveData } | null>(null)
   /** Changes whenever the user, the client or a re-check starts a new run. Old runs see it and stop. */
   const session = useRef(0)
@@ -438,7 +513,60 @@ export function useCloud(store: GameStore, cloud: CloudInput): CloudState {
     [choice, userId, saves, dispatch, getLatest],
   )
 
+  const requestLogout = useCallback(() => {
+    // Read the latest save, so a payout not yet rendered counts as a change.
+    setLogoutAsk({ unsynced: hasUnsyncedChange(getLatest(), baseline.current) })
+  }, [getLatest])
+
+  const cancelLogout = useCallback(() => setLogoutAsk(null), [])
+
+  const finishLogout = useCallback(
+    (pick: LogoutPick) => {
+      if (!cloud.signOut || loggingOut.current) return
+      loggingOut.current = true
+      void runLogout(
+        {
+          signOut: cloud.signOut,
+          stopSync: () => {
+            session.current++
+            baseline.current = null
+          },
+          replaceSave: (save) => dispatch({ type: 'replaceSave', save }),
+          forgetUserId: forgetLastUser,
+          getLocal: getLatest,
+          baseline: () => baseline.current,
+          warned: logoutAsk?.unsynced ?? false,
+        },
+        pick,
+      ).then((result) => {
+        if (result === 'warn') setLogoutAsk({ unsynced: true })
+        else if (result === 'done') {
+          setChoice(null)
+          setLogoutAsk(null)
+        }
+      }).finally(() => {
+        loggingOut.current = false
+      })
+    },
+    [cloud.signOut, dispatch, getLatest, logoutAsk],
+  )
+
+  // The session ended some other way (another tab, token expiry): drop any open question.
+  useEffect(() => {
+    if (!userId) setLogoutAsk(null)
+  }, [userId])
+
   const status: SyncStatus = !config ? 'off' : !userId || !saves ? 'signed-out' : flow
-  return { status, userId: config ? userId : null, choice: config && userId && saves ? choice : null, choose }
+  const signedIn = !!config && !!userId && !!saves
+  return {
+    status,
+    userId: config ? userId : null,
+    choice: signedIn ? choice : null,
+    choose,
+    logoutAsk: signedIn ? logoutAsk : null,
+    requestLogout,
+    cancelLogout,
+    finishLogout,
+  }
 }
 

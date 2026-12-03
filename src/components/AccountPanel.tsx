@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { SyncStatus } from '../core/cloudSave'
 import type { SaveData } from '../core/save'
-import type { CloudChoice, CloudPick } from '../pages/useCloud'
+import type { CloudChoice, CloudPick, LogoutPick } from '../pages/useCloud'
 import { Button } from './Button'
 import { CloudChoiceView } from './ConflictChoice'
 import { Panel } from './Panel'
@@ -12,6 +12,11 @@ const NOTE =
   'We store your game progress and the email you sign in with. ' +
   'We never send or save anything from your camera. ' +
   'You can keep playing without an account.'
+
+const LOGOUT_QUESTION = 'Keep your progress on this device, or clear it? Your online save stays online.'
+const LOGOUT_UNSYNCED =
+  'Your last change is not saved online yet. Clearing this device will lose it. ' +
+  'Keep progress on this device to avoid that.'
 
 const STATUS_TEXT: Record<Exclude<SyncStatus, 'off'>, string> = {
   'signed-out': 'Not signed in. Your progress is saved on this device.',
@@ -61,10 +66,14 @@ interface Props {
   /** This device's save, shown beside the online one. */
   device?: SaveData
   onChoose?: (pick: CloudPick) => void
+  /** Set while the logout question is open. `unsynced` means the last change is not online yet. */
+  logout?: { unsynced: boolean } | null
+  onLogout?: (pick: LogoutPick) => void
+  onCancelLogout?: () => void
 }
 
 /** Online-save panel. Hidden when cloud save is not configured. Markup follows the spec's design.md note. */
-export function AccountPanel({ status: syncStatus, online, signedIn, email, message, onSignIn, onSignOut, choice, device, onChoose }: Props) {
+export function AccountPanel({ status: syncStatus, online, signedIn, email, message, onSignIn, onSignOut, choice, device, onChoose, logout, onLogout, onCancelLogout }: Props) {
   const [typed, setTyped] = useState('')
   if (syncStatus === 'off') return null
   const status: SyncStatus = syncStatus === 'signed-out' && !online ? 'offline' : syncStatus
@@ -83,9 +92,24 @@ export function AccountPanel({ status: syncStatus, online, signedIn, email, mess
       {signedIn ? (
         <>
           <p className="account__user">{email ? `Signed in as ${email}` : 'Signed in'}</p>
-          <div className="account__actions">
-            <Button variant="secondary" onClick={onSignOut}>Sign out</Button>
-          </div>
+          {logout ? (
+            <>
+              <p className="account__note" id="account-logout-note">
+                {logout.unsynced ? LOGOUT_UNSYNCED : LOGOUT_QUESTION}
+              </p>
+              <div className="account__actions">
+                <Button variant="secondary" onClick={() => onLogout?.('keep')}>Keep progress on this device</Button>
+                <Button variant="secondary" aria-describedby="account-logout-note" onClick={() => onLogout?.('clear')}>
+                  Clear this device
+                </Button>
+                <Button variant="secondary" onClick={onCancelLogout}>Cancel sign out</Button>
+              </div>
+            </>
+          ) : (
+            <div className="account__actions">
+              <Button variant="secondary" onClick={onSignOut}>Sign out</Button>
+            </div>
+          )}
         </>
       ) : (
         <form onSubmit={submit}>

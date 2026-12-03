@@ -163,3 +163,37 @@ describe('AccountPanel choices (D1, R16)', () => {
     expect(render('conflict', { signedIn: true })).not.toContain('account__choices')
   })
 })
+
+describe('AccountPanel logout (D2)', () => {
+  function renderLogout(logout: { unsynced: boolean } | null) {
+    return renderToStaticMarkup(
+      createElement(AccountPanel, {
+        status: 'synced', signedIn: true, email: 'a@b.co', message: null, online: true,
+        onSignIn: noop, onSignOut: noop, logout, onLogout: noop, onCancelLogout: noop,
+      }),
+    )
+  }
+
+  it('shows Sign out until the player asks to sign out', () => {
+    const html = renderLogout(null)
+    expect(html).toContain('Sign out')
+    expect(html).not.toContain('Clear this device')
+  })
+
+  it('offers keep first, then clear, then cancel', () => {
+    const html = renderLogout({ unsynced: false })
+    const keep = html.indexOf('Keep progress on this device')
+    const clear = html.indexOf('Clear this device')
+    expect(keep).toBeGreaterThan(-1)
+    expect(keep).toBeLessThan(clear)
+    expect(clear).toBeLessThan(html.indexOf('Cancel sign out'))
+    expect(html).not.toContain('not saved online yet')
+  })
+
+  it('warns before clearing when the last change is not online', () => {
+    const html = renderLogout({ unsynced: true })
+    expect(html).toContain('not saved online yet')
+    expect(html.indexOf('not saved online yet')).toBeLessThan(html.indexOf('Clear this device'))
+    expect(html).toContain('aria-describedby="account-logout-note"')
+  })
+})
