@@ -125,7 +125,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 **B3b. Conflict resolution and ongoing upload** (D1; needs B2, B3a)
 - Agent: frontend
 - Files: `src/pages/useCloud.ts`, `src/pages/useCloud.test.ts`, `src/components/ConflictChoice.tsx`, `src/components/AccountPanel.tsx`
-- Do: the D1 choice (it says so when the device progress came from another account, R16), the R16 choice, and debounced upload after changes. Copy the save not picked to `studySlime.save.backup.N` before replacing anything.
+- Do: the D1 choice (it says so when the device progress came from another account, R16), the R16 choice, and debounced upload after changes. Copy the save not picked to `studySlime.save.backup.N` before replacing anything. A coin payout dispatched but not yet rendered when a cloud save is applied must not be lost: decide against the latest store state, not the last rendered one, and test it.
 - Check: `npm test` has a test for the exact 50 vs 200 coins case, and a property test that no outcome loses both saves.
 
 **B4. Logout behaviour** (D2, R16; needs B3b)
