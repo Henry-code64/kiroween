@@ -647,6 +647,32 @@
   border-color: var(--lamp);
 }
 
+/* Tablet and desktop: categories sit in a compact grid so the cards get the
+   width and every category shows without scrolling the sidebar. */
+@media (min-width: 768px) {
+  .shop__body {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar__list {
+    grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  }
+
+  .subtab {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .shop__body {
+    grid-template-columns: 320px 1fr;
+  }
+
+  .sidebar__list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .sidebar__select {
   display: block;
   width: 100%;
