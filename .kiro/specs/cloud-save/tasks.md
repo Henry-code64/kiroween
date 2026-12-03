@@ -45,6 +45,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 - Check: `npm test` runs the R5 cases and a fast-check property: for any save built from `defaultSave()` with valid changes, `parseCloudSave(toCloudPayload(s))` equals `s`. Payload keys equal `SaveData` keys. One test per row of the `nextCloudStep` table in `design.md`.
 
 **T4. `replaceSave` action** (R13)
+- Status: done (run 20261203-013052)
 - Agent: frontend
 - Files: `src/core/game.ts`, `src/core/game.test.ts`
 - Do: add the action and reducer case. Reuse `isConsistent`.
