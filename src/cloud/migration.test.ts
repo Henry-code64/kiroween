@@ -88,3 +88,30 @@ describe('create_saves migration', () => {
     expect(sql.toLowerCase()).not.toContain(forbidden)
   })
 })
+
+describe('saves_delete migration', () => {
+  const del = readFileSync('supabase/migrations/20260602000000_saves_delete.sql', 'utf8')
+  const delCode = del.replace(/--.*$/gm, '')
+
+  it('adds one delete policy for authenticated that tests auth.uid()', () => {
+    const policies = delCode.match(/create policy[\s\S]*?;/gi) ?? []
+    expect(policies).toHaveLength(1)
+    expect(policies[0]).toMatch(/on public\.saves\s+for delete to authenticated/i)
+    expect(policies[0]).toMatch(/using\s*\(\(select auth\.uid\(\)\) = user_id\)/i)
+  })
+
+  it('has no with check, targets only public.saves and sorts after the create migration', () => {
+    expect(delCode).not.toMatch(/with check/i)
+    expect(delCode).not.toMatch(/create table|alter table|drop /i)
+    const refs = delCode.match(/on public\.\w+/gi) ?? []
+    expect(refs.every((r) => /public\.saves$/i.test(r))).toBe(true)
+    expect('20260602000000_saves_delete.sql' > '20260601000000_create_saves.sql').toBe(true)
+  })
+
+  it('grants delete only to authenticated, never anon or public', () => {
+    expect(delCode).toMatch(/grant delete on public\.saves to authenticated/i)
+    expect(delCode).not.toMatch(/\b(anon|public)\b(?!\.)/i)
+    expect(delCode).not.toMatch(/disable row level security/i)
+    expect(del.toLowerCase()).not.toContain(forbidden)
+  })
+})

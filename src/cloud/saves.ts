@@ -45,6 +45,14 @@ export interface SavesUpdateClient {
   ): Promise<{ rows: { updated_at: string }[]; error: SavesError | null }>
 }
 
+/** Delete slice, kept apart like SavesUpdateClient so existing fakes keep compiling. */
+export interface SavesDeleteClient {
+  /** Deletes the user's own row (`... where user_id = $1`). Deleting a missing row is not an error. */
+  deleteRow(userId: string): Promise<{ error: SavesError | null }>
+}
+
+export type DeleteResult = { kind: 'ok' } | { kind: 'offline' } | { kind: 'error' }
+
 export type PullResult =
   | { kind: 'none' }
   | { kind: 'ok'; save: SaveData; updatedAt: string }
@@ -111,6 +119,17 @@ export async function updateSave(
     const next = rows[0]
     if (!next || typeof next.updated_at !== 'string') return { kind: 'conflict' }
     return { kind: 'ok', updatedAt: next.updated_at }
+  } catch {
+    return { kind: 'offline' }
+  }
+}
+
+/** Deletes the user's cloud save row. A row that is already gone counts as ok. Never throws. */
+export async function deleteSave(client: SavesDeleteClient, userId: string): Promise<DeleteResult> {
+  try {
+    const { error } = await client.deleteRow(userId)
+    if (!error) return { kind: 'ok' }
+    return isNetwork(error) ? { kind: 'offline' } : { kind: 'error' }
   } catch {
     return { kind: 'offline' }
   }

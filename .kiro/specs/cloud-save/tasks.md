@@ -140,6 +140,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 - Check: `npm test` covers keep and clear, the warning when the last change is not uploaded, the remembered user id, user B signing in after user A, and that no damaged or backup copy is removed.
 
 **B5a. Deletion, database part** (D4, R17; needs B3a, B4)
+- Status: done (run 20261203-074639)
 - Agent: backend
 - Files: new `supabase/migrations/<timestamp>_saves_delete.sql`, `src/cloud/saves.ts`, `src/cloud/saves.test.ts`
 - Check: migration test asserts any delete policy uses `auth.uid()`; `npm test` passes.
