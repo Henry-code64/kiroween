@@ -220,7 +220,6 @@ describe('runCloudStep', () => {
     expect(last(f)).toBe('synced')
   })
 
-  // R11 says a unique violation on insert is `conflict`. Current code reports `error` (app bug).
   it('treats a unique violation on insert as conflict, with no update (R11)', async () => {
     const f = make({ row: null, insertError: { code: '23505' } })
     await runCloudStep(f.deps)
