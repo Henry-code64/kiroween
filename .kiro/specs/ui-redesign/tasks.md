@@ -128,6 +128,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `guards.test.ts` and it passes. `npm run build` passes. The report states that no shell was used and that the untouched-file list of R21.1 is only checked by U12.
 
 **T11. Coverage review of every requirement** (R1 to R22)
+- Status: done (run 20261203-101458)
 - Agent: tester
 - Depends on: T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T12
 - Files: `.kiro/workflow-output/ui-redesign-coverage.md`, and new `src/**/*.test.ts` files only for gaps found
