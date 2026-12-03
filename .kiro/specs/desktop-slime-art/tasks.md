@@ -163,6 +163,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes and the file has at least 3 tests.
 
 **T23. Actor reduced-motion tests** (R12)
+- Status: done (run 20261203-194818)
 - Agent: tester
 - Depends on: T21
 - Files: src/overlay/actorReduced.test.ts
