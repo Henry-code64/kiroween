@@ -124,12 +124,19 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Do: `renderToStaticMarkup(DemoLabel)` contains `Demo Mode` and `class="demo-label"` and no `<button` or `<a`. Read `App.tsx` as text: `<DemoLabel />` appears only behind `DEMO &&` and after `<NavBar`. `Home.tsx` and `Shop.tsx` do not contain `DemoLabel`. Read `src/styles/components.css`: the `.demo-label` rule has no `#` colour, no `opacity`, no `!important`, no `--lamp`, `--slime` or `--ember`, and `border-radius` is 0 if set.
 - Check: `npm test` passes.
 
-**T16. Coverage review** (R1 to R11)
+**T16. Scope guard tests** (R9, R10, R11)
 - Agent: tester
-- Depends on: T8, T9, T10, T11, T12, T13, T14, T15, U1
+- Depends on: T8, U1
+- Files: src/pages/demoScope.test.ts
+- Do: One small file, three `describe` blocks titled `R9`, `R10` and `R11`. Read files as text with `node:fs` (`readFileSync`, `readdirSync`), as `Home.test.ts` does. R9: walk `src/` for non-test `.ts` and `.tsx` files; the files whose text contains `demoMode'` (the import path) are exactly `src/pages/useTimer.ts`, `src/pages/useGame.ts`, `src/pages/supabase.ts`, `src/pages/Home.tsx` and `src/App.tsx`. R10: first read `src/guards.test.ts` (read only) to find the dependency lists it checks; then test that every dependency and devDependency in `package.json` is named in one of those lists, and that no non-test file under `src/` mentions `new Audio` or `AudioContext`. R11: `README.md` contains the line `## Demo Mode` and the text `?demo`. You may read `src/guards.test.ts` and `src/pages/Home.test.ts` (for the `node:fs` approach) but must not edit them or any other test file. Use only paths relative to the project root. Do not run shell commands.
+- Check: `npm test` passes (the loop script runs it). The file has at least 4 tests.
+
+**T17. Coverage review** (R1 to R11)
+- Agent: tester
+- Depends on: T8, T9, T10, T11, T12, T13, T14, T15, T16
 - Files: src/pages/demoCoverage.test.ts
-- Do: Compare each requirement's test line in requirements.md with the tests from T9 to T15. For any requirement that has no test, add one in this file only. Always include: only `useTimer.ts`, `useGame.ts`, `supabase.ts`, `Home.tsx` and `App.tsx` import `demoMode` (R9); `README.md` contains `## Demo Mode` and `?demo` (R11); `package.json` dependencies are unchanged from `guards.test.ts` lists and no file under `src/assets/` or `docs/` is named by these specs (R10).
-- Check: `npm test` passes. Every R1 to R11 has at least one test that names it in a comment or `describe` title.
+- Do: Make one test that reads these nine files as text and joins them: `src/core/demo.test.ts`, `src/core/demoMood.test.ts`, `src/pages/useTimer.demo.test.ts`, `src/pages/useGame.demo.test.ts`, `src/pages/supabase.demo.test.ts`, `src/pages/Home.demo.test.ts`, `src/components/DemoLabel.test.ts`, `src/pages/demoScope.test.ts` and its own file `src/pages/demoCoverage.test.ts`. For each of R1 to R11 it checks that the joined text contains the token (`R1` to `R11`, matched as a whole word) in a comment or `describe` title. Build the assertion message yourself, for example `expect(found, \`missing coverage for R${n}\`).toBe(true)`, so a gap names the R number. Read the eight other files first. For an R with no token in them, add a `describe('R<n> coverage', ...)` block in this file with a real check from that requirement's test line in requirements.md; because the test reads its own file, that block satisfies the check. Do not edit the other test files. Do not run shell commands.
+- Check: `npm test` passes. A missing token fails with a message naming the R number.
 
 ## Steps only the owner can do
 
