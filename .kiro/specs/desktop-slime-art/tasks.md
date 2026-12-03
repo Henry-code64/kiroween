@@ -147,6 +147,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes.
 
 **T18. Actor tests** (R6, R7, R8, R11, R12)
+- Status: done (run 20261203-194602)
 - Agent: tester
 - Depends on: T21
 - Files: src/overlay/actor.test.ts
