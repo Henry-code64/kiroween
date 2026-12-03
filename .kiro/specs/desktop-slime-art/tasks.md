@@ -123,6 +123,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes.
 
 **T15. Loop and dirty rectangle tests** (R9, R11)
+- Status: done (run 20261203-194149)
 - Agent: tester
 - Depends on: T6
 - Files: src/core/overlayLoop.test.ts
