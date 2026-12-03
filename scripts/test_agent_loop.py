@@ -1,4 +1,5 @@
-"""Runs agent-loop.py auto and feature in a throwaway repo with fake kiro-cli and npm. No credits: python3 scripts/test_agent_loop.py"""
+"""Runs agent-loop.py auto, feature and approve in throwaway repos with fake kiro-cli and npm. No credits: python3 scripts/test_agent_loop.py"""
+import json
 import os
 import shutil
 import subprocess
@@ -30,6 +31,7 @@ if prompt.startswith("Task:"): time.sleep(1.1)  # run ids are per second
 print("I did it")
 bad = "Reject" in prompt and "Review this change" in prompt
 if "check the whole" in prompt: bad = "GAP" in (spec / "requirements.md").read_text() and "T9" not in (spec / "tasks.md").read_text()
+if "owner found wrong" in prompt: print("- Click every button you add before calling it done.")
 print("VERDICT: FAIL" if agent == "reviewer" and bad else "VERDICT: PASS")
 """
 TASKS = """- U1. Do a thing
@@ -47,7 +49,7 @@ TASKS = """- U1. Do a thing
 """
 
 
-AGENTS = ("frontend", "backend", "tester", "designer", "planner")
+AGENTS = ("frontend", "backend", "tester", "designer", "planner", "reviewer")
 
 
 def scenario(tasks, *command):
@@ -114,6 +116,7 @@ def path(out):
 code, out, log, _ = scenario(TASKS, "feature", "new", "Plain idea")
 assert code == 0 and path(out) == ["design: pass", "plan: pass", "build: pass", "check: pass", "you: pass"], out
 assert log == ["Work (new T1)", "Spec new: planner work", "start"], log
+assert "Summary: " in out and "new-summary.md" in out and "approve new" in out, out
 
 code, out, log, _ = scenario(TASKS, "feature", "new", "Gappy idea")
 assert code == 0 and path(out)[3:] == ["check: fail", "plan: pass", "build: pass", "check: pass", "you: pass"], out
@@ -128,4 +131,96 @@ assert code == 2 and path(out) == ["build: blocked", "you: needs you"] and "NEED
 
 code, out, log, _ = scenario(TASKS, "feature", "new")
 assert code and "Add the idea" in out and log == ["start"], out
+
+
+def approve(answers, lessons="", proposed="", npm_exit=0, ahead=True):
+    """Runs approve with typed answers. Returns (exit code, output, commit titles on the remote main, files)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp).resolve()
+        root, bin_, remote = tmp / "app", tmp / "bin", tmp / "remote.git"
+        bin_.mkdir()
+        for name, body in (("kiro-cli", FAKE_KIRO), ("npm", "#!/bin/sh\nexit ${NPM_EXIT:-0}\n"), ("graphify", "#!/bin/sh\nexit 0\n")):
+            (bin_ / name).write_text(body)
+            (bin_ / name).chmod(0o755)
+        (root / "scripts").mkdir(parents=True)
+        shutil.copy(SCRIPT, root / "scripts")
+        (root / ".gitignore").write_text(".kiro/workflow-output/\n")
+        (root / ".kiro/agents").mkdir(parents=True)
+        for a in AGENTS:
+            (root / f".kiro/agents/{a}.json").write_text(json.dumps({"name": a, "prompt": f"You are {a}.", "permissions": {"rules": []}}, indent=2) + "\n")
+        (root / ".kiro/steering").mkdir()
+        (root / ".kiro/steering/lessons.md").write_text("# Lessons\n\n- An old rule.\n" + lessons)
+        (root / ".kiro/specs/demo").mkdir(parents=True)
+        (root / ".kiro/specs/demo/tasks.md").write_text(TASKS)
+        env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "GIT_CONFIG_GLOBAL": "/dev/null", "NPM_EXIT": str(npm_exit)}
+        for k in ("AUTHOR", "COMMITTER"):
+            env |= {f"GIT_{k}_NAME": "Test", f"GIT_{k}_EMAIL": "test@example.com"}
+
+        def git(*args, cwd=root):
+            return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
+
+        git("init", "-q", "--bare", str(remote))
+        git("init", "-q", "-b", "main")
+        git("add", "-A")
+        git("commit", "-qm", "start")
+        git("remote", "add", "origin", str(remote))
+        git("push", "-q", "origin", "main")
+        git("checkout", "-q", "-b", "kiro-agents")
+        for a in AGENTS:
+            git("worktree", "add", "-q", "-b", f"agent/{a}", str(tmp / "kiroween-agents" / a))
+        if ahead:
+            (root / "feature.txt").write_text("new work\n")
+            git("add", "-A")
+            git("commit", "-qm", "Agent work")
+        if proposed:
+            (root / ".kiro/workflow-output").mkdir()
+            (root / ".kiro/workflow-output/lessons-proposed.md").write_text(proposed)
+        p = subprocess.run(["python3", "scripts/agent-loop.py", "approve", "demo"], cwd=root, env=env, input=answers, capture_output=True, text=True)
+        files = {x: (root / x).read_text() for x in (".kiro/steering/lessons.md", ".kiro/agents/frontend.json", ".kiro/specs/demo/feedback.md", ".kiro/workflow-output/lessons-proposed.md") if (root / x).exists()}
+        files["branch"] = git("branch", "--show-current")
+        files["worktrees"] = git("worktree", "list")
+        return p.returncode, p.stdout + p.stderr, git("log", "--format=%s", "main", cwd=remote).splitlines(), files
+
+
+PROPOSED = "\n## 20261203-010101 frontend: Do task T1\n- Check disabled states too.\n"
+
+# Stop: nothing changes.
+code, out, main, files = approve("s\n")
+assert code == 1 and main == ["start"] and "1 commits on kiro-agents" in out and "Stopped" in out, out
+
+# Approve with a new lesson: the lesson is committed, merged, checked and pushed. Your folder stays on kiro-agents.
+code, out, main, files = approve("y\ny\n", proposed=PROPOSED)
+assert code == 0 and "APPROVED" in out, out
+assert main[0] == "Approve demo: merge kiro-agents into main" and sorted(main[1:]) == ["Agent work", "Lessons from demo", "start"], main
+assert "- Check disabled states too. (seen 1x by frontend)" in files[".kiro/steering/lessons.md"], files
+assert files["branch"].strip() == "kiro-agents" and "kiroween-approve" not in files["worktrees"], files
+assert "- " not in files[".kiro/workflow-output/lessons-proposed.md"], files
+
+# Failing checks on the merged result: nothing is pushed.
+code, out, main, files = approve("y\n", npm_exit=1)
+assert code == 1 and main == ["start"] and "fails its checks" in out, out
+assert "kiroween-approve" not in files["worktrees"], files
+
+# A lesson seen for the third time becomes a rule in the agent's prompt and leaves lessons.md.
+code, out, main, files = approve("y\nm\ny\n", lessons="- Check disabled states. (seen 2x by frontend)\n", proposed=PROPOSED)
+assert code == 0 and "seen 3 times" in out, out
+assert "Rules learned from past runs:\\n- Check disabled states." in files[".kiro/agents/frontend.json"], files
+assert "disabled" not in files[".kiro/steering/lessons.md"] and "An old rule" in files[".kiro/steering/lessons.md"], files
+assert '"name": "frontend"' in files[".kiro/agents/frontend.json"] and main[0].startswith("Approve demo"), (files, main)
+
+# A repeat that is not yet at 3 only counts up; 'later' keeps the rest.
+code, out, main, files = approve("y\nm\nl\n", lessons="- Check disabled states.\n", proposed=PROPOSED + "- Another rule.\n")
+assert "- Check disabled states. (seen 2x by frontend)" in files[".kiro/steering/lessons.md"], files
+assert "Another rule" in files[".kiro/workflow-output/lessons-proposed.md"] and "Another rule" not in files[".kiro/steering/lessons.md"], files
+
+# Feedback: saved, turned into a proposed lesson, and the feature runs again from the plan loop. Nothing is pushed.
+code, out, main, files = approve("f\nThe save button does nothing.\n\ns\n")
+assert main == ["start"] and "The save button does nothing." in files[".kiro/specs/demo/feedback.md"], (out, files)
+assert "== loop plan:" in out and "== loop build" not in out.split("== loop plan:")[0], out
+assert "all: Your feedback on demo" in files[".kiro/workflow-output/lessons-proposed.md"], files
+assert "Click every button" in files[".kiro/workflow-output/lessons-proposed.md"], files
+
+# Nothing new on kiro-agents.
+code, out, main, files = approve("", ahead=False)
+assert code == 0 and "Nothing to approve" in out, out
 print("ok")
