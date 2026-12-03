@@ -40,6 +40,7 @@ T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 
 - Check: `npm run build` passes (type check) and `npm test` passes.
 
 **T6. Alert hook** (R1, R2, R9, R11, R12, R14, R17)
+- Status: done (run 20261203-200447)
 - Agent: frontend
 - Depends on: T1, T5
 - Files: src/pages/useAngryAlert.ts
