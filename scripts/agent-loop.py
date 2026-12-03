@@ -8,6 +8,8 @@
   python3 scripts/agent-loop.py auto <spec>                          (every ready task of a spec)
   python3 scripts/agent-loop.py tasks <spec>                         (list task states, no credits)
   python3 scripts/agent-loop.py graph                                (redraw only, no credits)
+  python3 scripts/agent-loop.py approve <spec>                       (you: review, then merge into main and push)
+  python3 scripts/agent-loop.py lessons                              (you: accept or drop proposed lessons)
 
 One round: builder, then npm test and npm run build (run by this script), then reviewer, then
 tester, then the two commands again. It stops when all pass, or after 3 rounds. At most 10 Kiro
@@ -21,24 +23,41 @@ to continue. A task waits for the tasks and user steps (U1, U2...) it depends on
 feature connects the loops in LOOPS: design, plan, build, check. Each loop's result picks the next loop, so a
 task that fails three rounds or a gap found by the final check goes back to the planner. It ends at you: when
 the feature is ready, when only your steps are left, or when a limit is reached. A failed attempt is kept on a
-local branch failed/<run>. You approve the result and push to main yourself.
+local branch failed/<run>. Each feature run writes .kiro/workflow-output/<spec>-summary.md.
+
+approve is the only way into main. It shows the summary and what kiro-agents adds to main, then asks:
+  y  go through the proposed lessons, merge kiro-agents into main in a temporary folder, run npm test and
+     npm run build there, and push main only if both pass. Your own folder stays on kiro-agents.
+  d  show the full diff
+  f  type what is wrong: it is saved to .kiro/specs/<spec>/feedback.md, the reviewer turns it into a proposed
+     lesson, and the feature runs again from the plan loop with it. Then you are asked again.
+  s  stop, change nothing
 
 Each agent works in ../kiroween-agents/<name>. Output goes to .kiro/workflow-output/ (git ignores it):
 graph.html, runs.jsonl, lessons-proposed.md and one folder of full logs per run.
-Self-improving: a run that needed more than one round ends with proposed lessons. Copy the good
-ones into .kiro/steering/lessons.md and commit it; every agent reads that file from then on.
+Self-improving: a run that needed more than one round, and every feedback you give, ends with proposed lessons.
+lessons (and approve) shows each one: add it to .kiro/steering/lessons.md, which every agent reads, count it
+as a repeat of a lesson that is already there, or drop it. A lesson seen 3 times is offered as a permanent
+rule in that agent's prompt in .kiro/agents/<agent>.json, and leaves lessons.md when you accept.
 """
+import difflib
 import html
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".kiro/workflow-output"
+LESSONS = ROOT / ".kiro/steering/lessons.md"
+PROPOSED = OUT / "lessons-proposed.md"
+PROMOTE_AT = 3  # times a lesson is seen before it is offered as a rule in the agent's prompt
+MAIN, REMOTE, WORK = "main", "origin", "kiro-agents"
 BUILDERS = ("frontend", "backend", "designer", "animator")
 MAX_ROUNDS = 3
 AGENT_TIMEOUT_S = 15 * 60
@@ -166,13 +185,14 @@ def build_loop(run):
     return not feedback
 
 
-def propose_lessons(run, history, round_):
-    ok, said = run.kiro("reviewer", "Do not review code now. These are the problems from one agent run. Write at most 2 short, general rules that would have prevented them, each on a line starting with '- '. Write 'none' if they are one-off mistakes.\n\n" + "\n\n".join(h[:3000] for h in history), round_, step="lessons")
+def propose_lessons(run, history, round_, who=None, what="These are the problems from one agent run."):
+    ok, said = run.kiro("reviewer", f"Do not review code now. {what} Write at most 2 short, general rules that would have prevented them, each on a line starting with '- '. Write 'none' if they are one-off mistakes.\n\n" + "\n\n".join(h[:3000] for h in history), round_, step="lessons")
     lines = [x for x in said.splitlines() if x.startswith("- ")][:2] if ok else []
     if lines:
-        with open(OUT / "lessons-proposed.md", "a") as f:
-            f.write(f"\n## {run.id} {run.agent}: {run.task[:100]}\n" + "\n".join(lines) + "\n")
-        print(f"Proposed lessons: {OUT / 'lessons-proposed.md'}")
+        OUT.mkdir(parents=True, exist_ok=True)
+        with open(PROPOSED, "a") as f:
+            f.write(f"\n## {run.id} {who or run.agent}: {run.task[:100]}\n" + "\n".join(lines) + "\n")
+        print(f"Proposed lessons: {PROPOSED}")
 
 
 def draw():
@@ -274,9 +294,12 @@ def load(spec):
     return tasks
 
 
+def table(tasks):
+    return "\n".join(f"{k:4} {t['agent']:9} {'done' if t['done'] else 'waits for ' + ', '.join(t['waits']) if t['waits'] else 'ready':22} {t['title']}" for k, t in tasks.items())
+
+
 def show(tasks):
-    for k, t in tasks.items():
-        print(f"{k:4} {t['agent']:9} {'done' if t['done'] else 'waits for ' + ', '.join(t['waits']) if t['waits'] else 'ready':22} {t['title']}")
+    print(table(tasks))
 
 
 def changed_files(run):
@@ -388,15 +411,19 @@ def draft(agent, spec, ask, judge, problem):
     return "fail"
 
 
-def feature(spec, idea=""):
-    """Walks the graph in LOOPS until it reaches you. Returns True when the feature is ready for your approval."""
+def feature(spec, idea="", feedback=""):
+    """Walks the graph in LOOPS until it reaches you. Returns True when the feature is ready for your approval.
+    With feedback (from approve), it starts at the plan loop and hands the planner your words."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", spec):
         sys.exit("The spec name may hold only small letters, digits and '-'.")
     home = ROOT / ".kiro/specs" / spec
     loop = "build" if (home / "tasks.md").exists() else "plan" if (home / "design.md").exists() else "design"
-    if loop != "build" and not idea:
+    if feedback and loop == "build":
+        loop = "plan"
+    if loop != "build" and not idea and not feedback:
         sys.exit(f"{spec} has no tasks yet. Add the idea in quotes.")
-    id_, start, visits, news = time.strftime("%Y%m%d-%H%M%S"), sh(["git", "rev-parse", "--short", "HEAD"], ROOT)[1].strip(), {}, ""
+    id_, start, visits = time.strftime("%Y%m%d-%H%M%S"), sh(["git", "rev-parse", "--short", "HEAD"], ROOT)[1].strip(), {}
+    news = f"The owner reviewed the result and rejected it. Their words:\n{feedback}" if feedback else ""
     goal = f"The owner's idea: {idea}" if idea else f"The goal is in .kiro/specs/{spec}/requirements.md."
 
     def log(result):
@@ -458,21 +485,42 @@ def feature(spec, idea=""):
         visits[loop] = visits.get(loop, 0) + 1
         if visits[loop] > MAX_VISITS:
             log("stopped")
+            summary(spec, id_, start, f"STOPPED: the {loop} loop came back more than {MAX_VISITS} times", news)
             sys.exit(f"The {loop} loop came back more than {MAX_VISITS} times. Last problem:\n{news}")
         log("running")
         try:
             root_ready()
             within_limit(loop)
             result = work[loop]()
-        except SystemExit:
+        except SystemExit as e:
             log("stopped")
+            summary(spec, id_, start, f"STOPPED in the {loop} loop", str(e.code or ""))
             raise
         log(result)
         ready = loop == "check" and result == "pass"
         loop = LOOPS[loop][1][result]
     log("pass" if ready else "needs you")
+    summary(spec, id_, start, "READY for your approval" if ready else "NEEDS YOU", "" if ready else news)
     print(f"{'READY for your approval' if ready else 'NEEDS YOU: read the lines above'} ({Run.total} Kiro runs). Read it all: git -C {ROOT} diff {start} kiro-agents")
+    print(f"Summary: {OUT / (spec + '-summary.md')}\nNext: python3 scripts/agent-loop.py approve {spec}")
     return ready
+
+
+def summary(spec, id_, start, result, problem=""):
+    """Writes .kiro/workflow-output/<spec>-summary.md for this feature run. approve shows it."""
+    rows = [json.loads(x) for x in (OUT / "loops.jsonl").read_text().splitlines()] if (OUT / "loops.jsonl").exists() else []
+    path = " → ".join(f"{x['loop']}: {x['result']}" for x in rows if x["run"] == id_ and x["result"] != "running")
+    try:
+        tasks = table(load(spec))
+    except SystemExit as e:
+        tasks = str(e)
+    commits = sh(["git", "log", "--oneline", f"{start}..{WORK}"], ROOT)[1].strip() or "none"
+    text = (f"# {spec}: {result}\n\nRun {id_}, finished {time.strftime('%Y-%m-%d %H:%M')}, {Run.total} Kiro runs.\n\n"
+            f"Loops: {path or 'none'}\n\n## Tasks\n```\n{tasks}\n```\n\n## New commits on {WORK}\n```\n{commits}\n```\n"
+            + (f"\n## Last problem\n{problem[-3000:]}\n" if problem else "")
+            + f"\n{len(pending())} proposed lessons wait for you.\n")
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"{spec}-summary.md").write_text(text)
 
 
 def test_task(run):
@@ -484,16 +532,261 @@ def test_task(run):
     return ok and not bad
 
 
+def ask(question):
+    """One letter from you. Typing nothing, or no terminal, counts as no answer."""
+    try:
+        return input(f"\n{question} ").strip().lower()[:1]
+    except EOFError:
+        return ""
+
+
+# ---------- lessons: you decide which ones every agent learns ----------
+SEEN = re.compile(r"\s*\(seen (\d+)x(?: by ([\w, ]+))?\)\s*$")
+LEARNED = "\n\nRules learned from past runs:"
+
+
+def pending():
+    """Proposed lessons not yet decided: [(heading, agent, rule)]."""
+    items, head, agent = [], "", "all"
+    for line in PROPOSED.read_text().splitlines() if PROPOSED.exists() else ():
+        m = re.match(r"^## \S+ (\w+): ?(.*)$", line)
+        if m:
+            head, agent = line[3:], m[1]
+        elif line.startswith("- ") and line[2:].strip():
+            items.append((head, agent, line[2:].strip()))
+    return items
+
+
+def parse_lesson(line):
+    """'- rule (seen 2x by frontend, tester)' -> (rule, 2, {'frontend', 'tester'})."""
+    m = SEEN.search(line)
+    rule = (line[2:m.start()] if m else line[2:]).strip()
+    return rule, int(m[1]) if m else 1, set(filter(None, (m[2] or "").replace(" ", "").split(","))) if m else set()
+
+
+def lesson_line(rule, n, agents):
+    return f"- {rule} (seen {n}x" + (f" by {', '.join(sorted(agents))})" if agents else ")")
+
+
+def promote(rule, agents):
+    """Offers a lesson seen PROMOTE_AT times as a permanent rule in each agent's prompt. True when you accept."""
+    names = sorted(p.stem for p in (ROOT / ".kiro/agents").glob("*.json"))
+    targets = names if "all" in agents or not agents else [a for a in names if a in agents]
+    if not targets:
+        return False
+    changes = []
+    for name in targets:
+        path = ROOT / ".kiro/agents" / f"{name}.json"
+        data = json.loads(path.read_text())
+        old = data.get("prompt", "")
+        new = old + ("" if LEARNED in old else LEARNED) + f"\n- {rule}"
+        changes.append((path, data, new))
+        diff = difflib.unified_diff(old.splitlines(), new.splitlines(), f"{name} prompt", f"{name} prompt", lineterm="", n=1)
+        print("\n".join(diff))
+    if ask(f"This lesson is seen {PROMOTE_AT} times. Make it a permanent rule for {', '.join(targets)} and remove it from lessons.md? [y/n]") != "y":
+        return False
+    for path, data, new in changes:
+        data["prompt"] = new
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    return True
+
+
+def review_lessons():
+    """Asks about each proposed lesson. Returns True when lessons.md or an agent prompt changed."""
+    items = pending()
+    if not items:
+        print("No proposed lessons.")
+        return False
+    lines, changed, later = LESSONS.read_text().splitlines(), False, []
+    print(f"\n{len(items)} proposed lessons. Agents read every lesson you add, so keep only rules worth following every time.")
+    for i, (head, agent, rule) in enumerate(items):
+        known = [(j, *parse_lesson(x)) for j, x in enumerate(lines) if x.startswith("- ")]
+        score = lambda k: difflib.SequenceMatcher(None, k[1].lower(), rule.lower()).ratio()
+        close = max(known, key=score, default=None)
+        close = close if close and score(close) >= 0.35 else None
+        print(f"\n[{i + 1}/{len(items)}] for {agent} (from {head[:90]})\n  {rule}")
+        if close:
+            print(f"  Closest lesson already there:\n  {close[1]}")
+        a = ask("[y] add  " + ("[m] same as the closest one  " if close else "") + "[n] drop  [l] later")
+        if a == "y":
+            lines.append(lesson_line(rule, 1, {agent}))
+            changed = True
+        elif a == "m" and close:
+            j, old, n, agents = close
+            n, agents = n + 1, agents | {agent}
+            changed = True
+            if n >= PROMOTE_AT and promote(old, agents):
+                lines[j] = None
+            else:
+                lines[j] = lesson_line(old, n, agents)
+            lines = [x for x in lines if x is not None]
+        elif a != "n":  # l, no answer, or a typo: keep it and the rest for later
+            later = items[i:]
+            break
+    if changed:
+        LESSONS.write_text("\n".join(lines) + "\n")
+        count = sum(x.startswith("- ") for x in lines)
+        if count > 20:
+            print(f"lessons.md has {count} lessons. Its own rule says keep it under 20: merge or delete some.")
+    PROPOSED.write_text("".join(f"\n## {h}\n- {r}\n" for h, _, r in later))
+    print(f"{len(later)} lessons left for later." if later else "All proposed lessons decided.")
+    return changed
+
+
+def commit_lessons(why):
+    sh(["git", "add", str(LESSONS), str(ROOT / ".kiro/agents")], ROOT)
+    code, out = sh(["git", "commit", "-q", "-m", why], ROOT)
+    if code:
+        sys.exit(f"Could not commit the lessons:\n{out}")
+
+
+# ---------- approve: the only way into main ----------
+def loop_running():
+    """Other agent-loop runs on this computer. Approving while one commits would merge half a task."""
+    if not shutil.which("pgrep"):
+        return set()
+    # Only a Python process whose script is agent-loop.py, not a shell or editor that mentions it.
+    code, out = sh(["pgrep", "-f", r"^[^ ]*[Pp]ython[^ ]* ([^ ]+ )?[^ ]*agent-loop\.py (auto|feature|approve|frontend|backend|designer|animator|planner) "], ROOT)
+    return {int(x) for x in out.split() if x.isdigit()} - {os.getpid(), os.getppid()}
+
+
+def read_feedback():
+    print("What is wrong? Be specific (what you saw, where, what you expected). Finish with an empty line:")
+    lines = []
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if not line.strip():
+            break
+        lines.append(line)
+    return "\n".join(lines).strip()
+
+
+def give_feedback(spec, text):
+    """Saves your feedback in the spec, commits it, and has the reviewer turn it into proposed lessons."""
+    path = ROOT / ".kiro/specs" / spec / "feedback.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    first = not path.exists()
+    with open(path, "a") as f:
+        f.write(("# Owner feedback\n" if first else "") + f"\n## {time.strftime('%Y-%m-%d %H:%M')}\n{text}\n")
+    for cmd in (["git", "add", str(path)], ["git", "commit", "-q", "-m", f"Feedback on {spec}"]):
+        code, out = sh(cmd, ROOT)
+        if code:
+            sys.exit(f"Could not commit the feedback:\n{out}")
+    prepare("reviewer")
+    run = Run("reviewer", f"Your feedback on {spec}")
+    propose_lessons(run, [text], 1, who="all", what="This is what the owner found wrong in a feature the agents called finished.")
+
+
+def approve(spec):
+    """Shows what kiro-agents adds to main and lets you merge it, reject it with feedback, or stop."""
+    root_ready()
+    if loop_running():
+        sys.exit("An agent loop is still running. Wait for it to finish, then approve.")
+    remote = sh(["git", "remote", "get-url", REMOTE], ROOT)[0] == 0
+    if remote:
+        code, out = sh(["git", "fetch", "-q", REMOTE, MAIN], ROOT)
+        if code:
+            sys.exit(f"Could not fetch {REMOTE}/{MAIN}:\n{out}")
+    base = f"{REMOTE}/{MAIN}" if remote else MAIN
+    if sh(["git", "rev-parse", "-q", "--verify", base], ROOT)[0]:
+        sys.exit(f"There is no {base} branch to merge into.")
+    while True:
+        ahead = int(sh(["git", "rev-list", "--count", f"{base}..{WORK}"], ROOT)[1].strip() or 0)
+        if not ahead:
+            print(f"Nothing to approve: {base} already has everything on {WORK}.")
+            return True
+        report = OUT / f"{spec}-summary.md"
+        print(report.read_text() if report.exists() else f"No summary for {spec} yet. A feature run writes one.")
+        print(f"\n{ahead} commits on {WORK} that {base} does not have:")
+        print(sh(["git", "log", "--oneline", "-20", f"{base}..{WORK}"], ROOT)[1].rstrip() + ("\n..." if ahead > 20 else ""))
+        print(sh(["git", "diff", "--stat", f"{base}...{WORK}"], ROOT)[1][-4000:])
+        if pending():
+            print(f"{len(pending())} proposed lessons wait. You decide on them after y.")
+        a = ask(f"[y] merge into {MAIN} and push  [d] full diff  [f] reject with feedback  [s] stop")
+        if a == "d":
+            subprocess.run(["git", "--no-pager", "diff", f"{base}...{WORK}"], cwd=ROOT)
+        elif a == "f":
+            text = read_feedback()
+            if text:
+                give_feedback(spec, text)
+                feature(spec, feedback=text)
+        elif a == "y":
+            if review_lessons():
+                commit_lessons(f"Lessons from {spec}")
+            return merge_and_push(spec, base, remote)
+        else:
+            print("Stopped. Nothing changed.")
+            return False
+
+
+def merge_and_push(spec, base, remote):
+    """Merges kiro-agents into main in a temporary folder, checks it there, and pushes only if the checks pass."""
+    tmp = Path(tempfile.mkdtemp(prefix="kiroween-approve-"))
+    wt = tmp / "main"
+    try:
+        code, out = sh(["git", "worktree", "add", "-q", "--detach", str(wt), base], ROOT)
+        if code:
+            sys.exit(f"Could not open {base} in a temporary folder:\n{out}")
+        code, out = sh(["git", "merge", "--no-ff", "-q", "-m", f"Approve {spec}: merge {WORK} into {MAIN}", WORK], wt)
+        if code:
+            sh(["git", "merge", "--abort"], wt)
+            print(f"Merging {WORK} into {MAIN} conflicts. Nothing was pushed:\n{out}")
+            return False
+        if (ROOT / "node_modules").is_dir():
+            (wt / "node_modules").symlink_to(ROOT / "node_modules")
+        print(f"Running {' and '.join(COMMANDS)} on the merged result...", flush=True)
+        bad = ""
+        for c in COMMANDS:
+            code, out = sh(c.split(), wt)
+            if code:
+                bad += f"`{c}` failed (exit {code}):\n{out[-4000:]}\n"
+        if bad:
+            print(f"{bad}\n{MAIN} is unchanged and nothing was pushed: the merged result fails its checks.")
+            return False
+        sha = sh(["git", "rev-parse", "HEAD"], wt)[1].strip()
+        if remote:
+            code, out = sh(["git", "push", "-q", REMOTE, f"{sha}:refs/heads/{MAIN}"], ROOT)
+            if code:
+                print(f"Push failed, nothing changed on {REMOTE}:\n{out}")
+                return False
+        local = sh(["git", "rev-parse", "-q", "--verify", MAIN], ROOT)[0] == 0
+        checked_out = f"branch refs/heads/{MAIN}" in sh(["git", "worktree", "list", "--porcelain"], ROOT)[1]
+        if local and sh(["git", "merge-base", "--is-ancestor", MAIN, sha], ROOT)[0]:
+            print(f"Your local {MAIN} has commits that are not in the merge, so it was left as it is.")
+        elif checked_out:
+            print(f"Your local {MAIN} is open in a folder, so update it there with: git pull")
+        else:
+            sh(["git", "update-ref", f"refs/heads/{MAIN}", sha], ROOT)
+        print(f"APPROVED: {MAIN} is now {sha[:7]}" + (f" and pushed to {REMOTE}." if remote else "."))
+        return True
+    finally:
+        sh(["git", "worktree", "remove", "--force", str(wt)], ROOT)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     if sys.argv[1:] == ["graph"]:
         draw()
         return print(OUT / "graph.html")
+    if len(sys.argv) == 3 and sys.argv[1] == "approve":
+        sys.exit(0 if approve(sys.argv[2]) else 1)
+    if sys.argv[1:] == ["lessons"]:
+        root_ready()
+        if review_lessons():
+            commit_lessons("Lessons from past runs")
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "tasks":
         return show(load(sys.argv[2]))
     if len(sys.argv) == 3 and sys.argv[1] == "auto":
         return auto(sys.argv[2])
     if len(sys.argv) in (3, 4) and sys.argv[1] == "feature":
-        sys.exit(0 if feature(*sys.argv[2:]) else 2)
+        ready = feature(*sys.argv[2:])
+        if ready and sys.stdin.isatty() and ask("Review and approve it now? [y/n]") == "y":
+            ready = approve(sys.argv[2])
+        sys.exit(0 if ready else 2)
     if len(sys.argv) != 3 or sys.argv[1] not in (*BUILDERS, "planner"):
         sys.exit(__doc__)
     agent, task = sys.argv[1:]
