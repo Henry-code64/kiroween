@@ -42,6 +42,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `src/guards.test.ts` passes. `frameAt(1000, false)` is 2 and `frameAt(1000, true)` is 1.
 
 **T6. Loop timing and dirty rectangle** (R9, R11)
+- Status: done (run 20261203-145023)
 - Agent: frontend
 - Depends on: T1
 - Files: src/core/overlayLoop.ts
