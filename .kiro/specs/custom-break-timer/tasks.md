@@ -15,6 +15,7 @@
 - Check: `npm run build` passes. `src/styles/pages.css` contains the five new selectors, and `.wheel--compact` appears after the base `.wheel` rule.
 
 **T3. Custom shows both wheels in the timer panel** (R1, R3, R4, R6, R8, R9)
+- Status: done (run 20261203-202909)
 - Agent: frontend
 - Depends on: T1, T2
 - Files: src/pages/TimerPanel.tsx
