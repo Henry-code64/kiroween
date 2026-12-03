@@ -50,8 +50,8 @@ Height at 375x812 is an estimate: Start (48px) sits above the wheels, so it is n
 
 - No DOM library. Panel tests use `renderToStaticMarkup` from `react-dom/server` with a hand-built `TimerController` (`initTimer()`, no-op dispatch, `remainingSec`).
 - Reducer tests go in a new file, `src/core/timerCustom.test.ts`, so existing tests are untouched.
-- Markup tests are split into three small files so they run in parallel and fail on their own: `src/pages/TimerPanel.custom.test.tsx` (wheels, labels, tabindex, order), `src/pages/TimerPanel.ids.test.tsx` (closed view, unique ids), `src/pages/TimerPanel.pressed.test.tsx` (pressed states), `src/pages/TimerPanel.phases.test.tsx` (break step, running phases). Each copies the small `ctl`/`html` helper and uses `import type` for `TimerController`, so `useTimer.ts` never runs.
-- Panel tests that must call a wheel's `onChange` mock `MinutesWheel` with `vi.mock` (`src/pages/TimerPanel.wheels.test.tsx`).
+- Markup tests are split into three small files so they run in parallel and fail on their own: `src/pages/TimerPanel.custom.test.ts` (wheels, labels, tabindex, order), `src/pages/TimerPanel.ids.test.ts` (closed view, unique ids), `src/pages/TimerPanel.pressed.test.ts` (pressed states), `src/pages/TimerPanel.phases.test.ts` (break step, running phases). Each copies the small `ctl`/`html` helper and uses `import type` for `TimerController`, so `useTimer.ts` never runs.
+- Panel tests that must call a wheel's `onChange` mock `MinutesWheel` with `vi.mock` (`src/pages/TimerPanel.wheels.test.ts`).
 - CSS layout is locked by `src/styles/customTimer.test.ts`.
 - fast-check property: for any minutes, `setStudyMinutes` keeps `breakMinutes` and `setBreakMinutes` keeps `studyMinutes`; results stay in limits.
 

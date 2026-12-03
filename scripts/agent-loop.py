@@ -100,7 +100,7 @@ TASK_FORMAT = (
     "designer, animator, tester>', '- Depends on: T1, U1' when it needs something first, '- Files:', '- Do:' and '- Check:'. "
     "Exactly one agent per task. Every file a task lists must be one its agent may write: backend only src/cloud/ and "
     "supabase/migrations/; designer only src/styles/; frontend src/ except src/styles/, src/cloud/, src/assets/ and slime files; "
-    "animator src/, for slime files, assets and motion; tester only src/ test files. Pure code in src/core/ is frontend work. Never write a task that may end without a file change, such as a check or a search: it counts as failed. Write things only the user can do as '- U1. ...'. Put any final coverage review last, "
+    "animator src/, for slime files, assets and motion; tester only new or existing files ending in .test.ts under src/ (never .test.tsx, so tests use React.createElement, not JSX). Pure code in src/core/ is frontend work. Never write a task that may end without a file change, such as a check or a search: it counts as failed. Write things only the user can do as '- U1. ...'. Put any final coverage review last, "
     "with agent tester, depending on the last build task."
 )
 HOW = (
