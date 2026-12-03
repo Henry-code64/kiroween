@@ -89,6 +89,7 @@ Parallel groups: tasks in one wave touch different files and can run at the same
 ### Wave D (after Wave C)
 
 **T10. Privacy and boundary tests** (R6, R7, R9)
+- Status: done (run 20261203-072415)
 - Agent: tester
 - Depends on: T7, T8
 - Files: `src/cloud/boundaries.test.ts`
