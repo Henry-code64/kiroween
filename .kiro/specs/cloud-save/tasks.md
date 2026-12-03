@@ -114,6 +114,7 @@ These were blocked by the five questions and are now ready. B2, B3b, B4 and B5 s
 - Check: `npm test` with a fake auth client: sign-in start, session change, sign-out, errors map to status text. Exposes only the user id and email.
 
 **B2. Account panel component and wiring** (D3; needs T5, B1, T8)
+- Status: done (run 20261203-072713)
 - Agent: frontend
 - Files: `src/components/AccountPanel.tsx`, `src/components/AccountPanel.test.ts`, `src/App.tsx`, `src/pages/useCloud.ts`
 - Check: `npm test` uses `renderToStaticMarkup` to cover R14 and R15: note before the button, `role="status"`, hidden when `off`, disabled offline. Keyboard and focus are checked by hand (U10).

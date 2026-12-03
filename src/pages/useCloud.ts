@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { AUTH_MESSAGES, currentUser, signOut as signOutOf, startSignIn, watchUser } from '../cloud/auth'
+import type { AuthClientLike, CloudUser } from '../cloud/auth'
+import { loadClient } from '../cloud/client'
+import type { CloudClient } from '../cloud/client'
 import { insertSave, pullSave } from '../cloud/saves'
 import type { SavesClient } from '../cloud/saves'
 import type { CloudConfig } from '../cloud/config'
@@ -10,7 +14,7 @@ import type { GameStore } from './useGame'
 /** What the hook needs from the cloud layer. Injected so tests and the app can pass fakes or real parts. */
 export interface CloudInput {
   config: CloudConfig | null
-  /** The signed-in user, or null. Stays null until sign-in exists (B1, B2). */
+  /** The signed-in user, or null. */
   userId: string | null
   saves: SavesClient | null
 }
@@ -76,6 +80,101 @@ export async function runCloudStep(deps: CloudDeps): Promise<void> {
       return
     }
   }
+}
+
+export interface CloudAccount {
+  cloud: CloudInput
+  email: string | null
+  /** One-off line for the account panel after a sign-in or sign-out attempt. */
+  message: string | null
+  signIn: (email: string) => void
+  signOut: () => void
+}
+
+/** The structural slice of the loaded client that auth.ts needs. client.ts types it narrower, so cast here. */
+function authOf(client: CloudClient): AuthClientLike {
+  return (client.supabase as unknown as { auth: AuthClientLike }).auth
+}
+
+/**
+ * Loads the Supabase client (only when configured) and follows the signed-in user. Exposes the
+ * user id and email, nothing else. Never throws.
+ */
+export function useCloudAccount(config: CloudConfig | null): CloudAccount {
+  const [client, setClient] = useState<CloudClient | null>(null)
+  const [user, setUser] = useState<CloudUser | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const alive = useRef(true)
+
+  useEffect(() => {
+    alive.current = true
+    if (!config) return
+    // Local to this run: a cleaned-up run (StrictMode, config change) must ignore its late results.
+    let cancelled = false
+    let stop = () => {}
+    void (async () => {
+      const loaded = await loadClient(config)
+      if (cancelled || !loaded) return
+      setClient(loaded)
+      const auth = authOf(loaded)
+      stop = watchUser(auth, (u) => {
+        if (!cancelled) setUser(u)
+      })
+      const existing = await currentUser(auth)
+      if (cancelled) stop()
+      else setUser((u) => u ?? existing)
+    })()
+    return () => {
+      cancelled = true
+      alive.current = false
+      stop()
+    }
+  }, [config])
+
+  // A one-off message belongs to one sign-in attempt; drop it when the user changes.
+  const userId = user?.id ?? null
+  useEffect(() => {
+    setMessage(null)
+  }, [userId])
+
+  const signIn = (email: string) => {
+    if (!client) {
+      setMessage(AUTH_MESSAGES.error)
+      return
+    }
+    setMessage(null)
+    void startSignIn(authOf(client), email, window.location.origin).then((result) => {
+      if (!alive.current) return
+      setMessage(result.ok ? 'Check your email for the sign-in link.' : result.message)
+    })
+  }
+
+  const signOut = () => {
+    if (!client) return
+    setMessage(null)
+    void signOutOf(authOf(client)).then((result) => {
+      if (alive.current && !result.ok) setMessage(result.message)
+    })
+  }
+
+  const cloud: CloudInput = { config, userId: user?.id ?? null, saves: client?.saves ?? null }
+  return { cloud, email: user?.email ?? null, message, signIn, signOut }
+}
+
+/** Browser connectivity, kept current from the `online` and `offline` events. */
+export function useOnline(): boolean {
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine))
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
+  return online
 }
 
 const LAST_USER_KEY = 'studySlime.cloudUser'
