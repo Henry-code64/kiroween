@@ -49,6 +49,7 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Check: `npm test` runs `home.test.ts`: `.hero` has no `vh`, `svh` or `min-height`; `.hero__top` and `.hero__bottom` are gone; `.nav__inner` and `.home` have the same max-width and horizontal padding at each breakpoint (A3); `.room-reward` is not absolute; `.room-editor` max-height is only inside the 1024px query. `rules.test.ts` still passes. `npm run build` passes.
 
 **T3. Timer, wheel and webcam CSS** (R6, R9)
+- Status: done (run 20261203-093934)
 - Agent: designer
 - Depends on: T2
 - Files: `src/styles/pages.css`, `src/styles/timer.test.ts`

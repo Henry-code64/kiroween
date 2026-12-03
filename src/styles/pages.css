@@ -126,7 +126,8 @@
   background: var(--night);
   border: var(--border);
   box-shadow: var(--shadow);
-  font: 400 24px/1 var(--font-display);
+  font: 400 24px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
 }
 
 .dot {
@@ -135,20 +136,32 @@
   border: 3px solid var(--bone-dim);
 }
 
+/* Optional webcam: a hint line, then the setup box or the live view, all in flow. */
+.webcam-slot {
+  display: grid;
+  gap: var(--space);
+  justify-items: start;
+}
+
 .webcam {
-  position: relative;
-  margin-left: auto;
+  display: grid;
+  gap: calc(var(--space) * 2);
+  justify-items: start;
 }
 
 .webcam__panel {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space) * 2);
   display: grid;
   gap: calc(var(--space) * 2);
-  width: 320px;
-  max-width: calc(100vw - var(--space) * 6);
-  z-index: 2;
+  width: 100%;
+  max-width: 420px;
+}
+
+.webcam__list {
+  display: grid;
+  gap: var(--space);
+  margin: 0;
+  padding-left: calc(var(--space) * 3);
+  list-style: disc;
 }
 
 .webcam__live {
@@ -272,29 +285,75 @@
   display: grid;
   gap: calc(var(--space) * 3);
   width: 100%;
-  max-width: 480px;
   margin: 0;
   text-align: left;
 }
 
+@media (max-width: 480px) {
+  .timer {
+    padding: calc(var(--space) * 2);
+  }
+}
+
+/* Tablets: readout and presets on the left, wheel and buttons on the right. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .timer {
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .timer {
+    max-width: 480px;
+  }
+}
 
 .timer__main {
   display: grid;
   gap: calc(var(--space) * 2);
   align-content: start;
 }
-/* wheel on the left, start/pause buttons stacked beside it */
+
+/* wheel on the left, start/pause buttons beside it */
 .timer__side {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 144px 1fr;
   gap: calc(var(--space) * 3);
-  align-items: flex-start;
+  align-items: stretch;
   padding-top: calc(var(--space) * 3);
   border-top: var(--border);
 }
 
+@media (max-width: 480px) {
+  .timer__side {
+    gap: calc(var(--space) * 2);
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .timer__side {
+    padding: 0 0 0 calc(var(--space) * 3);
+    border-top: 0;
+    border-left: var(--border);
+  }
+}
+
+/* Atkinson digits, so 1, 7 and 0 are easy to tell apart. */
 .timer__readout {
-  font: 400 64px/1 var(--font-display);
+  font: 400 64px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer[data-paused] .timer__readout {
+  color: var(--bone-dim);
+}
+
+.timer__status {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--bone);
 }
 
 .presets {
@@ -318,6 +377,12 @@
   border: var(--border);
 }
 
+/* The wheel is something you can act on, so it gets the lamp border. */
+.wheel:hover,
+.wheel:focus-within {
+  border-color: var(--lamp);
+}
+
 .wheel__list {
   height: 100%;
   padding: 48px 0;
@@ -339,7 +404,8 @@
   place-items: center;
   height: 48px;
   scroll-snap-align: center;
-  font: 400 24px/1 var(--font-display);
+  font: 400 24px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
   color: var(--bone-dim);
 }
 
@@ -359,10 +425,30 @@
   pointer-events: none;
 }
 
+.wheel__band::after {
+  content: 'min';
+  position: absolute;
+  right: var(--space);
+  top: 50%;
+  transform: translateY(-50%);
+  font: 400 14px/1 var(--font-body);
+  color: var(--bone-dim);
+}
+
 .timer__start {
   display: grid;
-  flex: 1 1 160px;
+  grid-auto-rows: 48px;
+  grid-template-rows: 1fr;
   gap: var(--space);
+  align-content: stretch;
+}
+
+/* Pause and Stop sit side by side while a session or break runs. */
+.timer[data-phase='study'] .timer__start,
+.timer[data-phase='break'] .timer__start {
+  grid-column: 1 / -1; /* the wheel is gone, so span the whole panel */
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: none;
   align-content: start;
 }
 
