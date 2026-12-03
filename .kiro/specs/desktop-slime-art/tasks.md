@@ -155,6 +155,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes and the file has at least 6 tests.
 
 **T22. Actor bounds tests** (R8)
+- Status: done (run 20261203-194703)
 - Agent: tester
 - Depends on: T21
 - Files: src/overlay/actorBounds.test.ts
