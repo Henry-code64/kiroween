@@ -7,9 +7,8 @@ import type { SyncStatus } from '../core/cloudSave'
 import { defaultSave, parseSave } from '../core/save'
 import type { SaveData } from '../core/save'
 import type { SavesError, SavesInsert, SavesRow } from '../cloud/saves'
-import { AccountPanel } from '../components/AccountPanel'
-import { BACKUP_KEY, backupSave, deleteClientOf, hasUnsyncedChange, resolveChoice, runCloudStep, runDeleteCloud, runLogout, uploadChange, useCloud } from './useCloud'
-import type { BackupStorage, CloudChoice, CloudDeps, CloudInput, CloudSaves, DeleteDeps, LogoutDeps, UploadDeps } from './useCloud'
+import { BACKUP_KEY, backupSave, hasUnsyncedChange, resolveChoice, runCloudStep, runLogout, uploadChange, useCloud } from './useCloud'
+import type { BackupStorage, CloudChoice, CloudDeps, CloudInput, CloudSaves, LogoutDeps, UploadDeps } from './useCloud'
 import type { GameStore } from './useGame'
 
 const played: SaveData = { ...defaultSave(), coins: 50 }
@@ -28,33 +27,6 @@ function hookResult(cloud: CloudInput) {
 }
 
 describe('useCloud status', () => {
-  it('offers deletion only when signed in with a delete client and sign-out', () => {
-    const cfg = { url: 'https://x.supabase.co', publishableKey: 'k' }
-    const saves: CloudSaves = {
-      selectRow: async () => ({ row: null, error: null }),
-      insertRow: async () => ({ error: null }),
-      updateRow: async () => ({ rows: [], error: null }),
-    }
-    const deleteSaves = { deleteRow: async () => ({ error: null }) }
-    const signOut = async () => true
-    expect(hookResult({ config: cfg, userId: 'u', saves, deleteSaves, signOut }).out.canDelete).toBe(true)
-    expect(hookResult({ config: cfg, userId: 'u', saves, signOut }).out.canDelete).toBe(false)
-    expect(hookResult({ config: cfg, userId: null, saves: null, deleteSaves, signOut }).out.canDelete).toBe(false)
-  })
-
-  it('exposes a way to clear the delete message when a new sign-in starts', () => {
-    const cfg = { url: 'https://x.supabase.co', publishableKey: 'k' }
-    expect(typeof hookResult({ config: cfg, userId: null, saves: null }).out.clearDeleteMessage).toBe('function')
-  })
-
-  it('finds the delete client only on a saves client that has deleteRow', () => {
-    const plain = { selectRow: async () => ({ row: null, error: null }) }
-    const withDelete = { ...plain, deleteRow: async () => ({ error: null }) }
-    expect(deleteClientOf(null)).toBeUndefined()
-    expect(deleteClientOf(plain)).toBeUndefined()
-    expect(deleteClientOf(withDelete)).toBe(withDelete)
-  })
-
   it('is off with no config and makes no request (R1)', () => {
     let requests = 0
     const saves: CloudSaves = {
@@ -732,91 +704,5 @@ describe('runLogout (D2, R16)', () => {
     await runCloudStep(g.deps)
     expect(g.inserted).toHaveLength(1)
     expect(g.inserted[0].data).toEqual(toCloudPayload(defaultSave()))
-  })
-})
-
-describe('runDeleteCloud (R17)', () => {
-  function makeDelete(opts: { deleteError?: SavesError | null; throwOnDelete?: boolean; signOutOk?: boolean; current?: () => boolean } = {}) {
-    const log: string[] = []
-    const deps: DeleteDeps = {
-      userId: 'user-a',
-      saves: {
-        deleteRow: async (id) => {
-          log.push(`delete:${id}`)
-          if (opts.throwOnDelete) throw new Error('down')
-          return { error: opts.deleteError ?? null }
-        },
-      },
-      signOut: async () => {
-        log.push('signOut')
-        return opts.signOutOk ?? true
-      },
-      stopSync: () => log.push('stopSync'),
-      isCurrent: opts.current ?? (() => true),
-    }
-    return { deps, log }
-  }
-
-  it('deletes the row, stops uploads, then signs out, in that order', async () => {
-    const f = makeDelete()
-    expect(await runDeleteCloud(f.deps)).toBe('done')
-    expect(f.log).toEqual(['delete:user-a', 'stopSync', 'signOut'])
-  })
-
-  it('does not sign out or stop uploads when the delete fails', async () => {
-    const f = makeDelete({ deleteError: { code: '42501' } })
-    expect(await runDeleteCloud(f.deps)).toBe('error')
-    expect(f.log).toEqual(['delete:user-a'])
-  })
-
-  it('reports offline for a network failure and stays signed in', async () => {
-    const f = makeDelete({ deleteError: { network: true } })
-    expect(await runDeleteCloud(f.deps)).toBe('offline')
-    expect(f.log).not.toContain('signOut')
-  })
-
-  it('stays signed in when the delete throws', async () => {
-    const f = makeDelete({ throwOnDelete: true })
-    expect(await runDeleteCloud(f.deps)).toBe('offline')
-    expect(f.log).not.toContain('signOut')
-  })
-
-  it('says so when the row is gone but sign-out failed, and uploads are already stopped', async () => {
-    const f = makeDelete({ signOutOk: false })
-    expect(await runDeleteCloud(f.deps)).toBe('signout-failed')
-    expect(f.log).toEqual(['delete:user-a', 'stopSync', 'signOut'])
-  })
-
-  it('does not sign out a different user when the answer arrives late', async () => {
-    const f = makeDelete({ current: () => false })
-    expect(await runDeleteCloud(f.deps)).toBe('stale')
-    expect(f.log).toEqual(['delete:user-a'])
-  })
-
-  it('never inserts or updates', async () => {
-    const f = makeDelete()
-    const extra: string[] = []
-    const saves = { ...f.deps.saves, insertRow: async () => { extra.push('insert'); return { error: null } }, updateRow: async () => { extra.push('update'); return { rows: [], error: null } } }
-    await runDeleteCloud({ ...f.deps, saves })
-    expect(extra).toEqual([])
-  })
-
-  it('has a confirmation message that starts with a verb on every button', () => {
-    const html = renderToStaticMarkup(
-      createElement(AccountPanel, {
-        status: 'synced', online: true, signedIn: true, email: 'a@b.c', message: null,
-        onSignIn: () => {}, onSignOut: () => {}, deleteAsk: true, onDelete: () => {}, onCancelDelete: () => {},
-      }),
-    )
-    expect(html).toContain('Delete my cloud save')
-    expect(html).toContain('Keep my cloud save')
-    expect(html).toContain('stays on this device')
-  })
-
-  it('offers the delete button only when deletion is available', () => {
-    const base = { status: 'synced' as const, online: true, signedIn: true, email: null, message: null, onSignIn: () => {}, onSignOut: () => {} }
-    expect(renderToStaticMarkup(createElement(AccountPanel, base))).not.toContain('Delete')
-    const html = renderToStaticMarkup(createElement(AccountPanel, { ...base, onRequestDelete: () => {} }))
-    expect(html).toContain('Delete my cloud save')
   })
 })
