@@ -10,7 +10,7 @@ import type { CatalogItem } from '../core/game'
 import { roomDef } from '../core/room'
 import { accessoryDef } from '../core/slime'
 import { useShopIcon } from '../room/shopIcons'
-import { SHOP_TABS } from './shopData'
+import { SHOP_TABS, sidebarHeading } from './shopData'
 import { buyLabel, pickSelected, shopDetail, sidebarKind } from './shopDetail'
 import type { GameStore } from './useGame'
 
@@ -83,10 +83,10 @@ export function Shop({ store, onNavigate, initialTab = 'furniture', initialSub, 
         </div>
       )}
       <div className="shop__body">
-        <aside className={longSidebar ? 'sidebar sidebar--long' : 'sidebar sidebar--short'} aria-label={`${tab.label} types`}>
-          <p className="sidebar__title">{tab.label} types</p>
+        <aside className={longSidebar ? 'sidebar sidebar--long' : 'sidebar sidebar--short'} aria-label={sidebarHeading(tab)}>
+          <p className="sidebar__title">{sidebarHeading(tab)}</p>
           {longSidebar && (
-            <select className="sidebar__select" aria-label={`${tab.label} types`} value={sub.id} onChange={(e) => changeSub(e.target.value)}>
+            <select className="sidebar__select" aria-label={sidebarHeading(tab)} value={sub.id} onChange={(e) => changeSub(e.target.value)}>
               {tab.subs.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
