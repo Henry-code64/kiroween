@@ -5,6 +5,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 ## Build
 
 **T1. Core demo rules** (R1, R2, R3, R5, R9)
+- Status: done (run 20261203-110952)
 - Agent: frontend
 - Files: src/core/demo.ts
 - Do: Add the constants and the four pure functions from design.md (`isDemoSearch`, `saveKeysFor`, `scaledNow`, `distractionTickMs`). Import `SAVE_KEY` and `DAMAGED_KEY` from `./save` and `ANGRY_AFTER_MS` from `./slime`. No `window`, no `Date.now()`, no React.
