@@ -242,6 +242,28 @@
   }
 }
 
+/* Phones and tablets: the box is exactly the room at its whole-number scale
+   (256 x 192 view: scale 1 on phones, scale 2 on tablets), with a border,
+   centred in the panel. content-box keeps the room area at that exact size. */
+@media (max-width: 1023px) {
+  .room-fit {
+    box-sizing: content-box;
+    width: 256px;
+    height: 192px;
+    max-height: none;
+    aspect-ratio: auto;
+    margin-inline: auto;
+    border: var(--border);
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .room-fit {
+    width: 512px;
+    height: 384px;
+  }
+}
+
 @media (min-width: 1024px) {
   .room-fit {
     grid-column: 2;
