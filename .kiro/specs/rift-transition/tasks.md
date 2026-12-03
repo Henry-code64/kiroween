@@ -13,6 +13,7 @@ U1 comes first and gates every build task. After U1, T1 and T2 touch different f
 - Check: `npm test` passes. `rift.test.ts` has unit cases for `riftShouldPlay` (idle to study, idle to break, study to idle, break to idle, same phase, reduced motion, playing). It also runs `nextRiftState` through sequences: first state plays nothing; idle to study starts key 1; a second phase change while key is 1 leaves key and seq unchanged (R7); after `clearRiftState` the next start gives key 2, not 1; staying on the same phase (pause, resume) plays nothing; study to idle plays nothing; reduced motion plays nothing; a state built with `initialRiftState('study')` and then given `study` plays nothing (returning from the Shop). One fast-check property: over any list of phases, `key` never decreases between a start and the next clear, `seq` never decreases, and `key` is 0 or equals `seq`.
 
 **T2. Rift CSS and its rule test** (R3, R4, R5, R6)
+- Status: done (run 20261203-105059)
 - Agent: animator
 - Depends on: U1
 - Files: `src/styles/motion.css`, `src/styles/rift.test.ts`
