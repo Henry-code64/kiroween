@@ -26,7 +26,7 @@ It does not play on pause, resume, stop, study or break ending with no next phas
 Inside `.room-stage` (it already is `position: absolute`), after the canvas and before `.room-tools`:
 
 ```tsx
-{riftKey > 0 && !reducedMotion && (
+{riftKey > 0 && (
   <div className="rift" key={riftKey} aria-hidden="true">
     <span className="rift__rim" onAnimationEnd={clearRift} />
     <span className="rift__core" />
@@ -35,8 +35,8 @@ Inside `.room-stage` (it already is `position: absolute`), after the canvas and 
 ```
 
 Rules for the component and hook:
-- `riftKey` is a counter that goes up when the timer phase changes between idle, study and break as listed above. Compare against the previous phase with a ref. Skip the first render so page load and page changes never play it.
-- It only reads the timer phase. It never dispatches, delays Start, or sits between the timer and the coin payout. Payouts stay where they are (`App.tsx` or its hook).
+- `riftKey` comes from the pure state in `src/core/rift.ts` (see Technical notes). It goes up when the timer phase changes between idle, study and break as listed above. The previous phase is kept in that state, not in a ref. The first render never plays, so page load and page changes stay silent.
+- It only reads the timer phase. It never delays Start, sits between the timer and the coin payout, or receives the app's dispatch. Payouts stay where they are (`App.tsx` or its hook).
 - `clearRift` runs on `animationend` of the rim only (put `onAnimationEnd` on `.rift__rim`, not on `.rift`, so the two layers do not fire it twice). Also clear it with a 1000ms timeout in case the event never fires (tab hidden). Clean up the timeout on unmount.
 - `reducedMotion` comes from `matchMedia('(prefers-reduced-motion: reduce)')`, read when the phase changes, so a setting change applies at once.
 - `aria-hidden="true"`, not focusable, no text, no live region. The existing timer status text already announces the phase.
@@ -87,7 +87,7 @@ Keep selectors flat (one class each), no `!important`.
 - Offline: no network is used. It plays the same.
 - Gentle mode and Demo Mode: same behaviour, triggered by the same phase changes.
 - Pause, resume, stop: nothing plays. A rift already running when the player pauses or stops finishes its 720ms and removes itself. It never holds a button.
-- Phase changes twice inside 720ms (for example Demo Mode with very short phases): a new `key` remounts the element and restarts it. Never stack two.
+- Phase changes twice inside 720ms (for example Demo Mode with very short phases): the second change is ignored while a rift plays. Never restart or stack two, so the room never snaps from wide to closed and there is at most one dark pulse per 720ms.
 - Keyboard: no new focus stop. Focus stays on the button the player used (Start session, then the Pause button). The global 3px lamp focus outline is untouched. Space, Enter, the wheel and Tab all work during the rift because it has `pointer-events: none` and no tab stop.
 - Reduced motion: no rift, no replacement. The room and the timer text change as before. Colour changes stay.
 - Small screens: the rift fills `.room-stage`, so it scales with the room strip on phones and tablets. No layout change.
@@ -103,9 +103,22 @@ No new text. No toast, label or announcement.
 - Colour tokens and `tokens.css`. No new fonts, images, sounds or packages. `docs/ASSETS.md` needs no entry.
 - When coins and EXP are paid, and the timer tick.
 
+## Technical notes
+
+- The timer never goes straight from study to break. It goes study, `idle`, then break when the player presses Start. The rift therefore plays when a phase becomes `study` or `break` from a different phase. The phase list under "What the player sees" is the player's view of that rule.
+- The rule and the state live in `src/core/rift.ts` as pure functions, so tests run them for real (the project has no DOM test library and none is added):
+  - `RIFT_MS = 720`, `RIFT_CLEANUP_MS = 1000`.
+  - `riftShouldPlay(prev: TimerPhase, next: TimerPhase, { reducedMotion, playing }): boolean`. `prev` is never null. The first render is silent because `initialRiftState(phase)` sets `prev` to the current phase, so `prev === next`.
+  - `type RiftState = { prev: TimerPhase; key: number; seq: number }`. `key` is 0 when no rift plays. `seq` is a counter that only goes up.
+  - `initialRiftState(phase)`: `{ prev: phase, key: 0, seq: 0 }`, so the first render never plays.
+  - `nextRiftState(state, next, reducedMotion)`: always sets `prev` to `next`. When `riftShouldPlay(state.prev, next, { reducedMotion, playing: state.key > 0 })` is true it sets `seq` to `seq + 1` and `key` to the new `seq`. Otherwise `key` and `seq` stay.
+  - `clearRiftState(state)`: `key` 0, `seq` and `prev` kept. The next rift therefore gets a new key and React remounts the element.
+- `useRift(phase)` in `src/pages/useRift.ts` is a thin wrapper: `useState(() => initialRiftState(phase))`, an effect on `phase` that calls `setState(s => nextRiftState(s, phase, matchMedia(...).matches))`, a second effect on `key` that starts a `RIFT_CLEANUP_MS` timeout calling `clearRift` and clears it on cleanup, and `clearRift = () => setState(clearRiftState)`. It returns `{ riftKey: state.key, clearRift }`. It guards a missing `window.matchMedia` (no reduced motion). The rift mounts on the render right after the phase render. Nothing is awaited or delayed.
+- `Home.tsx` calls `useRift(timer.timer.phase)` and passes `riftKey` and `onRiftEnd` to `RoomCanvas`. `useRift` is used only in `Home`, which unmounts when the Shop opens, so returning from the Shop starts from the current phase and plays nothing.
+
 ## Files for the frontend agent
 
 - `src/styles/motion.css`: the CSS above plus the reduced-motion line.
 - The room stage component that renders `.room-stage` (Home room, `RoomCanvas.tsx` or its parent): the markup above.
-- A small hook such as `useRift(phase)` in `src/pages` or `src/room`, returning `riftKey` and `clearRift`. No change in `src/core`.
-- A test that the hook does not fire on first render, pause, resume or stop, and does fire on idle to study, study to break and break to study.
+- The hook `useRift(phase)` in `src/pages/useRift.ts`, returning `riftKey` and `clearRift`. It imports the pure rule from `src/core/rift.ts`, which the backend agent writes first (T1).
+- A test that the pure state does not fire on the first render, pause, resume or stop, and does fire on idle to study and idle to break (see `tasks.md`).
