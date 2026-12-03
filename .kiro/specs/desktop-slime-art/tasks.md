@@ -28,6 +28,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm run build` passes. `src/guards.test.ts` passes.
 
 **T4. Face and look mapping** (R3, R13)
+- Status: done (run 20261203-144706)
 - Agent: frontend
 - Files: src/core/overlayLook.ts
 - Do: Add `FaceKind`, `faceFor(state)` and `overlayLook(face, facing, frame, opts)` as in design.md, using `slimeLayers` from `./slime` and `PetState` from `./petState`. Use the fixed variant `{ idleMouth: 'happy', angryMouth: 'neutral' }`. Closed passes `blinking = true` with the idle mood. No accessories (empty worn list).
