@@ -72,6 +72,7 @@ The tester may only write files ending in `.test.ts`, so the test files below us
 - Check: `npm test` passes and lists `src/pages/TimerPanel.phases.test.ts`.
 
 **T6. Panel dispatch tests: each wheel dispatches only its own action** (R2, R4, R9)
+- Status: done (run 20261203-205221)
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/TimerPanel.wheels.test.ts
