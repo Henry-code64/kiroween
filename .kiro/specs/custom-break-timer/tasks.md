@@ -1,6 +1,7 @@
 # Custom study and break timer: tasks
 
 **T1. Wheel id prefix and compact option** (R7)
+- Status: done (run 20261203-202155)
 - Agent: frontend
 - Files: src/pages/MinutesWheel.tsx
 - Do: add optional props `idPrefix` (default `wheel`) and `compact` (default false) to `MinutesWheel`. Option ids and `aria-activedescendant` use `<idPrefix>-<n>`. When `compact` is true the outer div also gets the class `wheel--compact`. Defaults keep today's markup exactly.
