@@ -9,7 +9,14 @@ describe('Home.tsx source', () => {
     expect(src.match(/<h1/g)?.length).toBe(1)
     expect(src).toContain("Your slime's room")
     expect(src).toContain('visually-hidden')
-    expect(src).toContain('<main id="main" className="home">')
+    expect(src).toContain('<main id="main" className="home" data-shake={shaking ? \'\' : undefined}>')
+  })
+
+  it('wires the angry alert: hook after mood, shake attribute on .home only', () => {
+    expect(src).toContain("import { useAngryAlert } from './useAngryAlert'")
+    expect(src).toContain("const { shaking } = useAngryAlert(mood === 'angry', studying)")
+    expect(src.indexOf('useAngryAlert(')).toBeGreaterThan(src.indexOf('const mood ='))
+    expect(src.match(/data-shake/g)?.length).toBe(1)
   })
 
   it('orders RoomCanvas, TimerPanel, WebcamSlot', () => {

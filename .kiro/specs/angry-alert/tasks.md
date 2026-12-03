@@ -56,6 +56,7 @@ T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 
 - Check: `npm test` passes.
 
 **T8. Wire the alert into Home** (R9, R12, R16)
+- Status: done (run 20261203-200700)
 - Agent: frontend
 - Depends on: T3, T6
 - Files: src/pages/Home.tsx

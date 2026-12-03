@@ -19,6 +19,7 @@ import { HeroBar, HeroStatus, WebcamSlot, isFirstVisit } from './HomeParts'
 import type { SessionReward } from './useSessionReward'
 import type { TimerController } from './useTimer'
 import { useRift } from './useRift'
+import { useAngryAlert } from './useAngryAlert'
 
 export interface HomeProps {
   timer: TimerController
@@ -71,12 +72,13 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
     return () => clearInterval(id)
   }, [studying, focus])
   const mood = slimeMood({ reaction: reaction?.kind ?? null, studying, focus, distractedMs })
+  const { shaking } = useAngryAlert(mood === 'angry', studying)
 
   const time = formatTime(timer.remainingSec)
   const { phase, paused } = timer.timer
   const label = phase === 'idle' ? 'not started' : paused ? 'paused' : phase === 'break' ? 'on a break' : 'studying'
   return (
-    <main id="main" className="home">
+    <main id="main" className="home" data-shake={shaking ? '' : undefined}>
       <h1 className="visually-hidden">Your slime's room</h1>
       <section className="hero" aria-label="Your slime's room">
         <HeroBar
