@@ -20,6 +20,7 @@ Tasks with no dependency between them may run at the same time. No two tasks lis
 - Check: `npm run build` passes. The file has one export and imports only from `../core/demo`.
 
 **T3. Scaled timer clock** (R2, R9)
+- Status: done (run 20261203-111454)
 - Agent: frontend
 - Depends on: T1, T2
 - Files: src/pages/useTimer.ts
