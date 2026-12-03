@@ -388,16 +388,21 @@
   .timer__main {
     gap: var(--space);
   }
-  /* One row of presets: two equal columns and a narrow Custom (saves a row). */
+  /* Two equal columns of presets; Custom spans a full row below. */
   .presets {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: 1fr 1fr;
     gap: var(--space);
     padding-bottom: 0;
   }
   .presets .btn {
     min-width: 0;
     padding: 0 4px;
+    white-space: nowrap;
+  }
+  .presets .btn:last-child {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 

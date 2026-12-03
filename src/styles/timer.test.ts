@@ -80,11 +80,13 @@ describe('phone fit (T13)', () => {
   it('lets the hint span the whole row in every phase and width', () => {
     expect(decls(pages, '.timer__side > p')).toMatch(/grid-column:\s*1 \/ -1/);
   });
-  it('puts the presets in one row at 480px and below', () => {
+  it('puts two equal preset columns at 480px and below, Custom on its own row', () => {
     const rule = decls(pages, '.presets', small);
     expect(rule).toMatch(/display:\s*grid/);
-    expect(rule).toMatch(/grid-template-columns:\s*1fr 1fr auto/);
+    expect(rule).toMatch(/grid-template-columns:\s*1fr 1fr;/);
     expect(decls(pages, '.presets .btn', small)).toMatch(/padding:\s*0 4px/);
+    expect(decls(pages, '.presets .btn', small)).toMatch(/white-space:\s*nowrap/);
+    expect(decls(pages, '.presets .btn:last-child', small)).toMatch(/grid-column:\s*1 \/ -1/);
   });
   it('trims the timer gaps at 480px and below in 8px steps', () => {
     expect(decls(pages, '.timer', small)).toMatch(/gap:\s*calc\(var\(--space\) \* 2\)/);
