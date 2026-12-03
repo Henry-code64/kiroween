@@ -18,6 +18,7 @@ T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 
 - Check: `npm test` passes, and the new file has at least one test per listed case.
 
 **T3. Shake animation CSS** (R7, R8, R9, R16)
+- Status: done (run 20261203-200018)
 - Agent: animator
 - Files: src/styles/motion.css
 - Do: Add `.home[data-shake]` with `animation: angry-shake 400ms steps(8) both` and the `@keyframes angry-shake` from design.md (only `transform`, moves of at most 4 px). Add `.home[data-shake]` to the `animation: none` group in the `prefers-reduced-motion` block. Do not remove or change any other rule.
