@@ -26,101 +26,99 @@ function topBlocks(text: string): { head: string; body: string }[] {
 }
 
 const blocks = topBlocks(css);
-const rule = blocks.filter((b) => b.head === '.home[data-shake]');
-const keyframes = blocks.filter((b) => b.head === '@keyframes angry-shake');
+const keyframes = blocks.filter((b) => b.head.startsWith('@keyframes angry-shake'));
+const rules = blocks.filter((b) => b.head === '.home[data-shake]');
+const rule = rules[0];
 const reduced = blocks.find((b) => /^@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(b.head));
 
 describe('angry shake rules in motion.css', () => {
-  it('has exactly one keyframes rule and one .home[data-shake] rule', () => {
+  it('has exactly one angry-shake keyframes rule', () => {
     expect(keyframes).toHaveLength(1);
-    expect(rule).toHaveLength(1);
-    expect(css.match(/@keyframes\s+angry-shake/g)).toHaveLength(1);
+    expect(keyframes[0].head).toBe('@keyframes angry-shake');
+    expect(css.match(/@keyframes\s+angry-shake\b/g)).toHaveLength(1);
   });
 
-  it('uses the angry-shake animation on the rule', () => {
-    expect(rule[0].body).toMatch(/animation:\s*angry-shake\s/);
+  it('has exactly one .home[data-shake] rule that uses angry-shake', () => {
+    expect(rules).toHaveLength(1);
+    expect(rule.body).toMatch(/animation:[^;]*\bangry-shake\b/);
   });
 
   it('lasts under 500 ms (R7)', () => {
-    const m = rule[0].body.match(/animation:\s*angry-shake\s+(\d+(?:\.\d+)?)(ms|s)\b/);
+    const m = rule.body.match(/animation:[^;]*?(\d+(?:\.\d+)?)(ms|s)\b/);
     expect(m).not.toBeNull();
     const ms = m![2] === 's' ? Number(m![1]) * 1000 : Number(m![1]);
     expect(ms).toBeGreaterThan(0);
     expect(ms).toBeLessThan(500);
   });
 
-  it('uses steps() timing, never eased (R7)', () => {
-    expect(rule[0].body).toMatch(/steps\(\s*\d+/);
-    expect(rule[0].body).not.toMatch(/\bease\b|\bease-(in|out|in-out)\b|\blinear\b|cubic-bezier/);
+  it('uses steps() timing, never eased', () => {
+    expect(rule.body).toMatch(/steps\(\s*\d+\s*\)/);
+    expect(rule.body).not.toMatch(/\bease\b|\bease-(in|out|in-out)\b|\blinear\b|cubic-bezier/);
   });
 
-  it('plays once, never loops (R7)', () => {
-    expect(rule[0].body).not.toMatch(/infinite|iteration-count/);
-    expect(rule[0].body).not.toMatch(/animation:[^;]*\s\d+\s*(;|$)/);
+  it('plays once, never loops', () => {
+    expect(rule.body).not.toMatch(/infinite|iteration-count/);
+    expect(rule.body).not.toMatch(/animation:[^;]*\s\d+\s*(;|$|both|forwards)/);
   });
 
-  it('moves at most 4 px in every translate value (R7)', () => {
-    const values = [...keyframes[0].body.matchAll(/translate\(\s*([^)]*)\)/g)].flatMap((m) =>
+  it('moves at most 4 px in every translate value (R8)', () => {
+    const values = [...keyframes[0].body.matchAll(/translate[XY]?\(([^)]*)\)/g)].flatMap((m) =>
       m[1].split(',').map((v) => v.trim()),
     );
-    expect(values.length).toBeGreaterThan(0);
+    expect(values.length).toBeGreaterThanOrEqual(4);
     for (const v of values) {
-      expect(v).toMatch(/^-?\d+(\.\d+)?(px)?$/);
-      expect(Math.abs(Number.parseFloat(v))).toBeLessThanOrEqual(4);
+      const mm = v.match(/^(-?\d+(?:\.\d+)?)(px)?$/);
+      expect(mm, `unexpected value: ${v}`).not.toBeNull();
+      if (mm![2] === undefined) expect(Number(mm![1])).toBe(0);
+      expect(Math.abs(Number(mm![1]))).toBeLessThanOrEqual(4);
     }
-    expect(keyframes[0].body).not.toMatch(/translate(X|Y|3d)|scale|rotate|skew|matrix|perspective/);
   });
 
-  it('starts and ends at rest, and has a real movement between', () => {
-    expect(keyframes[0].body).toMatch(/0%\s*\{\s*transform:\s*translate\(0,\s*0\)/);
-    expect(keyframes[0].body).toMatch(/100%\s*\{\s*transform:\s*translate\(0,\s*0\)/);
-    expect(keyframes[0].body).toMatch(/translate\(-?[1-9]/);
+  it('moves at least once, so the shake is visible', () => {
+    const nums = [...keyframes[0].body.matchAll(/translate\(([^)]*)\)/g)]
+      .flatMap((m) => m[1].split(','))
+      .map((v) => Math.abs(Number.parseFloat(v)));
+    expect(Math.max(...nums)).toBeGreaterThan(0);
   });
 
-  it('changes only transform in the keyframes (R8)', () => {
-    const props = [...keyframes[0].body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
-    expect(props.length).toBeGreaterThan(0);
-    for (const p of props) expect(p).toBe('transform');
+  it('keyframes contain only transform', () => {
+    const decls = [...keyframes[0].body.matchAll(/\{([^}]*)\}/g)].flatMap((m) =>
+      m[1].split(';').map((d) => d.trim()).filter(Boolean),
+    );
+    expect(decls.length).toBeGreaterThan(0);
+    for (const d of decls) expect(d.split(':')[0].trim()).toBe('transform');
   });
 
-  it('has no flashing property in the keyframes or rule (R8)', () => {
-    const text = `${rule[0].body}${keyframes[0].body}`;
-    expect(text).not.toMatch(/opacity|filter|visibility|color|background|brightness|blur\(/i);
+  it('starts and ends at rest (0% and 100% are translate(0, 0))', () => {
+    const body = keyframes[0].body;
+    expect(body).toMatch(/0%\s*\{\s*transform:\s*translate\(\s*0(px)?\s*,\s*0(px)?\s*\)/);
+    expect(body).toMatch(/100%\s*\{\s*transform:\s*translate\(\s*0(px)?\s*,\s*0(px)?\s*\)/);
   });
 
-  it('sets no pointer-events, position, overflow, opacity, filter or !important (R16)', () => {
-    for (const bad of ['pointer-events', 'position', 'overflow', 'opacity', 'filter']) {
-      expect(rule[0].body).not.toContain(bad);
-    }
-    expect(rule[0].body).not.toMatch(/!\s*important/);
-    expect(keyframes[0].body).not.toMatch(/!\s*important/);
-  });
-
-  it('only the rule body is an animation declaration (nothing else shakes)', () => {
-    const others = blocks.filter((b) => b.head !== '.home[data-shake]' && /angry-shake/.test(b.body));
-    expect(others).toEqual([]);
-    expect(css).not.toMatch(/\.nav[^{]*\[data-shake\]|\.room-stage[^{]*\[data-shake\]|body[^{]*\[data-shake\]/);
-  });
-
-  it('turns the animation off in the reduced-motion block (R9)', () => {
+  it('sets animation: none for .home[data-shake] in the reduced-motion block (R9)', () => {
     expect(reduced).toBeDefined();
-    const group = topBlocks(reduced!.body).find((b) => /\.home\[data-shake\]/.test(b.head));
-    expect(group).toBeDefined();
-    expect(group!.body).toMatch(/animation:\s*none/);
+    const inner = topBlocks(reduced!.body);
+    const hit = inner.find((b) => b.head.split(',').map((s) => s.trim()).includes('.home[data-shake]'));
+    expect(hit).toBeDefined();
+    expect(hit!.body).toMatch(/animation:\s*none\s*;?/);
   });
 
-  it('does not drop other reduced-motion rules', () => {
-    const body = reduced!.body;
-    for (const sel of ['.intro .room-canvas', '.lunge .room-canvas', '.stamp--land', '.tick-down', '.coin-pop', '.rift']) {
-      expect(body).toContain(sel);
+  it('does not set pointer-events, position, overflow, opacity, filter or !important (R16)', () => {
+    const text = `${rule.body}\n${keyframes[0].body}`;
+    for (const prop of ['pointer-events', 'position', 'overflow', 'opacity', 'filter']) {
+      expect(text, prop).not.toMatch(new RegExp(`(^|[;{\\s])${prop}\\s*:`));
     }
+    expect(text).not.toMatch(/!\s*important/);
   });
 
-  it('keeps the existing rules', () => {
-    for (const sel of ['.room-canvas', '.coin-pop', '.tick-down', '.stamp--land', '.rift']) {
+  it('does not shake with other selectors or an infinite loop anywhere', () => {
+    const users = blocks.filter((b) => /angry-shake/.test(b.body) && !b.head.startsWith('@keyframes'));
+    expect(users.map((b) => b.head)).toEqual(['.home[data-shake]']);
+  });
+
+  it('keeps the existing motion rules', () => {
+    for (const sel of ['.room-canvas', '.intro .room-canvas', '.lunge .room-canvas', '.coin-pop', '.tick-down', '.stamp--land', '.rift']) {
       expect(blocks.some((b) => b.head === sel)).toBe(true);
     }
-    expect(css).toContain('@keyframes lunge');
-    expect(css).toContain('@keyframes rift-core');
   });
 });

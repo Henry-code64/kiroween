@@ -25,6 +25,7 @@ T1, T3 and T5 touch different files and can run at the same time. T2, T4 and T6 
 - Check: `npm test` passes (existing `rift.test.ts` and `rules.test.ts` still pass) and `npm run build` passes.
 
 **T4. Shake CSS tests** (R7, R8, R9, R16)
+- Status: done (run 20261203-200157)
 - Agent: tester
 - Depends on: T3
 - Files: src/styles/angryShake.test.ts
