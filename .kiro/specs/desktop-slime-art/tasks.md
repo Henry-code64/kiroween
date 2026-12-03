@@ -131,6 +131,7 @@ Tasks with no dependency between them may run at the same time. No two tasks tha
 - Check: `npm test` passes.
 
 **T16. Release delay tests** (R10)
+- Status: done (run 20261203-194236)
 - Agent: tester
 - Depends on: T2
 - Files: src/core/hitTest.test.ts
