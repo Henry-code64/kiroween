@@ -40,6 +40,7 @@ The tester may only write files ending in `.test.ts`, so the test files below us
 - Check: `npm test` passes and lists `src/pages/TimerPanel.custom.test.ts`.
 
 **T11. Panel markup test: one wheel when Custom is closed** (R1, R3)
+- Status: done (run 20261203-204417)
 - Agent: tester
 - Depends on: T3
 - Files: src/pages/TimerPanel.ids.test.ts
