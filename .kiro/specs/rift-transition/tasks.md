@@ -21,6 +21,7 @@ U1 comes first and gates every build task. After U1, T1 and T2 touch different f
 - Check: `npm test` passes, including `src/styles/rift.test.ts` and the existing `src/styles/rules.test.ts`.
 
 **T3. useRift hook** (R1, R2, R3, R4, R6, R7)
+- Status: done (run 20261203-105715)
 - Agent: frontend
 - Depends on: T1, U1
 - Files: `src/pages/useRift.ts`, `src/pages/useRift.test.ts`
