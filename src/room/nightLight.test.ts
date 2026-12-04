@@ -39,7 +39,7 @@ describe('drawNightLight', () => {
     const { ctx, raw, calls } = fakeCtx()
     drawNightLight(ctx, [], '#111', '#fa0')
     expect(calls).toHaveLength(1)
-    expect(calls[0]).toMatchObject({ args: [0, 0, 256, 192], op: 'source-atop', alpha: 0.38, fill: '#111' })
+    expect(calls[0]).toMatchObject({ args: [0, 0, 256, 192], op: 'source-atop', alpha: 0.24, fill: '#111' })
     expect(raw.globalCompositeOperation).toBe('source-over')
     expect(raw.globalAlpha).toBe(1)
   })
@@ -48,8 +48,22 @@ describe('drawNightLight', () => {
     drawNightLight(ctx, [{ x: 100, y: 80 }], '#111', '#fa0')
     const rows = calls.slice(1)
     expect(rows.every((r) => r.op === 'source-atop' && r.args[3] === 1 && r.fill === '#fa0')).toBe(true)
-    expect([...new Set(rows.map((r) => r.alpha))]).toEqual([0.16, 0.22, 0.3])
-    const widest = Math.max(...rows.filter((r) => r.alpha === 0.16).map((r) => r.args[2] as number))
-    expect(widest).toBe(113) // radius 56 -> 2*56+1
+    expect([...new Set(rows.map((r) => r.alpha))]).toEqual([0.07, 0.1, 0.14])
+    const widest = Math.max(...rows.filter((r) => r.alpha === 0.07).map((r) => r.args[2] as number))
+    expect(widest).toBe(97) // radius 48 -> 2*48+1
+  })
+  it('draws round bands: row half-width is floor(sqrt(r*r - dy*dy))', () => {
+    const { ctx, calls } = fakeCtx()
+    drawNightLight(ctx, [{ x: 100, y: 80 }], '#111', '#fa0')
+    const small = calls.slice(1).filter((r) => r.alpha === 0.14)
+    expect(small).toHaveLength(2 * 18 + 1)
+    for (const r of small) {
+      const dy = (r.args[1] as number) - 80
+      const half = Math.floor(Math.sqrt(18 * 18 - dy * dy))
+      expect(r.args[0]).toBe(100 - half)
+      expect(r.args[2]).toBe(2 * half + 1)
+    }
+    // a circle is wider near the top than a diamond: dy=-9 -> half 15, not 9
+    expect(small.find((r) => r.args[1] === 71)?.args[2]).toBe(31)
   })
 })

@@ -35,6 +35,7 @@ T1 and T2 touch different files.
 - Check: `npm test` (including `rules.test.ts` and `guards.test.ts`) and `npm run build` pass.
 
 **T5. Softer, rounder lamp glow and a brighter room** (R1, R2, R5)
+- Status: done (run 20261204-095510)
 - Status: pending
 - Agent: frontend
 - Files: `src/room/nightLight.ts`, `src/room/nightLight.test.ts`
