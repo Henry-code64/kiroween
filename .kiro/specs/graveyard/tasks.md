@@ -9,6 +9,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **Y2. Tombstones in the room** (R1, R4)
+- Status: done (run 20261204-191551)
 - Status: pending
 - Agent: frontend
 - Depends on: Y1

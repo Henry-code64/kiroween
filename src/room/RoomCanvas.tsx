@@ -13,6 +13,7 @@ import { CancelIcon, PlaceIcon, RotateIcon } from './EditIcons'
 import { catalogItem } from '../core/game'
 import { isOpaqueAt, spriteImage } from './roomSprites'
 import { SLIME_ART, SLIME_PIVOT, SLIME_ROOM_SCALE, composeSlime, preloadSlime } from './slimeArt'
+import { Graves } from './Graves'
 import { useSlime } from './useSlime'
 import type { SlimeView } from './useSlime'
 
@@ -197,6 +198,7 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
           onPointerCancel={endDrag}
           onKeyDown={onKeyDown}
         />
+        {!editing && <Graves graves={game.graves} />}
         {riftKey > 0 && (
           <div className="rift" key={riftKey} aria-hidden="true">
             <span className="rift__rim" onAnimationEnd={onRiftEnd} />
