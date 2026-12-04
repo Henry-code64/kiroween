@@ -10,51 +10,6 @@
   padding: calc(var(--space) * 2) calc(var(--space) * 2) calc(var(--space) * 6);
 }
 
-/* Night sky: static stars and a moon behind the content. Never catches clicks. */
-.home {
-  position: relative;
-  isolation: isolate;
-  overflow-x: clip;
-}
-
-.home::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  width: 1px;
-  height: 1px;
-  transform: scale(3);
-  transform-origin: 0 0;
-  pointer-events: none;
-  background: var(--bone-dim);
-  box-shadow:
-    8px 6px 0 var(--bone-dim), 31px 14px 0 var(--wall-light), 55px 4px 0 var(--bone-dim),
-    78px 22px 0 var(--wall-light), 102px 9px 0 var(--bone-dim), 127px 31px 0 var(--wall-light),
-    149px 12px 0 var(--bone-dim), 171px 27px 0 var(--wall-light), 196px 5px 0 var(--bone-dim),
-    218px 19px 0 var(--wall-light), 243px 35px 0 var(--bone-dim), 264px 8px 0 var(--wall-light),
-    287px 24px 0 var(--bone-dim), 311px 11px 0 var(--wall-light), 14px 48px 0 var(--wall-light),
-    41px 66px 0 var(--bone-dim), 66px 52px 0 var(--wall-light), 92px 78px 0 var(--bone-dim),
-    118px 60px 0 var(--wall-light), 335px 44px 0 var(--bone-dim), 352px 70px 0 var(--wall-light),
-    22px 96px 0 var(--bone-dim), 359px 100px 0 var(--wall-light), 5px 140px 0 var(--wall-light),
-    366px 150px 0 var(--bone-dim), 12px 190px 0 var(--bone-dim), 360px 200px 0 var(--wall-light);
-}
-
-/* Moon: a 24px bone square. The 8px crater is the element, the moon is its shadow. */
-.home::after {
-  content: '';
-  position: absolute;
-  top: calc(var(--space) * 3);
-  right: calc(var(--space) * 4);
-  z-index: -1;
-  width: 8px;
-  height: 8px;
-  pointer-events: none;
-  background: var(--bone-dim);
-  box-shadow: 4px -4px 0 8px var(--bone);
-}
-
 @media (min-width: 768px) {
   .home,
   .page,
@@ -262,11 +217,53 @@
 }
 
 /* ---------- Home: room ---------- */
+/* Night sky around the room: stars and moon sit on this area, behind the canvas.
+   The area is a size container, so star offsets use cqw and cqh and spread over
+   the whole area at any width. Never catches clicks. */
 .room-fit {
   position: relative;
+  isolation: isolate;
+  container-type: size;
   min-width: 0;
   min-height: 0;
   background: var(--night);
+}
+
+.room-fit::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 3px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--bone-dim);
+  box-shadow:
+    13cqw 18cqh 0 var(--wall-light), 22cqw 4cqh 0 var(--bone-dim), 31cqw 26cqh 0 var(--wall-light),
+    40cqw 11cqh 0 var(--bone-dim), 49cqw 34cqh 0 var(--wall-light), 58cqw 7cqh 0 var(--bone-dim),
+    66cqw 21cqh 0 var(--wall-light), 75cqw 3cqh 0 var(--bone-dim), 84cqw 30cqh 0 var(--wall-light),
+    93cqw 14cqh 0 var(--bone-dim), 97cqw 40cqh 0 var(--wall-light), 7cqw 44cqh 0 var(--bone-dim),
+    18cqw 58cqh 0 var(--wall-light), 27cqw 72cqh 0 var(--bone-dim), 37cqw 50cqh 0 var(--wall-light),
+    46cqw 66cqh 0 var(--bone-dim), 55cqw 82cqh 0 var(--wall-light), 64cqw 57cqh 0 var(--bone-dim),
+    73cqw 70cqh 0 var(--wall-light), 82cqw 88cqh 0 var(--bone-dim), 91cqw 62cqh 0 var(--wall-light),
+    96cqw 78cqh 0 var(--bone-dim), 5cqw 90cqh 0 var(--wall-light), 15cqw 80cqh 0 var(--bone-dim),
+    25cqw 94cqh 0 var(--wall-light), 35cqw 86cqh 0 var(--bone-dim), 45cqw 92cqh 0 var(--wall-light),
+    60cqw 95cqh 0 var(--bone-dim), 70cqw 45cqh 0 var(--wall-light), 4cqw 6cqh 0 var(--bone-dim);
+}
+
+/* Moon: a 24px bone square. The 8px crater is the element, the moon is its shadow. */
+.room-fit::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--space) * 2);
+  right: calc(var(--space) * 3);
+  z-index: -1;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  background: var(--bone-dim);
+  box-shadow: 4px -4px 0 8px var(--bone);
 }
 
 /* Phones: a short strip, so Start session stays on the first screen. */

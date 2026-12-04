@@ -27,6 +27,7 @@ T1 and T2 touch different files.
 - Check: `npm test` and `npm run build` pass.
 
 **T4. Sky around the room, not behind the panel** (R3, R5)
+- Status: done (run 20261204-093527)
 - Status: pending
 - Agent: designer
 - Files: `src/styles/pages.css`
