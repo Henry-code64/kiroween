@@ -468,6 +468,7 @@
   flex: none;
   width: 44px;
   height: 44px;
+  margin-right: auto; /* sits beside the logo, never in the middle of the bar */
   padding: 0;
   background: none;
   border: 0;
@@ -508,27 +509,31 @@
   }
 }
 
+/* The bubble takes its own row under the bar, so it pushes the page down instead of covering it. */
+.nav__inner:has(.ghost-guide__bubble) {
+  flex-wrap: wrap;
+}
+
+/* Zero-height line break before the bubble. */
+.nav__inner:has(.ghost-guide__bubble)::after {
+  content: '';
+  order: 98;
+  flex-basis: 100%;
+}
+
 .ghost-guide__bubble {
-  position: absolute;
-  top: 100%;
-  left: calc(var(--space) * 2);
-  z-index: 10; /* above the page, under dialogs */
+  position: relative;
+  order: 99;
   box-sizing: border-box;
   width: max-content;
   max-width: min(260px, calc(100vw - var(--space) * 4));
-  margin: 12px 0 0;
+  margin: 12px 0 var(--space);
   padding: var(--space) calc(var(--space) * 6) var(--space) calc(var(--space) * 2); /* 48px: clear of the 44px close button */
   background: var(--wall);
   border: var(--border);
   box-shadow: var(--shadow);
   color: var(--bone);
   font: 400 14px/1.6 var(--font-body);
-}
-
-@media (min-width: 768px) {
-  .ghost-guide__bubble {
-    left: calc(var(--space) * 3);
-  }
 }
 
 /* Pixel tail pointing up at the ghost: two stacked bars (border, then fill). */
