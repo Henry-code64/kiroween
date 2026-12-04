@@ -1,6 +1,7 @@
 # Candy catch: tasks
 
 **C1. Candy game logic** (R1–R3)
+- Status: done (run 20261204-192549)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/candy.ts` (new), `src/core/candy.test.ts` (new)
