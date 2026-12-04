@@ -217,11 +217,67 @@
 }
 
 /* ---------- Home: room ---------- */
+/* Night sky around the room: stars and moon sit on this area, behind the canvas.
+   The area is a size container, so star offsets use cqw and cqh and spread over
+   the whole area at any width. Never catches clicks. */
 .room-fit {
   position: relative;
+  isolation: isolate;
+  container-type: size;
   min-width: 0;
   min-height: 0;
   background: var(--night);
+}
+
+.room-fit::before {
+  --star-a: var(--bone-dim);
+  --star-b: var(--wall-light);
+  --star-c: var(--bone);
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 3px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--star-a);
+  box-shadow:
+    13cqw 18cqh 0 var(--star-b), 22cqw 4cqh 0 var(--star-a), 31cqw 26cqh 0 var(--star-b),
+    40cqw 11cqh 0 var(--star-a), 49cqw 34cqh 0 var(--star-b), 58cqw 7cqh 0 var(--star-a),
+    66cqw 21cqh 0 var(--star-b), 75cqw 3cqh 0 var(--star-a), 84cqw 30cqh 0 var(--star-b),
+    93cqw 14cqh 0 var(--star-a), 97cqw 40cqh 0 var(--star-b), 7cqw 44cqh 0 var(--star-a),
+    18cqw 58cqh 0 var(--star-b), 27cqw 72cqh 0 var(--star-a), 37cqw 50cqh 0 var(--star-b),
+    46cqw 66cqh 0 var(--star-a), 55cqw 82cqh 0 var(--star-b), 64cqw 57cqh 0 var(--star-a),
+    73cqw 70cqh 0 var(--star-b), 82cqw 88cqh 0 var(--star-a), 91cqw 62cqh 0 var(--star-b),
+    96cqw 78cqh 0 var(--star-a), 5cqw 90cqh 0 var(--star-b), 15cqw 80cqh 0 var(--star-a),
+    25cqw 94cqh 0 var(--star-b), 35cqw 86cqh 0 var(--star-a), 45cqw 92cqh 0 var(--star-b),
+    60cqw 95cqh 0 var(--star-a), 70cqw 45cqh 0 var(--star-b), 4cqw 6cqh 0 var(--star-a),
+    10cqw 30cqh 0 var(--star-b), 33cqw 40cqh 0 var(--star-a), 52cqw 20cqh 0 var(--star-b),
+    78cqw 52cqh 0 var(--star-a), 88cqw 74cqh 0 var(--star-b), 12cqw 68cqh 0 var(--star-a),
+    42cqw 78cqh 0 var(--star-b), 67cqw 90cqh 0 var(--star-a), 2cqw 60cqh 0 var(--star-b),
+    57cqw 45cqh 0 var(--star-a), 24cqw 14cqh 0 var(--star-b), 98cqw 92cqh 0 var(--star-a),
+    /* bright stars: 3px plus 1.5px spread each side = 6px */
+    9cqw 12cqh 1.5px var(--star-c), 36cqw 6cqh 1.5px var(--star-c), 62cqw 36cqh 1.5px var(--star-c),
+    89cqw 50cqh 1.5px var(--star-c), 20cqw 46cqh 1.5px var(--star-c), 48cqw 56cqh 1.5px var(--star-c),
+    76cqw 80cqh 1.5px var(--star-c), 30cqw 90cqh 1.5px var(--star-c);
+}
+
+/* Moon: a 48px bone square. The 8px crater is the element; the 4px crater and
+   the moon are its shadows (craters first, so they paint on top). */
+.room-fit::after {
+  content: '';
+  position: absolute;
+  top: 26px;
+  right: 36px;
+  z-index: -1;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  background: var(--bone-dim);
+  box-shadow:
+    -18px 20px 0 -2px var(--bone-dim),
+    -8px 10px 0 20px var(--bone);
 }
 
 /* Phones: a short strip, so Start session stays on the first screen. */
@@ -409,6 +465,18 @@
 .timer__readout {
   font: 400 64px/1 var(--font-body);
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  .timer__readout {
+    font-size: 72px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .timer__readout {
+    font-size: 88px;
+  }
 }
 
 .timer[data-paused] .timer__readout {
@@ -629,8 +697,66 @@
 }
 
 .page--shop {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size; /* star offsets use cqw across the page width */
   gap: calc(var(--space) * 3);
+  padding-top: calc(var(--space) * 4); /* room for the moon above the head row */
   padding-bottom: calc(var(--space) * 9); /* the last row clears the buy bar */
+}
+
+/* Night sky behind the Shop content: same stars as .room-fit. Out of flow, so it
+   takes no grid cell. Panels and cards are opaque, so stars show in the page
+   background and gutters only. Never catches clicks. */
+.page--shop::before {
+  --star-a: var(--bone-dim);
+  --star-b: var(--wall-light);
+  --star-c: var(--bone);
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 3px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--star-a);
+  box-shadow:
+    6cqw 40px 0 var(--star-b), 14cqw 12px 0 var(--star-a), 23cqw 70px 0 var(--star-b),
+    32cqw 28px 0 var(--star-a), 41cqw 96px 0 var(--star-b), 50cqw 8px 0 var(--star-a),
+    59cqw 54px 0 var(--star-b), 68cqw 20px 0 var(--star-a), 77cqw 84px 0 var(--star-b),
+    86cqw 36px 0 var(--star-a), 95cqw 110px 0 var(--star-b), 3cqw 160px 0 var(--star-a),
+    11cqw 260px 0 var(--star-b), 20cqw 340px 0 var(--star-a), 29cqw 200px 0 var(--star-b),
+    38cqw 420px 0 var(--star-a), 47cqw 300px 0 var(--star-b), 56cqw 520px 0 var(--star-a),
+    65cqw 240px 0 var(--star-b), 74cqw 460px 0 var(--star-a), 83cqw 380px 0 var(--star-b),
+    92cqw 600px 0 var(--star-a), 98cqw 280px 0 var(--star-b), 8cqw 640px 0 var(--star-a),
+    17cqw 720px 0 var(--star-b), 26cqw 560px 0 var(--star-a), 35cqw 800px 0 var(--star-b),
+    44cqw 680px 0 var(--star-a), 53cqw 880px 0 var(--star-b), 62cqw 760px 0 var(--star-a),
+    71cqw 940px 0 var(--star-b), 80cqw 820px 0 var(--star-a), 89cqw 1000px 0 var(--star-b),
+    97cqw 900px 0 var(--star-a), 5cqw 1080px 0 var(--star-b), 24cqw 1160px 0 var(--star-a),
+    42cqw 1240px 0 var(--star-b), 60cqw 1120px 0 var(--star-a), 78cqw 1320px 0 var(--star-b),
+    93cqw 1200px 0 var(--star-a),
+    /* bright stars: 3px plus 1.5px spread each side = 6px */
+    10cqw 90px 1.5px var(--star-c), 44cqw 60px 1.5px var(--star-c), 72cqw 130px 1.5px var(--star-c),
+    4cqw 480px 1.5px var(--star-c), 90cqw 700px 1.5px var(--star-c), 33cqw 1020px 1.5px var(--star-c);
+}
+
+/* Moon: 24px bone square in the top right, inside the extra top padding so it
+   sits above the head row and the coin pill. The 4px crater is the element; the
+   2px crater and the moon are its shadows (craters first, so they paint on top). */
+.page--shop::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  right: 30px;
+  z-index: -1;
+  width: 4px;
+  height: 4px;
+  pointer-events: none;
+  background: var(--bone-dim);
+  box-shadow:
+    8px 7px 0 -1px var(--bone-dim),
+    4px 2px 0 10px var(--bone);
 }
 
 /* Zero-coin notice: one compact row (text left, auto-width button right).

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { PET_STATES } from './petState'
 import type { PetState } from './petState'
 import { displaySeconds, MAX_BREAK_MINUTES, MAX_MINUTES, MIN_BREAK_MINUTES, MIN_MINUTES } from './timer'
@@ -22,33 +22,35 @@ export type FocusStatus = (typeof FOCUS_STATUSES)[number]
 const timerSchema = z.strictObject({
   phase: z.enum(['idle', 'study', 'break']),
   /** When the running phase ends (epoch ms). The desktop counts down from its own clock. */
-  endsAtMs: z.number().int().nonnegative().nullable(),
-  studyMinutes: z.number().int().min(MIN_MINUTES).max(MAX_MINUTES),
-  breakMinutes: z.number().int().min(MIN_BREAK_MINUTES).max(MAX_BREAK_MINUTES),
+  endsAtMs: z.nullable(z.int().check(z.minimum(0))),
+  studyMinutes: z.int().check(z.minimum(MIN_MINUTES), z.maximum(MAX_MINUTES)),
+  breakMinutes: z.int().check(z.minimum(MIN_BREAK_MINUTES), z.maximum(MAX_BREAK_MINUTES)),
   paused: z.boolean(),
-  pausedRemainingSeconds: z.number().int().min(0).max(MAX_MINUTES * 60).nullable(),
+  pausedRemainingSeconds: z.nullable(z.int().check(z.minimum(0), z.maximum(MAX_MINUTES * 60))),
   /** A study session just ended and the break is waiting to be started or skipped. */
   breakPending: z.boolean(),
 })
 
 export const snapshotSchema = z.strictObject({
   timer: timerSchema,
-  focus: z.strictObject({ status: z.enum(FOCUS_STATUSES), updatedAtMs: z.number().int().nonnegative() }),
+  focus: z.strictObject({ status: z.enum(FOCUS_STATUSES), updatedAtMs: z.int().check(z.minimum(0)) }),
   pet: z.strictObject({
     state: z.enum(PET_STATES),
     mood: z.enum(['low', 'ok', 'good']),
-    energy: z.number().int().min(0).max(100),
-    colour: z.string().regex(/^[a-z0-9-]{1,32}$/i),
-    outfit: z.array(z.string().min(1).max(64)).max(12),
-    bubbleText: z.string().max(120).optional(),
+    energy: z.int().check(z.minimum(0), z.maximum(100)),
+    colour: z.string().check(z.regex(/^[a-z0-9-]{1,32}$/i)),
+    outfit: z.array(z.string().check(z.minLength(1), z.maxLength(64))).check(z.maxLength(12)),
+    bubbleText: z.optional(z.string().check(z.maxLength(120))),
   }),
   economy: z.strictObject({
-    coins: z.number().int().nonnegative(),
-    level: z.number().int().min(1),
-    expProgress: z.number().min(0).max(1),
+    coins: z.int().check(z.minimum(0)),
+    level: z.int().check(z.minimum(1)),
+    expProgress: z.number().check(z.minimum(0), z.maximum(1)),
   }),
   room: z.strictObject({
-    placed: z.array(z.strictObject({ id: z.string().min(1).max(64), x: z.number().int(), y: z.number().int() })).max(64),
+    placed: z
+      .array(z.strictObject({ id: z.string().check(z.minLength(1), z.maxLength(64)), x: z.int(), y: z.int() }))
+      .check(z.maxLength(64)),
   }),
   settings: z.strictObject({ gentleMode: z.boolean(), roamWhileStudying: z.boolean() }),
   consent: z.strictObject({ webcam: z.enum(['unknown', 'granted', 'declined']) }),
@@ -57,11 +59,11 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 export type SnapshotTimer = Snapshot['timer']
 
 // ---------- messages ----------
-const TOKEN = z.string().regex(/^[A-Za-z0-9_-]{16,128}$/)
+const TOKEN = z.string().check(z.regex(/^[A-Za-z0-9_-]{16,128}$/))
 
 /** Website to desktop. */
 export const clientMessageSchema = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('hello'), v: z.literal(PROTOCOL_VERSION), token: TOKEN.optional() }),
+  z.strictObject({ type: z.literal('hello'), v: z.literal(PROTOCOL_VERSION), token: z.optional(TOKEN) }),
   z.strictObject({ type: z.literal('snapshot'), v: z.literal(PROTOCOL_VERSION), snapshot: snapshotSchema }),
   /** "Call slime back": the slime walks into the room miniature and the overlay hides. */
   z.strictObject({ type: z.literal('sendHome'), v: z.literal(PROTOCOL_VERSION) }),
@@ -82,7 +84,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
 export type ServerMessage = z.infer<typeof serverMessageSchema>
 
 /** Parses a raw WebSocket message. Returns null for anything too big, not JSON, or not in the schema. Never throws. */
-function parseWith<T>(schema: z.ZodType<T>, raw: unknown): T | null {
+function parseWith<T>(schema: z.ZodMiniType<T>, raw: unknown): T | null {
   try {
     const text = typeof raw === 'string' ? raw : null
     if (text === null || text.length > MAX_MESSAGE_BYTES) return null
