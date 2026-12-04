@@ -1,8 +1,8 @@
 /** Settings for the companion app. Change PRODUCTION_ORIGIN when the website has a real address. */
 export const PROTOCOL = 'studyslime'
 
-/** TODO: placeholder until the site is deployed. */
-export const PRODUCTION_ORIGIN = 'https://study-slime.example'
+/** The deployed website. */
+export const PRODUCTION_ORIGIN = 'https://kiroween-two.vercel.app'
 /** Vite dev server for the website (development builds only). */
 export const DEV_ORIGIN = 'http://localhost:5173'
 

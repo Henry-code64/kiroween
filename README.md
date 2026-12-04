@@ -76,7 +76,7 @@ The overlay is click-through everywhere except the slime, the room miniature and
 
 ### How it connects (and what it can't do)
 
-The desktop app listens on `ws://127.0.0.1:47821` (falls back to 47822 to 47825), on this computer only. It accepts connections only from the website's own address (`PRODUCTION_ORIGIN` in `desktop/src/config.ts`, a placeholder for now, plus `http://localhost:5173` in development builds). Every message is checked, and anything unknown, malformed, binary, over 64 KB or too frequent closes the connection. A launch link carries a one-time token that skips the question once.
+The desktop app listens on `ws://127.0.0.1:47821` (falls back to 47822 to 47825), on this computer only. It accepts connections only from the website's own address (`PRODUCTION_ORIGIN` in `desktop/src/config.ts`, https://kiroween-two.vercel.app, plus `http://localhost:5173` in development builds). Every message is checked, and anything unknown, malformed, binary, over 64 KB or too frequent closes the connection. A launch link carries a one-time token that skips the question once.
 
 The website sends only the timer and the pet state. It does not have coins, levels, placed decor, Gentle mode or camera focus detection yet, so the desktop gets neutral values for those (Gentle mode on, no focus reading).
 
