@@ -11,6 +11,7 @@ T1 and T2 touch different files.
 - Check: `npm test` and `npm run build` pass. With a lamp in the room the area around it is warm and the rest is dark. With no lamp there is no glow.
 
 **T2. Night sky and bold type** (R3, R4, R5)
+- Status: done (run 20261204-093025)
 - Status: pending
 - Agent: designer
 - Files: `src/styles/pages.css`, `src/styles/base.css`
