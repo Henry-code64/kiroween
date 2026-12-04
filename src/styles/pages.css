@@ -493,6 +493,36 @@
   }
 }
 
+/* Wide desktop on a short window (about 800px high): the room at scale 3 (576px)
+   would push the slime below the fold. Use scale 2 (512 x 384) until the window
+   is tall enough for scale 3. The fit box has an exact size, so the stage scale
+   is a whole number that matches the visible height. */
+@media (min-width: 1168px) and (max-height: 939px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 512px;
+  }
+  .room-fit {
+    align-self: start;
+    height: 384px;
+    min-height: 384px;
+  }
+}
+
+@media (min-width: 1168px) and (min-height: 940px) {
+  .room-fit {
+    align-self: start;
+    height: 576px;
+  }
+}
+
+/* Short laptop windows between 1024px and 1167px wide: scale 2 as well. */
+@media (min-width: 1024px) and (max-width: 1167px) {
+  .room-fit {
+    align-self: start;
+    height: 480px;
+  }
+}
+
 .room-stage {
   position: absolute;
   inset: 0;
