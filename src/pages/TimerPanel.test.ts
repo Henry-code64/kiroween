@@ -8,7 +8,14 @@ import type { TimerState } from '../core/timer'
 import { TimerPanel } from './TimerPanel'
 import type { TimerController } from './useTimer'
 
+const MUSIC_WHEEL = /<div class="timer__wheel"><span[^>]*>Focus music<\/span>.*?<\/div><\/div><\/div>(?=<p)/
+
+/** Markup without the Focus music wheel, so the minutes-wheel checks below count only minutes wheels. */
 function html(over: Partial<TimerState> = {}, initialCustom?: boolean, study = 25, rest = 5): string {
+  return rawHtml(over, initialCustom, study, rest).replace(MUSIC_WHEEL, '')
+}
+
+function rawHtml(over: Partial<TimerState> = {}, initialCustom?: boolean, study = 25, rest = 5): string {
   const timer = { ...initTimer(study, rest), ...over }
   const controller = {
     timer,
@@ -229,6 +236,19 @@ describe('Home wires the webcam into the timer panel (P2)', () => {
     const cam = read('../room/WebcamPanel.tsx')
     expect(cam).toContain('Set up webcam')
     expect(cam).toContain('Start without webcam')
+  })
+})
+
+describe('TimerPanel focus music wheel (W1)', () => {
+  const h = rawHtml({}, false)
+
+  it('shows a visible label above a compact Focus music listbox, default Off, and no select', () => {
+    expect(h).toContain('>Focus music</span>')
+    expect(h).toContain('aria-label="Focus music"')
+    expect(h).toContain('aria-activedescendant="music-wheel-off"')
+    expect(h).not.toContain('<select')
+    expect(h.indexOf('>Focus music</span>')).toBeLessThan(h.indexOf('aria-label="Focus music"'))
+    expect(h.replace(MUSIC_WHEEL, '')).not.toContain('Focus music')
   })
 })
 

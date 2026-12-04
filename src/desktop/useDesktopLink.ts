@@ -18,6 +18,7 @@ import type { ClientMessage, Snapshot } from '../core/desktopLink'
 import type { TimerState } from '../core/timer'
 
 export type WebcamConsent = 'unknown' | 'granted' | 'declined'
+type Extras = import('../core/desktopLink').SnapshotExtras
 
 /*
  * Chrome slows down WebSocket connections after many failed attempts in a row (a guard against
@@ -96,7 +97,7 @@ type ConnectResult = 'connected' | 'denied' | 'none'
  * only sends the timer and pet state out (when it changes, at most 4 a second) and shows the state
  * of the connection. It does nothing at all unless the user presses the launch button.
  */
-export function useDesktopLink(timer: TimerState, webcam: WebcamConsent, wallStyle?: string, floorStyle?: string) {
+export function useDesktopLink(timer: TimerState, webcam: WebcamConsent, wallStyle?: string, floorStyle?: string, placed?: Extras['placed']) {
   const [state, dispatch] = useReducer(
     linkReducer,
     undefined,
@@ -140,10 +141,10 @@ export function useDesktopLink(timer: TimerState, webcam: WebcamConsent, wallSty
 
   // The snapshot, rebuilt when the timer or the camera answer changes. Sent only when it changed.
   const snapshot = useMemo(
-    () => buildSnapshot(timer, { focus: { status: 'noCamera', updatedAtMs: connectedAt.current }, webcam, wallStyle, floorStyle }),
+    () => buildSnapshot(timer, { focus: { status: 'noCamera', updatedAtMs: connectedAt.current }, webcam, wallStyle, floorStyle, placed }),
     // connectedAt is only read, it never needs to trigger a rebuild
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [timer, webcam, wallStyle, floorStyle, state.status],
+    [timer, webcam, wallStyle, floorStyle, placed, state.status],
   )
   useEffect(() => {
     latest.current = snapshot

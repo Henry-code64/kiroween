@@ -97,6 +97,7 @@ export function startCompanion(ctx: AppContext): void {
     if (!overlay) return
     overlay.send({ type: 'link', connected })
     overlay.send({ type: 'timer', timer: connected && snapshot ? snapshot.timer : null })
+    overlay.send({ type: 'room', room: connected && snapshot ? snapshot.room : null })
     if (connected && snapshot) {
       overlay.send({ type: 'view', state: snapshot.pet.state })
       if (snapshot.pet.bubbleText) overlay.send({ type: 'bubble', text: snapshot.pet.bubbleText, ms: 3000 })

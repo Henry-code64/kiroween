@@ -9,6 +9,7 @@ import type { WebcamConsent } from './desktop/useDesktopLink'
 import type { PageId } from './components/NavBar'
 import { Home } from './pages/Home'
 import { Shop } from './pages/Shop'
+import { Flashlight } from './pages/Flashlight'
 import { useGame } from './pages/useGame'
 import { Account } from './pages/Account'
 import { useCloudSave } from './pages/useCloudSave'
@@ -26,7 +27,7 @@ export function App() {
   const [webcam, setWebcam] = useState<WebcamConsent>('unknown')
   const [consentOpen, setConsentOpen] = useState(false)
   const [launchWanted, setLaunchWanted] = useState(false)
-  const desktop = useDesktopLink(timer.timer, webcam, store.game.wallStyle, store.game.floorStyle)
+  const desktop = useDesktopLink(timer.timer, webcam, store.game.wallStyle, store.game.floorStyle, store.game.placedItems)
   const { launch } = desktop
 
   /** Launching needs the camera question answered first (granted or "Start without webcam"). */
@@ -63,6 +64,7 @@ export function App() {
     <>
       <NavBar page={page} onNavigate={setPage} account={<Account cloud={cloud} />} />
       {DEMO && <DemoLabel />}
+      <Flashlight />
       {page === 'home' ? (
         <Home
           timer={timer}

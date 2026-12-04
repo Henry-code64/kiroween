@@ -3,8 +3,10 @@ import type { ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 import { formatTime, MAX_BREAK_MINUTES, MAX_MINUTES, MIN_BREAK_MINUTES, MIN_MINUTES } from '../core/timer'
+import { ChoiceWheel } from './ChoiceWheel'
 import { MinutesWheel } from './MinutesWheel'
-import { startFocusMusic } from './focusMusic'
+import { MUSIC_CHOICES, playMusic } from './focusMusic'
+import type { MusicChoice } from './focusMusic'
 import type { TimerController } from './useTimer'
 
 const PRESETS = [
@@ -46,12 +48,9 @@ export function TimerPanel({
   const focusStudy = useRef(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [confirming, setConfirming] = useState(false)
-  const [music, setMusic] = useState(false)
-  // Off by default and not saved. Stops when toggled off or when the panel unmounts.
-  useEffect(() => {
-    if (!music) return
-    return startFocusMusic()
-  }, [music])
+  const [music, setMusic] = useState<MusicChoice>('off')
+  // Off by default and not saved. Stops when changed or when the panel unmounts.
+  useEffect(() => playMusic(music), [music])
   const resumeOnCancel = useRef(false)
   const idle = timer.phase === 'idle'
   const onBreak = timer.phase === 'break'
@@ -237,9 +236,16 @@ export function TimerPanel({
           </div>
         )}
         {!showCustom && startBlock}
-        <Button aria-pressed={music} onClick={() => setMusic((m) => !m)}>
-          {music ? 'Focus music: on' : 'Focus music: off'}
-        </Button>
+        <div className="timer__wheel">
+          <span className="timer__wheel-label" aria-hidden="true">Focus music</span>
+          <ChoiceWheel
+            options={MUSIC_CHOICES}
+            value={music}
+            label="Focus music"
+            idPrefix="music-wheel"
+            onChange={(v) => setMusic(v as MusicChoice)}
+          />
+        </div>
         <p className="small muted">
           {showCustom ? 'Scroll each wheel to set study and break minutes.' : statusLine(timer.phase, timer.paused, timer.breakPending, firstVisit)}
         </p>

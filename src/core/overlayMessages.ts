@@ -1,4 +1,4 @@
-import type { SnapshotTimer } from './desktopLink'
+import type { Snapshot, SnapshotTimer } from './desktopLink'
 import type { PetState } from './petState'
 
 /** Messages from the main process to the overlay page. M2 adds snapshot messages. */
@@ -17,6 +17,8 @@ export type OverlayMessage =
   | { type: 'link'; connected: boolean; closed?: boolean }
   /** The website's timer, so a click on the slime can show the time left. Null when not connected. */
   | { type: 'timer'; timer: SnapshotTimer | null }
+  /** The website room (wall, floor and placed items), so the corner room matches it. Null when not connected. */
+  | { type: 'room'; room: Snapshot['room'] | null }
 
 export type ContextTarget = 'slime' | 'room'
 
