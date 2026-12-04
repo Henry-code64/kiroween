@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AWAY_MS, DEMO_AWAY_MS, initAway, stepAway } from '../core/welcomeBack'
 import { WelcomeBack } from './WelcomeBack'
+import { CandyGame } from './CandyGame'
 import { DEMO_LIGHTS_OUT_MS, LIGHTS_OUT_MS, lampsOff } from '../core/lightsOut'
 
 // More than any room holds, so lamps keep going off one per second until all are off.
@@ -123,6 +124,14 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
 
   const time = formatTime(timer.remainingSec)
   const { phase, paused } = timer.timer
+  // Candy catch: only during a break. Bonus coins reset when a new break starts.
+  const [candyOpen, setCandyOpen] = useState(false)
+  const [candyAwarded, setCandyAwarded] = useState(0)
+  const onBreak = phase === 'break'
+  useEffect(() => {
+    setCandyAwarded(0)
+    if (!onBreak) setCandyOpen(false)
+  }, [onBreak])
   const label = phase === 'idle' ? 'not started' : paused ? 'paused' : phase === 'break' ? 'on a break' : 'studying'
   return (
     <main id="main" className="home" data-shake={shaking ? '' : undefined}>
@@ -173,6 +182,19 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
             <RoomEditor game={game} dispatch={dispatch} selectedId={selectedId} onSelect={select} message={message} onDone={toggleEditing} />
           ) : (
             <TimerPanel timer={timer} firstVisit={isFirstVisit(game)} webcam={<WebcamHost host={webcamHost} />} />
+          )}
+          {onBreak && !candyOpen && <Button onClick={() => setCandyOpen(true)}>Play</Button>}
+          {onBreak && candyOpen && (
+            <CandyGame
+              paused={paused}
+              reduced={reduced}
+              awarded={candyAwarded}
+              onCoins={(n) => {
+                setCandyAwarded((a) => a + n)
+                dispatch({ type: 'grantCoins', amount: n })
+              }}
+              onClose={() => setCandyOpen(false)}
+            />
           )}
           {editing && <WebcamHost host={webcamHost} />}
           {createPortal(

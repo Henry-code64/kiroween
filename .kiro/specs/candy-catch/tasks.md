@@ -9,6 +9,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **C2. Candy game screen** (R1–R3)
+- Status: done (run 20261204-192727)
 - Status: pending
 - Agent: frontend
 - Depends on: C1
