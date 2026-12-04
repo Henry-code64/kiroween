@@ -55,6 +55,13 @@ canvas {
   border-color: var(--lamp);
 }
 
+/* The room bubble is a button to the website: lamp colours so it reads as one. */
+#bubble.bubble--action {
+  background: var(--lamp);
+  color: var(--night);
+  border-color: var(--night);
+}
+
 #bubble:focus-visible {
   outline: 3px solid var(--lamp);
   outline-offset: 2px;

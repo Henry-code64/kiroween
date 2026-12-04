@@ -28,7 +28,8 @@ import { nextTalkDelayMs, talkLine } from '../core/petTalk'
 import { SlimeActor } from './actor'
 
 const NOT_CONNECTED_BUBBLE = 'Open the website to study with me'
-const ROOM_BUBBLE = 'Open the website to edit your room'
+const ROOM_BUBBLE = 'Edit room on the website'
+const ROOM_BUBBLE_MS = 6000
 const BUBBLE_MS = 3000
 const DRAG_START_PX = 4
 const HOP_PX = 2 // logical pixels
@@ -61,7 +62,8 @@ let work: WorkSize = { w: window.innerWidth, h: window.innerHeight }
 let actor = new SlimeActor(work, Date.now(), () => bridge?.homeReached())
 let roomBase: HTMLCanvasElement | null = null
 let clicks = INITIAL_CLICK_STATE
-let bubble: { text: string; until: number; anchor: 'slime' | 'room' } | null = null
+/** action 'website': clicking the bubble opens the website to edit the room. Otherwise it shows the timer. */
+let bubble: { text: string; until: number; anchor: 'slime' | 'room'; action?: 'website' } | null = null
 let lastKey = ''
 let lastRoomKey = ''
 let lastBubbleKey = ''
@@ -214,8 +216,8 @@ function roomFeetInCanvas(): Vec {
 }
 
 // ---------- bubble ----------
-function showBubble(text: string, ms: number, anchor: 'slime' | 'room' = 'slime'): void {
-  bubble = { text, until: performance.now() + ms, anchor }
+function showBubble(text: string, ms: number, anchor: 'slime' | 'room' = 'slime', action?: 'website'): void {
+  bubble = { text, until: performance.now() + ms, anchor, action }
   lastBubbleKey = ''
 }
 
@@ -228,6 +230,7 @@ function updateBubble(now: number): boolean {
   }
   if (bubbleEl.hidden) bubbleEl.hidden = false
   if (bubbleEl.textContent !== bubble.text) bubbleEl.textContent = bubble.text
+  bubbleEl.classList.toggle('bubble--action', bubble.action === 'website')
   const b = actor.box()
   let ax: number
   let ay: number
@@ -393,7 +396,7 @@ window.addEventListener('pointerdown', (e) => {
     press = { x: e.clientX, y: e.clientY, dragging: false }
     $('root').setPointerCapture(e.pointerId)
   } else if (hit === 'room') {
-    showBubble(ROOM_BUBBLE, BUBBLE_MS, 'room')
+    showBubble(ROOM_BUBBLE, ROOM_BUBBLE_MS, 'room', 'website')
   }
 })
 
@@ -439,8 +442,10 @@ window.addEventListener('contextmenu', (e) => {
 })
 
 bubbleEl.addEventListener('click', () => {
+  const action = bubble?.action
   bubble = null
-  bridge?.showTimer()
+  if (action === 'website') bridge?.openWebsite()
+  else bridge?.showTimer()
 })
 
 // ---------- loop ----------
