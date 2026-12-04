@@ -1,6 +1,7 @@
 # Funny messages: tasks
 
 **F1. Funny messages** (R1–R5)
+- Status: done (run 20261204-191232)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/funnyText.ts` (new), `src/core/funnyText.test.ts` (new), `src/room/WebcamPanel.tsx`, `src/pages/shopDetail.ts`, `src/pages/shopDetail.test.ts`, `src/pages/Home.tsx` or `src/pages/HomeParts.tsx` (where the sad, stopped-early reaction shows), `src/App.tsx`

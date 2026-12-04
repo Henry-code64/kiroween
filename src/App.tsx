@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FocusReading } from './core/slime'
+import { LOST_PATH, isUnknownPath } from './core/funnyText'
 import { setTrayTooltip } from './core/desktopBridge'
 import { formatTrayTooltip } from './core/trayTooltip'
 import { NavBar, pageTitle } from './components/NavBar'
@@ -63,12 +64,19 @@ export function App() {
     document.title = pageTitle(page)
   }, [page])
 
+  const lost = isUnknownPath(location.pathname, import.meta.env.BASE_URL)
+
   return (
     <>
       <NavBar page={page} onNavigate={setPage} account={<Account cloud={cloud} />} />
       {DEMO && <DemoLabel />}
       <Flashlight />
-      {page === 'home' ? (
+      {lost ? (
+        <main id="main">
+          <h1>{LOST_PATH}</h1>
+          <a href={import.meta.env.BASE_URL}>Back to the room</a>
+        </main>
+      ) : page === 'home' ? (
         <Home
           timer={timer}
           store={store}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
+import { STOPPED_EARLY } from '../core/funnyText'
 import { catalogItem } from '../core/game'
 import { distractionTickMs } from '../core/demo'
 import { DEMO } from './demoMode'
@@ -118,6 +119,11 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
             <p className="room-reward" role="status">
               {`Session done! +${reaction.earned} ${reaction.earned === 1 ? 'coin' : 'coins'}. `}
               {reaction.unlocked ? `You unlocked: ${catalogItem(reaction.unlocked)?.name ?? reaction.unlocked}.` : 'You have every accessory.'}
+            </p>
+          )}
+          {reaction?.kind === 'sad' && (
+            <p className="room-reward" role="status">
+              {STOPPED_EARLY}
             </p>
           )}
           {/* While editing, the editor takes the timer's place. The timer keeps running and shows in the pill. */}
