@@ -452,6 +452,37 @@
   }
 }
 
+/* Desktop: the timer column is narrow, so presets sit in two columns (Custom
+   spans a row below) instead of one per row. That keeps Start session and the
+   webcam choices on the first screen at 1280x800. Phones and tablets keep
+   their own rules above. */
+@media (min-width: 1024px) {
+  .timer {
+    gap: calc(var(--space) * 2);
+  }
+  .timer__main {
+    gap: var(--space);
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space);
+    padding-bottom: 0;
+  }
+  .presets .btn {
+    min-width: 0;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .presets .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .timer__side {
+    gap: calc(var(--space) * 2);
+    padding-top: calc(var(--space) * 2);
+  }
+}
+
 .preset__sub {
   font-size: 14px;
   font-weight: 400;
