@@ -9,6 +9,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **W2. Welcome back styles** (R1, R2)
+- Status: done (run 20261204-192014)
 - Status: pending
 - Agent: designer
 - Depends on: W1

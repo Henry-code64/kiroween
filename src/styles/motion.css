@@ -117,6 +117,21 @@
   100% { clip-path: polygon(50% 0, 50% 25%, 50% 50%, 50% 75%, 50% 100%, 50% 100%, 50% 75%, 50% 50%, 50% 25%, 50% 0); }
 }
 
+/* ---------- Welcome back: face zooms 1, 3, 4 in 300ms, holds, zooms out (1.5s) ---------- */
+.welcome-back__face {
+  transform-origin: center;
+  animation: welcome-zoom 1500ms steps(1) both;
+}
+
+@keyframes welcome-zoom {
+  0%   { transform: scale(1); }
+  7%   { transform: scale(3); }
+  14%  { transform: scale(4); }
+  86%  { transform: scale(3); }
+  93%  { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+
 /* ---------- Angry alert: the page content shakes once ---------- */
 .home[data-shake] {
   animation: angry-shake 400ms steps(8) both;
@@ -381,6 +396,7 @@
   .card:not(.card--locked):hover .card__art,
   .stamp--land,
   .tick-down,
+  .welcome-back__face,
   .home[data-shake] {
     animation: none;
   }

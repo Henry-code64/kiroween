@@ -24,6 +24,60 @@
   display: none;
 }
 
+/* ---------- Welcome back: slime face and bubble, centred over the page ---------- */
+/* Sits above the page and below dialogs. Never takes a click or focus. */
+.welcome-back {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--space) * 9);
+  pointer-events: none;
+}
+
+/* 32px pixel face (scaled 1 to 4 in motion.css): slime body, two bone eyes, one mouth cell. */
+.welcome-back__face {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  background: var(--slime);
+  border: 0;
+  box-shadow: 0 0 0 4px var(--night);
+}
+
+.welcome-back__face::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 4px;
+  height: 8px;
+  background: var(--night);
+  box-shadow: 12px 0 0 var(--night), 0 8px 0 -4px var(--bone), 12px 8px 0 -4px var(--bone);
+}
+
+.welcome-back__face::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 20px;
+  width: 8px;
+  height: 4px;
+  background: var(--night);
+}
+
+.welcome-back .bubble {
+  margin: 0;
+  padding: var(--space) calc(var(--space) * 2);
+  background: var(--wall);
+  color: var(--bone);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  font: 400 16px/1.6 var(--font-body);
+}
+
 /* ---------- Home: hero ---------- */
 .hero {
   position: relative;
