@@ -39,17 +39,17 @@ describe('drawNightLight', () => {
     const { ctx, raw, calls } = fakeCtx()
     drawNightLight(ctx, [], '#111', '#fa0')
     expect(calls).toHaveLength(1)
-    expect(calls[0]).toMatchObject({ args: [0, 0, 256, 192], op: 'multiply', alpha: 0.55, fill: '#111' })
+    expect(calls[0]).toMatchObject({ args: [0, 0, 256, 192], op: 'source-atop', alpha: 0.38, fill: '#111' })
     expect(raw.globalCompositeOperation).toBe('source-over')
     expect(raw.globalAlpha).toBe(1)
   })
-  it('draws three screen bands per lamp from 1px rows', () => {
+  it('draws three source-atop bands per lamp from 1px rows', () => {
     const { ctx, calls } = fakeCtx()
     drawNightLight(ctx, [{ x: 100, y: 80 }], '#111', '#fa0')
     const rows = calls.slice(1)
-    expect(rows.every((r) => r.op === 'screen' && r.args[3] === 1 && r.fill === '#fa0')).toBe(true)
-    expect([...new Set(rows.map((r) => r.alpha))]).toEqual([0.1, 0.14, 0.18])
-    const widest = Math.max(...rows.filter((r) => r.alpha === 0.1).map((r) => r.args[2] as number))
-    expect(widest).toBe(89) // radius 44 -> 2*44+1
+    expect(rows.every((r) => r.op === 'source-atop' && r.args[3] === 1 && r.fill === '#fa0')).toBe(true)
+    expect([...new Set(rows.map((r) => r.alpha))]).toEqual([0.16, 0.22, 0.3])
+    const widest = Math.max(...rows.filter((r) => r.alpha === 0.16).map((r) => r.args[2] as number))
+    expect(widest).toBe(113) // radius 56 -> 2*56+1
   })
 })

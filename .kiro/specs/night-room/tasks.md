@@ -19,6 +19,7 @@ T1 and T2 touch different files.
 - Check: `npm test` (including `src/styles/rules.test.ts` and `src/guards.test.ts`) and `npm run build` pass. Stars and moon never cover text or buttons and never catch clicks.
 
 **T3. Brighter night: shade only the art, stronger lamp pool** (R1, R2, R5)
+- Status: done (run 20261204-093425)
 - Status: pending
 - Agent: frontend
 - Files: `src/room/nightLight.ts`, `src/room/nightLight.test.ts`
