@@ -59,7 +59,6 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
   const [focus, setFocus] = useState<FocusReading>(null)
   const [distractedMs, setDistractedMs] = useState(0)
   const studying = timer.timer.phase === 'study' && !timer.timer.paused
-  const timerRunning = timer.timer.phase !== 'idle' && !timer.timer.paused
   // The reaction ends on its own timer, so other timer updates cannot cancel it.
   useEffect(() => {
     if (!reaction) return
@@ -103,7 +102,8 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
           onMoveTo={(id, x, y) => dispatch({ type: 'moveTo', id, x, y })}
           onKeyCommand={command}
           mood={mood}
-          walking={timerRunning}
+          walking={mood !== 'sad'}
+
           slimeOut={desktop.slimeOut}
           onCallBack={desktop.callBack}
           riftKey={riftKey}

@@ -1,5 +1,8 @@
 import { clampBoxToArea, fallStep, groundFor } from '../core/drag'
-import { doorFeet, doorOutsideFeet, feetToPos, logicalSize, posToFeet, restFeet, roomRect, screenCentre, SLIME_SIZE, studySpot } from '../core/overlayLayout'
+import { doorFeet, doorOutsideFeet, feetToPos, logicalSize, posToFeet, restFeet, roomPointToLogical, roomRect, screenCentre, SLIME_SIZE, studySpot } from '../core/overlayLayout'
+import type { Placement } from '../core/room'
+import { initWander, isWalking, stepWander, wanderFeet } from '../core/roomWander'
+import type { WanderState } from '../core/roomWander'
 import type { WorkSize } from '../core/overlayLayout'
 import { wantsRoom } from '../core/petState'
 import type { PetState } from '../core/petState'
@@ -54,6 +57,8 @@ export class SlimeActor {
   /** Set once the slime is inside after a home request, until `comeOut`. */
   atHome = false
 
+  private wander: WanderState | null = null
+  private placements: readonly Placement[] = []
   private target: Vec | null = null
   private pauseLeft = 0
   private falling: { vy: number } | null = null
@@ -98,6 +103,22 @@ export class SlimeActor {
 
   isReacting(now: number, kind?: 'happy' | 'dizzy'): boolean {
     return !!this.reaction && now < this.reaction.until && (!kind || this.reaction.kind === kind)
+  }
+
+  /** The room's placed items, so the slime walks around the furniture. */
+  setPlacements(placed: readonly Placement[]): void {
+    this.placements = placed
+  }
+
+  /** True while the slime wanders inside the room (not asleep at home, not reduced motion). */
+  private wandering(): boolean {
+    return this.trip.phase !== 'outside' && !this.reducedMotion && !this.goHome
+  }
+
+  /** Feet inside the room, in logical pixels: the wander position, or the resting spot. */
+  private insideFeet(): Vec {
+    if (!this.wandering() || !this.wander) return restFeet(this.work)
+    return roomPointToLogical(this.work, wanderFeet(this.wander))
   }
 
   setView(state: PetState): void {
@@ -181,12 +202,17 @@ export class SlimeActor {
     const door = doorOutsideFeet(this.work)
 
     if (this.trip.phase === 'entering' || this.trip.phase === 'leaving') {
+      if (!this.wander) this.wander = initWander(this.placements, this.rng)
       this.trip = stepTrip(this.trip, wants, false, dt)
       if (this.trip.phase === 'outside') this.pos = feetToPos(door) // finished leaving
       this.moved = true
       return
     }
     if (this.trip.phase === 'inside') {
+      if (this.wandering()) {
+        this.wander = stepWander(this.wander ?? initWander(this.placements, this.rng), this.placements, dt * 1000, this.rng)
+        this.moved = isWalking(this.wander)
+      }
       this.trip = stepTrip(this.trip, wantsRoom(this.effectiveState(now)), false, dt)
       if (this.goHome && this.trip.phase === 'inside' && !this.atHome) {
         this.atHome = true
@@ -300,7 +326,7 @@ export class SlimeActor {
     const state = this.effectiveState(now)
     const door = doorFeet(this.work)
     const out = doorOutsideFeet(this.work)
-    const rest = restFeet(this.work)
+    const rest = this.insideFeet()
     const lerp = (a: Vec, b: Vec, t: number): Vec => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
 
     let feet = posToFeet(this.pos)
@@ -317,6 +343,7 @@ export class SlimeActor {
     if (state === 'dizzy' && !this.reducedMotion) facing = Math.floor(now / DIZZY_SPIN_MS) % 2 === 0 ? 1 : -1
     if (state === 'angry' && !this.target) facing = 1 // facing the user, front view
 
+    const sleeping = inside && !this.wandering()
     const sitting = state === 'sad' || (state === 'study' && !this.moved && !this.view.roamWhileStudying)
     const hop = !this.reducedMotion && ((this.moved && !this.falling && this.trip.phase === 'outside') || state === 'happy')
 
@@ -327,19 +354,21 @@ export class SlimeActor {
       const from = first ? out : door
       const to = first ? door : rest
       look = entering ? moveFacing(to.x - from.x, to.y - from.y, look) : moveFacing(from.x - to.x, from.y - to.y, look)
+    } else if (inside && !sleeping && this.wander && isWalking(this.wander)) {
+      look = this.wander.facing
     } else if (inside || state === 'held' || state === 'happy' || state === 'sad' || (state === 'angry' && !this.target)) {
       look = faceDown(look)
     } else if (state === 'dizzy') {
       look = this.reducedMotion ? faceDown(look) : Math.floor(now / DIZZY_SPIN_MS) % 2 === 0 ? 'downLeft' : 'downRight'
     }
-    const faceKind: FaceKind = inside || (this.trip.phase === 'entering' && path > 1.5) ? 'closed' : faceFor(state)
+    const faceKind: FaceKind = sleeping || (this.trip.phase === 'entering' && path > 1.5) ? 'closed' : faceFor(state)
     return {
       feet,
       scale,
       facing,
       inside,
       sitting,
-      sleeping: inside,
+      sleeping,
       hop,
       look,
       faceKind,

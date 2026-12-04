@@ -24,6 +24,7 @@ import type { BlinkState } from '../core/overlayAnim'
 import { overlayLook } from '../core/overlayLook'
 import { frameDt, loopDelay, slimeDrawRect } from '../core/overlayLoop'
 import { makeRng } from '../core/rng'
+import { nextTalkDelayMs, talkLine } from '../core/petTalk'
 import { SlimeActor } from './actor'
 
 const NOT_CONNECTED_BUBBLE = 'Open the website to study with me'
@@ -32,6 +33,8 @@ const BUBBLE_MS = 3000
 const DRAG_START_PX = 4
 const HOP_PX = 2 // logical pixels
 const BOOK_GAP = 28
+const FIRST_TALK_MS = 60000
+const TALK_BUBBLE_MS = 4000
 
 interface Debug {
   actor: SlimeActor
@@ -179,13 +182,19 @@ function render(now: number): void {
     }
   }
 
-  const roomKey = pose.inside ? `in|${zFrame}|${frameNo}` : 'out'
+  const roomFeet = { x: pose.feet.x * PIXEL_SCALE - roomBoxCss(work).x, y: pose.feet.y * PIXEL_SCALE - roomBoxCss(work).y }
+  const roomLook = pose.sleeping ? null : overlayLook(pose.faceKind, pose.look, frameNo, { held: false, blinking: b.blinking })
+  const roomKey = pose.inside
+    ? `in|${zFrame}|${frameNo}|${pose.sleeping ? 'z' : `${Math.round(roomFeet.x)},${Math.round(roomFeet.y)},${roomLook?.layers.join()},${roomLook?.mirror ? 'm' : ''}`}`
+    : 'out'
   if (roomKey !== lastRoomKey && roomBase) {
     lastRoomKey = roomKey
     roomCtx.imageSmoothingEnabled = false
     roomCtx.clearRect(0, 0, roomCanvas.width, roomCanvas.height)
     roomCtx.drawImage(roomBase, 0, 0)
-    if (pose.inside) {
+    if (pose.inside && roomLook) {
+      drawArtSlime(roomCtx, roomLook, Math.round(roomFeet.x), Math.round(roomFeet.y), SLIME_ROOM_SCALE * ROOM_SCALE, redraw)
+    } else if (pose.inside) {
       const rest = roomFeetInCanvas()
       const sleepLook = overlayLook('closed', 'downLeft', frameNo, { held: false, blinking: false })
       drawArtSlime(roomCtx, sleepLook, rest.x, rest.y, SLIME_ROOM_SCALE * ROOM_SCALE, redraw)
@@ -240,6 +249,25 @@ function updateBubble(now: number): boolean {
     bubbleEl.style.transform = `translate(${left}px, ${top}px)`
   }
   return true
+}
+
+// ---------- talk lines ----------
+function minutesLeft(): number | undefined {
+  const t = timerSnap
+  if (!connected || !t || (t.phase !== 'study' && t.phase !== 'break')) return undefined
+  return Math.max(0, Math.ceil(snapshotRemainingSeconds(t, Date.now()) / 60))
+}
+
+/** One setTimeout chain: say a line unless a bubble is up or the slime is held, then schedule the next. */
+function talk(): void {
+  const now = performance.now()
+  const busy = (bubble !== null && now < bubble.until) || actor.held
+  if (!busy) {
+    const line = talkLine(new Date(), { state: actor.effectiveState(now), minutesLeft: minutesLeft() }, rng)
+    showBubble(line, TALK_BUBBLE_MS, actor.pose(now).inside ? 'room' : 'slime')
+    wake()
+  }
+  window.setTimeout(talk, nextTalkDelayMs(rng))
 }
 
 // ---------- timer label above the slime ----------
@@ -471,6 +499,7 @@ function handle(m: OverlayMessage): void {
       actor = new SlimeActor(work, Date.now(), () => bridge?.homeReached())
       actor.view.roamWhileStudying = m.roamWhileStudying
       actor.reducedMotion = reduceQuery.matches
+      actor.setPlacements((roomSnap?.placed ?? []).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: p.rot })))
       layout()
       showBubble(NOT_CONNECTED_BUBBLE, 6000)
       if (m.debug) installDebug()
@@ -502,6 +531,7 @@ function handle(m: OverlayMessage): void {
       break
     case 'room':
       roomSnap = m.room
+      actor.setPlacements((m.room?.placed ?? []).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: p.rot })))
       buildRoom()
       lastRoomKey = ''
       break
@@ -533,3 +563,4 @@ if (bridge) {
 }
 preloadSlime(redraw)
 wake()
+window.setTimeout(talk, FIRST_TALK_MS)
