@@ -167,7 +167,8 @@
       -159px 30px var(--b),
       -84px 48px var(--b), -72px 48px var(--b), -84px 51px var(--b), -81px 51px var(--b),
       -78px 51px var(--b), -75px 51px var(--b), -72px 51px var(--b), -81px 54px var(--b),
-      -75px 54px var(--b);
+      -75px 54px var(--b),
+      var(--tombs);
   }
   25%, 75% {
     box-shadow:
@@ -180,7 +181,8 @@
       -156px 30px var(--b),
       -81px 54px var(--b), -69px 54px var(--b), -81px 51px var(--b), -78px 51px var(--b),
       -75px 51px var(--b), -72px 51px var(--b), -69px 51px var(--b), -78px 54px var(--b),
-      -72px 54px var(--b);
+      -72px 54px var(--b),
+      var(--tombs);
   }
   50% {
     box-shadow:
@@ -193,7 +195,8 @@
       -153px 30px var(--b),
       -78px 48px var(--b), -66px 48px var(--b), -78px 51px var(--b), -75px 51px var(--b),
       -72px 51px var(--b), -69px 51px var(--b), -66px 51px var(--b), -75px 54px var(--b),
-      -69px 54px var(--b);
+      -69px 54px var(--b),
+      var(--tombs);
   }
 }
 

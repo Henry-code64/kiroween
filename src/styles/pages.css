@@ -372,28 +372,8 @@
   --ty-c: calc(100cqh - 43.5px);
   --ty-d: calc(100cqh - 40.5px);
   --ty-e: calc(100cqh - 37.5px);
-  background: var(--bone-dim);
-  box-shadow:
-    -18px 20px 0 -2px var(--bone-dim),
-    -8px 10px 0 20px var(--bone),
-    /* bat 1 */
-    -120px -12px 0 -2.5px var(--shadow-hard), -108px -12px 0 -2.5px var(--shadow-hard),
-    -120px -9px 0 -2.5px var(--shadow-hard), -117px -9px 0 -2.5px var(--shadow-hard),
-    -114px -9px 0 -2.5px var(--shadow-hard), -111px -9px 0 -2.5px var(--shadow-hard),
-    -108px -9px 0 -2.5px var(--shadow-hard), -117px -6px 0 -2.5px var(--shadow-hard),
-    -111px -6px 0 -2.5px var(--shadow-hard),
-    /* bat 2 */
-    -168px 24px 0 -2.5px var(--shadow-hard), -156px 24px 0 -2.5px var(--shadow-hard),
-    -168px 27px 0 -2.5px var(--shadow-hard), -165px 27px 0 -2.5px var(--shadow-hard),
-    -162px 27px 0 -2.5px var(--shadow-hard), -159px 27px 0 -2.5px var(--shadow-hard),
-    -156px 27px 0 -2.5px var(--shadow-hard), -165px 30px 0 -2.5px var(--shadow-hard),
-    -159px 30px 0 -2.5px var(--shadow-hard),
-    /* bat 3 */
-    -84px 48px 0 -2.5px var(--shadow-hard), -72px 48px 0 -2.5px var(--shadow-hard),
-    -84px 51px 0 -2.5px var(--shadow-hard), -81px 51px 0 -2.5px var(--shadow-hard),
-    -78px 51px 0 -2.5px var(--shadow-hard), -75px 51px 0 -2.5px var(--shadow-hard),
-    -72px 51px 0 -2.5px var(--shadow-hard), -81px 54px 0 -2.5px var(--shadow-hard),
-    -75px 54px 0 -2.5px var(--shadow-hard),
+  /* Tombstones live in a variable so the bat animation (motion.css) can keep them. */
+  --tombs:
     /* tombstone 1 (right): night "RIP" dots first, then the wall-light stone */
     17.5px var(--ty-c) 0 -2.5px var(--night), 20.5px var(--ty-c) 0 -2.5px var(--night),
     23.5px var(--ty-c) 0 -2.5px var(--night),
@@ -424,6 +404,29 @@
     -6.5px var(--ty-e) 0 -2.5px var(--wall-light), -3.5px var(--ty-e) 0 -2.5px var(--wall-light),
     -0.5px var(--ty-e) 0 -2.5px var(--wall-light), 2.5px var(--ty-e) 0 -2.5px var(--wall-light),
     5.5px var(--ty-e) 0 -2.5px var(--wall-light);
+  background: var(--bone-dim);
+  box-shadow:
+    -18px 20px 0 -2px var(--bone-dim),
+    -8px 10px 0 20px var(--bone),
+    /* bat 1 */
+    -120px -12px 0 -2.5px var(--shadow-hard), -108px -12px 0 -2.5px var(--shadow-hard),
+    -120px -9px 0 -2.5px var(--shadow-hard), -117px -9px 0 -2.5px var(--shadow-hard),
+    -114px -9px 0 -2.5px var(--shadow-hard), -111px -9px 0 -2.5px var(--shadow-hard),
+    -108px -9px 0 -2.5px var(--shadow-hard), -117px -6px 0 -2.5px var(--shadow-hard),
+    -111px -6px 0 -2.5px var(--shadow-hard),
+    /* bat 2 */
+    -168px 24px 0 -2.5px var(--shadow-hard), -156px 24px 0 -2.5px var(--shadow-hard),
+    -168px 27px 0 -2.5px var(--shadow-hard), -165px 27px 0 -2.5px var(--shadow-hard),
+    -162px 27px 0 -2.5px var(--shadow-hard), -159px 27px 0 -2.5px var(--shadow-hard),
+    -156px 27px 0 -2.5px var(--shadow-hard), -165px 30px 0 -2.5px var(--shadow-hard),
+    -159px 30px 0 -2.5px var(--shadow-hard),
+    /* bat 3 */
+    -84px 48px 0 -2.5px var(--shadow-hard), -72px 48px 0 -2.5px var(--shadow-hard),
+    -84px 51px 0 -2.5px var(--shadow-hard), -81px 51px 0 -2.5px var(--shadow-hard),
+    -78px 51px 0 -2.5px var(--shadow-hard), -75px 51px 0 -2.5px var(--shadow-hard),
+    -72px 51px 0 -2.5px var(--shadow-hard), -81px 54px 0 -2.5px var(--shadow-hard),
+    -75px 54px 0 -2.5px var(--shadow-hard),
+    var(--tombs);
 }
 
 /* Phones: a short strip, so Start session stays on the first screen. */
