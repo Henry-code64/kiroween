@@ -84,16 +84,6 @@ The website sends only the timer and the pet state. It does not have coins, leve
 
 Builds are unsigned, so Windows SmartScreen and macOS Gatekeeper show a warning the first time. On macOS only an installed (packaged) app can receive `studyslime://` links; start the dev build from the terminal. Linux is not supported by the companion (use `--standalone`).
 
-## Pomodoro page (static prototype)
-
-`pomodoro/` holds a separate static page: a Pomodoro timer with short and long breaks and a layered slime that reacts to your posture through the webcam. It needs no build step and uses the model in `ai detection/` and the art in `slime asset/`.
-
-```sh
-python3 -m http.server 8000   # run from the repo root, not from pomodoro/
-```
-
-Then open <http://localhost:8000/pomodoro/> and allow camera access when asked. Its tests use Node's built-in test runner with `fast-check` and run with `npm run test:pomodoro`.
-
 ## Room art
 
 Furniture uses the COZY INTERIORS pixel-art pack at its large size. Its licence (`src/assets/cozy/LICENSE.txt`) allows use in this game but not redistributing the files, so the PNGs are not in this repository. To run with furniture, put the pack's large prop PNGs (named as in `src/data/cozySprites.json`) in `src/assets/cozy/props/`; without them the app still runs and the room shows no furniture. The art is not covered by this repository's MIT licence. Walls, floors and shop icons are drawn in code from the room art. The slime's parts come from `SLIME PIXEL/`; after changing that art, run `python3 scripts/make-slime-assets.py` (needs Pillow).
@@ -108,7 +98,6 @@ Furniture uses the COZY INTERIORS pixel-art pack at its large size. Its licence 
 - `src/data`: item catalog JSON
 - `.kiro/steering`: project rules for Kiro
 - `desktop/`: optional Electron wrapper (main process, preloads, pet window controller)
-- `pomodoro/`: the static Pomodoro page (see above)
 
 ## License
 

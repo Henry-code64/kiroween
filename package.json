@@ -14,8 +14,7 @@
     "desktop:build": "npm run desktop:web && npm --prefix desktop run dist",
     "desktop:start": "npm --prefix desktop run start",
     "desktop:dev:standalone": "npm --prefix desktop run dev:standalone",
-    "desktop:start:standalone": "npm --prefix desktop run start:standalone",
-    "test:pomodoro": "node --test pomodoro/tests/"
+    "desktop:start:standalone": "npm --prefix desktop run start:standalone"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.0",
