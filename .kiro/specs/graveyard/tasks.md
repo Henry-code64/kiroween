@@ -18,6 +18,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **Y3. Tombstone art** (R1, R4)
+- Status: done (run 20261204-191719)
 - Status: pending
 - Agent: designer
 - Depends on: Y2
