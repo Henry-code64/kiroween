@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { GhostGuide } from './GhostGuide'
 
 export type PageId = 'home' | 'shop'
 
@@ -25,6 +26,7 @@ export function NavBar({ page, onNavigate, account }: Props) {
     <header className="nav">
       <nav className="nav__inner" aria-label="Main">
         <span className="nav__brand">Study Slime</span>
+        <GhostGuide />
         <div className="nav__links">
           {LINKS.map((l) => (
             <button

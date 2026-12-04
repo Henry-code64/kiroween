@@ -1,6 +1,7 @@
 # Ghost guide: tasks
 
 **G1. Ghost guide** (R1, R2)
+- Status: done (run 20261204-190829)
 - Status: pending
 - Agent: frontend
 - Files: `src/components/GhostGuide.tsx` (new), `src/core/ghostGuide.ts` (new), `src/core/ghostGuide.test.ts` (new), `src/components/NavBar.tsx`
