@@ -145,8 +145,74 @@
   100%    { --star-a: var(--bone-dim);   --star-b: var(--wall-light); --star-c: var(--bone); }
 }
 
+/* ---------- Halloween: bats flap and drift, ghost bobs ---------- */
+/* The bats are box-shadows of .room-fit::after (after the moon), so each frame
+   repeats the moon, then the three bats. Wings up, wings down, wings up, wings
+   down, drifting 6px right and back. 6s loop, hard steps, never a strobe. */
+.room-fit::after {
+  --h: var(--shadow-hard);
+  --b: 0 -2.5px var(--h);
+  animation: bats-flap 6s steps(1) infinite;
+}
+
+@keyframes bats-flap {
+  0%, 100% {
+    box-shadow:
+      -18px 20px 0 -2px var(--bone-dim), -8px 10px 0 20px var(--bone),
+      -120px -12px var(--b), -108px -12px var(--b), -120px -9px var(--b), -117px -9px var(--b),
+      -114px -9px var(--b), -111px -9px var(--b), -108px -9px var(--b), -117px -6px var(--b),
+      -111px -6px var(--b),
+      -168px 24px var(--b), -156px 24px var(--b), -168px 27px var(--b), -165px 27px var(--b),
+      -162px 27px var(--b), -159px 27px var(--b), -156px 27px var(--b), -165px 30px var(--b),
+      -159px 30px var(--b),
+      -84px 48px var(--b), -72px 48px var(--b), -84px 51px var(--b), -81px 51px var(--b),
+      -78px 51px var(--b), -75px 51px var(--b), -72px 51px var(--b), -81px 54px var(--b),
+      -75px 54px var(--b);
+  }
+  25%, 75% {
+    box-shadow:
+      -18px 20px 0 -2px var(--bone-dim), -8px 10px 0 20px var(--bone),
+      -117px -6px var(--b), -105px -6px var(--b), -117px -9px var(--b), -114px -9px var(--b),
+      -111px -9px var(--b), -108px -9px var(--b), -105px -9px var(--b), -114px -6px var(--b),
+      -108px -6px var(--b),
+      -165px 30px var(--b), -153px 30px var(--b), -165px 27px var(--b), -162px 27px var(--b),
+      -159px 27px var(--b), -156px 27px var(--b), -153px 27px var(--b), -162px 30px var(--b),
+      -156px 30px var(--b),
+      -81px 54px var(--b), -69px 54px var(--b), -81px 51px var(--b), -78px 51px var(--b),
+      -75px 51px var(--b), -72px 51px var(--b), -69px 51px var(--b), -78px 54px var(--b),
+      -72px 54px var(--b);
+  }
+  50% {
+    box-shadow:
+      -18px 20px 0 -2px var(--bone-dim), -8px 10px 0 20px var(--bone),
+      -114px -12px var(--b), -102px -12px var(--b), -114px -9px var(--b), -111px -9px var(--b),
+      -108px -9px var(--b), -105px -9px var(--b), -102px -9px var(--b), -111px -6px var(--b),
+      -105px -6px var(--b),
+      -162px 24px var(--b), -150px 24px var(--b), -162px 27px var(--b), -159px 27px var(--b),
+      -156px 27px var(--b), -153px 27px var(--b), -150px 27px var(--b), -159px 30px var(--b),
+      -153px 30px var(--b),
+      -78px 48px var(--b), -66px 48px var(--b), -78px 51px var(--b), -75px 51px var(--b),
+      -72px 51px var(--b), -69px 51px var(--b), -66px 51px var(--b), -75px 54px var(--b),
+      -69px 54px var(--b);
+  }
+}
+
+.nav__brand::after {
+  animation: ghost-bob 4s steps(1) infinite;
+}
+
+@keyframes ghost-bob {
+  0%, 49.99% { transform: translateY(0); }
+  50%, 100%  { transform: translateY(-4px); }
+}
+
 /* ---------- Reduced motion: keep colour changes, drop movement ---------- */
 @media (prefers-reduced-motion: reduce) {
+  .room-fit::after,
+  .nav__brand::after {
+    animation: none;
+  }
+
   .room-fit::before,
   .page--shop::before {
     animation: none;
