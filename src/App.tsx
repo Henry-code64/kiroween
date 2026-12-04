@@ -9,6 +9,7 @@ import type { WebcamConsent } from './desktop/useDesktopLink'
 import type { PageId } from './components/NavBar'
 import { Home } from './pages/Home'
 import { Shop } from './pages/Shop'
+import { Flashlight } from './pages/Flashlight'
 import { useGame } from './pages/useGame'
 import { Account } from './pages/Account'
 import { useCloudSave } from './pages/useCloudSave'
@@ -63,6 +64,7 @@ export function App() {
     <>
       <NavBar page={page} onNavigate={setPage} account={<Account cloud={cloud} />} />
       {DEMO && <DemoLabel />}
+      <Flashlight />
       {page === 'home' ? (
         <Home
           timer={timer}

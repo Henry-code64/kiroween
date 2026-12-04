@@ -17,6 +17,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **F1. Flashlight cursor** (R3, R6)
+- Status: done (run 20261204-170713)
 - Status: pending
 - Agent: frontend
 - Files: `src/pages/Flashlight.tsx` (new), `src/App.tsx`
