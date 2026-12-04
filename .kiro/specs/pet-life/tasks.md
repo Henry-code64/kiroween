@@ -17,6 +17,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **L3. Desktop slime talks** (R3)
+- Status: done (run 20261204-175550)
 - Status: pending
 - Agent: frontend
 - Files: `src/overlay/main.ts`

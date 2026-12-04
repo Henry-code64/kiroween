@@ -24,6 +24,7 @@ import type { BlinkState } from '../core/overlayAnim'
 import { overlayLook } from '../core/overlayLook'
 import { frameDt, loopDelay, slimeDrawRect } from '../core/overlayLoop'
 import { makeRng } from '../core/rng'
+import { nextTalkDelayMs, talkLine } from '../core/petTalk'
 import { SlimeActor } from './actor'
 
 const NOT_CONNECTED_BUBBLE = 'Open the website to study with me'
@@ -32,6 +33,8 @@ const BUBBLE_MS = 3000
 const DRAG_START_PX = 4
 const HOP_PX = 2 // logical pixels
 const BOOK_GAP = 28
+const FIRST_TALK_MS = 60000
+const TALK_BUBBLE_MS = 4000
 
 interface Debug {
   actor: SlimeActor
@@ -240,6 +243,25 @@ function updateBubble(now: number): boolean {
     bubbleEl.style.transform = `translate(${left}px, ${top}px)`
   }
   return true
+}
+
+// ---------- talk lines ----------
+function minutesLeft(): number | undefined {
+  const t = timerSnap
+  if (!connected || !t || (t.phase !== 'study' && t.phase !== 'break')) return undefined
+  return Math.max(0, Math.ceil(snapshotRemainingSeconds(t, Date.now()) / 60))
+}
+
+/** One setTimeout chain: say a line unless a bubble is up or the slime is held, then schedule the next. */
+function talk(): void {
+  const now = performance.now()
+  const busy = (bubble !== null && now < bubble.until) || actor.held
+  if (!busy) {
+    const line = talkLine(new Date(), { state: actor.effectiveState(now), minutesLeft: minutesLeft() }, rng)
+    showBubble(line, TALK_BUBBLE_MS, actor.pose(now).inside ? 'room' : 'slime')
+    wake()
+  }
+  window.setTimeout(talk, nextTalkDelayMs(rng))
 }
 
 // ---------- timer label above the slime ----------
@@ -533,3 +555,4 @@ if (bridge) {
 }
 preloadSlime(redraw)
 wake()
+window.setTimeout(talk, FIRST_TALK_MS)
