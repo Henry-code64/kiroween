@@ -13,10 +13,10 @@ export function lampCentres(ops: readonly DrawOp[]): { x: number; y: number }[] 
 }
 
 /** Night shade over the whole view, then pixel-circle lamp bands. Never uses arc(). */
-export function drawNightLight(ctx: CanvasRenderingContext2D, centres: readonly { x: number; y: number }[], night: string, lamp: string) {
+export function drawNightLight(ctx: CanvasRenderingContext2D, centres: readonly { x: number; y: number }[], night: string, lamp: string, dark = false) {
   ctx.save()
   ctx.globalCompositeOperation = 'source-atop' // only pixels that already hold art
-  ctx.globalAlpha = 0.24
+  ctx.globalAlpha = dark ? 0.7 : 0.24
   ctx.fillStyle = night
   ctx.fillRect(0, 0, ROOM_VIEW.w, ROOM_VIEW.h)
   ctx.globalCompositeOperation = 'source-atop'

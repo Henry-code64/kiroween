@@ -1,6 +1,7 @@
 # Lights out: tasks
 
 **L1. Lights out** (R1–R3)
+- Status: done (run 20261204-192133)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/lightsOut.ts` (new), `src/core/lightsOut.test.ts` (new), `src/pages/Home.tsx`, `src/room/RoomCanvas.tsx`, `src/room/nightLight.ts`

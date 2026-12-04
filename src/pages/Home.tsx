@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { AWAY_MS, DEMO_AWAY_MS, initAway, stepAway } from '../core/welcomeBack'
 import { WelcomeBack } from './WelcomeBack'
+import { DEMO_LIGHTS_OUT_MS, LIGHTS_OUT_MS, lampsOff } from '../core/lightsOut'
+
+// More than any room holds, so lamps keep going off one per second until all are off.
+const LAMP_MAX = 8
 import { createPortal } from 'react-dom'
 import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
 import { STOPPED_EARLY } from '../core/funnyText'
@@ -97,6 +101,23 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
   }, [welcome])
   const mood = slimeMood({ reaction: reaction?.kind ?? null, studying, focus, distractedMs })
   const { shaking } = useAngryAlert(mood === 'angry', studying)
+  // Lights out: lamps go off after a while of angry looking-away. Ticks each second while angry.
+  const [angrySince, setAngrySince] = useState<number | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const isAngry = mood === 'angry' && focus !== 'focused'
+  useEffect(() => {
+    if (!isAngry) {
+      setAngrySince(null)
+      return
+    }
+    const start = Date.now()
+    setAngrySince((s) => s ?? start)
+    setNowMs(start)
+    const id = setInterval(() => setNowMs(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [isAngry])
+  const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const lamps = lampsOff(angrySince, nowMs, LAMP_MAX, DEMO ? DEMO_LIGHTS_OUT_MS : LIGHTS_OUT_MS, reduced)
   // The desktop slime follows the camera too.
   useEffect(() => onFocusReport?.(focus, mood === 'angry'), [focus, mood, onFocusReport])
 
@@ -133,6 +154,7 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
           onCallBack={desktop.callBack}
           riftKey={riftKey}
           onRiftEnd={clearRift}
+          lampsOff={lamps}
         />
         <div className="hero__timer">
           {reaction?.kind === 'gifting' && (
