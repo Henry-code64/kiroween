@@ -59,6 +59,7 @@ T1 and T2 touch different files.
 - Check: `npm test` (including `rules.test.ts` and `guards.test.ts`) and `npm run build` pass. Stars and moon never cover text or controls or catch clicks.
 
 **T8. Twinkling stars** (R3, R5)
+- Status: done (run 20261204-101005)
 - Status: pending
 - Agent: animator
 - Files: `src/styles/motion.css`

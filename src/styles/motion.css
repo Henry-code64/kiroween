@@ -130,8 +130,28 @@
   100% { transform: translate(0, 0); }
 }
 
+/* ---------- Twinkling stars (.room-fit and .page--shop star layers) ---------- */
+/* The star colours are custom properties; each step rotates them, so stars swap
+   between dim, border and bright tones. Hard jumps every ~1s, never a strobe. */
+.room-fit::before,
+.page--shop::before {
+  animation: star-twinkle 3.2s steps(1) infinite;
+}
+
+@keyframes star-twinkle {
+  0%      { --star-a: var(--bone-dim);   --star-b: var(--wall-light); --star-c: var(--bone); }
+  33.33%  { --star-a: var(--wall-light); --star-b: var(--bone);       --star-c: var(--bone-dim); }
+  66.67%  { --star-a: var(--bone);       --star-b: var(--bone-dim);   --star-c: var(--wall-light); }
+  100%    { --star-a: var(--bone-dim);   --star-b: var(--wall-light); --star-c: var(--bone); }
+}
+
 /* ---------- Reduced motion: keep colour changes, drop movement ---------- */
 @media (prefers-reduced-motion: reduce) {
+  .room-fit::before,
+  .page--shop::before {
+    animation: none;
+  }
+
   .btn,
   .tab,
   .tab:hover,
