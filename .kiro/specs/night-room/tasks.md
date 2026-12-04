@@ -55,3 +55,10 @@ T1 and T2 touch different files.
 - Files: `src/styles/pages.css`
 - Do: Carry the same night mood to the Shop. Give `.page--shop` a star layer behind its content (a `::before` with pointer-events none and z-index below the content, with `isolation: isolate` on `.page--shop`), with the same star style and colours as `.room-fit`, so stars show in the page background and gutters around the head, sidebar and grid at 375, 768 and 1280. Add a smaller 24px pixel moon in the top right of `.page--shop`, never over the coin pill or text. Cards, buttons, the buy bar and their colours stay as they are. Tokens only.
 - Check: `npm test` (including `rules.test.ts` and `guards.test.ts`) and `npm run build` pass. Stars and moon never cover text or controls or catch clicks.
+
+**T8. Twinkling stars** (R3, R5)
+- Status: pending
+- Agent: animator
+- Files: `src/styles/motion.css`
+- Do: Make the stars in `.room-fit::before` and `.page--shop::before` twinkle: one `@keyframes star-twinkle` that swaps the star box-shadow colours between var(--bone-dim), var(--wall-light) and var(--bone) in `steps(1)` jumps, 3.2s, infinite, on those two layers only. Add `animation: none` for both in the existing reduced-motion block. No opacity, no transform, no other rule changes.
+- Check: `npm test` (including `rules.test.ts`) and `npm run build` pass.
