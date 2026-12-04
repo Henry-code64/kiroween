@@ -65,13 +65,13 @@ describe('talkLine', () => {
 });
 
 describe('nextTalkDelayMs', () => {
-  it('is between 4 and 7 minutes', () => {
-    expect(nextTalkDelayMs(() => 0)).toBe(4 * 60000);
-    expect(nextTalkDelayMs(() => 0.999999)).toBeLessThanOrEqual(7 * 60000);
+  it('is between 2 and 4 minutes', () => {
+    expect(nextTalkDelayMs(() => 0)).toBe(2 * 60000);
+    expect(nextTalkDelayMs(() => 0.999999)).toBeLessThanOrEqual(4 * 60000);
     fc.assert(
       fc.property(fc.double({ min: 0, max: 0.999999, noNaN: true }), (r) => {
         const v = nextTalkDelayMs(() => r);
-        return v >= 4 * 60000 && v <= 7 * 60000;
+        return v >= 2 * 60000 && v <= 4 * 60000;
       }),
     );
   });

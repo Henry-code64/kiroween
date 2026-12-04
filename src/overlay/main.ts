@@ -34,8 +34,10 @@ const BUBBLE_MS = 3000
 const DRAG_START_PX = 4
 const HOP_PX = 2 // logical pixels
 const BOOK_GAP = 28
-const FIRST_TALK_MS = 60000
-const TALK_BUBBLE_MS = 4000
+const FIRST_TALK_MS = 15000
+const TALK_BUBBLE_MS = 5000
+/** Height of the small slime in the corner room (CSS px), so its bubble sits over its head. */
+const ROOM_HEAD_PX = 40
 
 interface Debug {
   actor: SlimeActor
@@ -234,7 +236,12 @@ function updateBubble(now: number): boolean {
   const b = actor.box()
   let ax: number
   let ay: number
-  if (bubble.anchor === 'room' || !b) {
+  const pose = actor.pose(now)
+  if (bubble.anchor === 'slime' && pose.inside) {
+    // Inside the corner room: over the slime's head there, not over the room.
+    ax = pose.feet.x * PIXEL_SCALE
+    ay = pose.feet.y * PIXEL_SCALE - ROOM_HEAD_PX
+  } else if (bubble.anchor === 'room' || !b) {
     const r = roomBoxCss(work)
     ax = r.x + r.w / 2
     ay = r.y
@@ -267,7 +274,7 @@ function talk(): void {
   const busy = (bubble !== null && now < bubble.until) || actor.held
   if (!busy) {
     const line = talkLine(new Date(), { state: actor.effectiveState(now), minutesLeft: minutesLeft() }, rng)
-    showBubble(line, TALK_BUBBLE_MS, actor.pose(now).inside ? 'room' : 'slime')
+    showBubble(line, TALK_BUBBLE_MS, 'slime')
     wake()
   }
   window.setTimeout(talk, nextTalkDelayMs(rng))

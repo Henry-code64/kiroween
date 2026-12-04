@@ -32,5 +32,5 @@ export function talkLine(
 }
 
 export function nextTalkDelayMs(rand: () => number): number {
-  return Math.round((4 + rand() * 3) * MINUTE);
+  return Math.round((2 + rand() * 2) * MINUTE);
 }
