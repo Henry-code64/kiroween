@@ -139,10 +139,10 @@
 }
 
 @keyframes star-twinkle {
-  0%      { --star-a: var(--bone-dim);   --star-b: var(--wall-light); --star-c: var(--bone); }
-  33.33%  { --star-a: var(--wall-light); --star-b: var(--bone);       --star-c: var(--bone-dim); }
-  66.67%  { --star-a: var(--bone);       --star-b: var(--bone-dim);   --star-c: var(--wall-light); }
-  100%    { --star-a: var(--bone-dim);   --star-b: var(--wall-light); --star-c: var(--bone); }
+  0%      { --star-a: var(--bone-dim);   --star-b: var(--wall-light); --star-c: var(--bone);     --star-glow: var(--night); }
+  33.33%  { --star-a: var(--wall-light); --star-b: var(--bone);       --star-c: var(--bone-dim); --star-glow: color-mix(in srgb, var(--lamp) 14%, var(--night)); }
+  66.67%  { --star-a: var(--bone);       --star-b: var(--bone-dim);   --star-c: var(--wall-light); --star-glow: color-mix(in srgb, var(--lamp) 26%, var(--night)); }
+  100%    { --star-a: var(--bone-dim);   --star-b: var(--wall-light); --star-c: var(--bone);     --star-glow: var(--night); }
 }
 
 /* ---------- Halloween: bats flap and drift, ghost bobs ---------- */
@@ -151,7 +151,7 @@
    down, drifting 6px right and back. 6s loop, hard steps, never a strobe. */
 .room-fit::after {
   --h: var(--bone-dim);
-  --b: 0 -2.5px var(--h);
+  --b: 0 -1px var(--h);
   /* Octagon moon with two hard glow bands, same as pages.css (craters on top). */
   --moon:
     -18px 20px 0 -2px var(--bone-dim),
@@ -169,43 +169,43 @@
   0%, 100% {
     box-shadow:
       var(--moon),
-      -120px -12px var(--b), -108px -12px var(--b), -120px -9px var(--b), -117px -9px var(--b),
-      -114px -9px var(--b), -111px -9px var(--b), -108px -9px var(--b), -117px -6px var(--b),
-      -111px -6px var(--b),
-      -168px 24px var(--b), -156px 24px var(--b), -168px 27px var(--b), -165px 27px var(--b),
-      -162px 27px var(--b), -159px 27px var(--b), -156px 27px var(--b), -165px 30px var(--b),
-      -159px 30px var(--b),
-      -84px 48px var(--b), -72px 48px var(--b), -84px 51px var(--b), -81px 51px var(--b),
-      -78px 51px var(--b), -75px 51px var(--b), -72px 51px var(--b), -81px 54px var(--b),
-      -75px 54px var(--b),
+      -120px -12px var(--b), -96px -12px var(--b), -120px -6px var(--b), -114px -6px var(--b),
+      -108px -6px var(--b), -102px -6px var(--b), -96px -6px var(--b), -114px 0 var(--b),
+      -102px 0 var(--b),
+      -168px 24px var(--b), -144px 24px var(--b), -168px 30px var(--b), -162px 30px var(--b),
+      -156px 30px var(--b), -150px 30px var(--b), -144px 30px var(--b), -162px 36px var(--b),
+      -150px 36px var(--b),
+      -84px 48px var(--b), -60px 48px var(--b), -84px 54px var(--b), -78px 54px var(--b),
+      -72px 54px var(--b), -66px 54px var(--b), -60px 54px var(--b), -78px 60px var(--b),
+      -66px 60px var(--b),
       var(--tombs);
   }
   25%, 75% {
     box-shadow:
       var(--moon),
-      -117px -6px var(--b), -105px -6px var(--b), -117px -9px var(--b), -114px -9px var(--b),
-      -111px -9px var(--b), -108px -9px var(--b), -105px -9px var(--b), -114px -6px var(--b),
-      -108px -6px var(--b),
-      -165px 30px var(--b), -153px 30px var(--b), -165px 27px var(--b), -162px 27px var(--b),
-      -159px 27px var(--b), -156px 27px var(--b), -153px 27px var(--b), -162px 30px var(--b),
-      -156px 30px var(--b),
-      -81px 54px var(--b), -69px 54px var(--b), -81px 51px var(--b), -78px 51px var(--b),
-      -75px 51px var(--b), -72px 51px var(--b), -69px 51px var(--b), -78px 54px var(--b),
-      -72px 54px var(--b),
+      -117px -9px var(--b), -111px -9px var(--b), -105px -9px var(--b), -99px -9px var(--b),
+      -93px -9px var(--b), -117px -3px var(--b), -111px -3px var(--b), -99px -3px var(--b),
+      -93px -3px var(--b),
+      -165px 27px var(--b), -159px 27px var(--b), -153px 27px var(--b), -147px 27px var(--b),
+      -141px 27px var(--b), -165px 33px var(--b), -159px 33px var(--b), -147px 33px var(--b),
+      -141px 33px var(--b),
+      -81px 51px var(--b), -75px 51px var(--b), -69px 51px var(--b), -63px 51px var(--b),
+      -57px 51px var(--b), -81px 57px var(--b), -75px 57px var(--b), -63px 57px var(--b),
+      -57px 57px var(--b),
       var(--tombs);
   }
   50% {
     box-shadow:
       var(--moon),
-      -114px -12px var(--b), -102px -12px var(--b), -114px -9px var(--b), -111px -9px var(--b),
-      -108px -9px var(--b), -105px -9px var(--b), -102px -9px var(--b), -111px -6px var(--b),
-      -105px -6px var(--b),
-      -162px 24px var(--b), -150px 24px var(--b), -162px 27px var(--b), -159px 27px var(--b),
-      -156px 27px var(--b), -153px 27px var(--b), -150px 27px var(--b), -159px 30px var(--b),
-      -153px 30px var(--b),
-      -78px 48px var(--b), -66px 48px var(--b), -78px 51px var(--b), -75px 51px var(--b),
-      -72px 51px var(--b), -69px 51px var(--b), -66px 51px var(--b), -75px 54px var(--b),
-      -69px 54px var(--b),
+      -114px -12px var(--b), -90px -12px var(--b), -114px -6px var(--b), -108px -6px var(--b),
+      -102px -6px var(--b), -96px -6px var(--b), -90px -6px var(--b), -108px 0 var(--b),
+      -96px 0 var(--b),
+      -162px 24px var(--b), -138px 24px var(--b), -162px 30px var(--b), -156px 30px var(--b),
+      -150px 30px var(--b), -144px 30px var(--b), -138px 30px var(--b), -156px 36px var(--b),
+      -144px 36px var(--b),
+      -78px 48px var(--b), -54px 48px var(--b), -78px 54px var(--b), -72px 54px var(--b),
+      -66px 54px var(--b), -60px 54px var(--b), -54px 54px var(--b), -72px 60px var(--b),
+      -60px 60px var(--b),
       var(--tombs);
   }
 }
@@ -253,7 +253,9 @@
     18px 9px 0 var(--bone-dim),
     15px 12px 0 var(--bone), 18px 12px 0 var(--bone), 21px 12px 0 var(--bone),
     15px 15px 0 var(--bone), 18px 15px 0 var(--bone), 21px 15px 0 var(--bone);
-  animation: candle-flicker 1.2s steps(1) infinite;
+  animation: candle-flicker 2.4s steps(1) infinite; /* 3 frames in 2.4s: slow, no flash */
+  scale: 2; /* 2x whole-number scale */
+  transform-origin: 0 0;
 }
 
 @keyframes candle-flicker {
@@ -315,9 +317,34 @@
   50%      { transform: translateX(6px); }
 }
 
+/* ---------- Hover lift: ghost and pumpkins rise 6px in 2 steps ---------- */
+.nav__brand::after,
+.hero__timer::after {
+  transition: translate 160ms steps(2);
+}
+
+@media (hover: hover) {
+  .nav__brand:hover::after,
+  .hero__timer:hover::after {
+    translate: 0 -6px;
+  }
+}
+
 /* ---------- Reduced motion: keep colour changes, drop movement ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .room-fit::after,
+  .nav__brand::after,
+  .hero__timer::after,
+  .nav__brand:hover::after,
+  .hero__timer:hover::after {
+    transition: none;
+    translate: none;
+  }
+
+  /* Bats hold their first pose (still 2x); nothing flaps. */
+  .room-fit::after {
+    animation-play-state: paused;
+  }
+
   .nav__brand::after,
   .hero::before,
   .hero::after,

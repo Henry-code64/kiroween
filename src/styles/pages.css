@@ -101,10 +101,12 @@
 .hero__timer::after {
   content: '';
   position: absolute;
-  top: calc(100% - 16px);
-  left: calc(100% - 61px);
+  top: calc(100% - 46px);
+  left: calc(100% - 112px);
   width: 3px;
   height: 3px;
+  scale: 2; /* 2x whole-number scale: three 30px pumpkins */
+  transform-origin: 0 0;
   pointer-events: none;
   background: var(--lamp);
   box-shadow:
@@ -325,33 +327,35 @@
     42cqw 78cqh 0 var(--star-b), 67cqw 90cqh 0 var(--star-a), 2cqw 60cqh 0 var(--star-b),
     57cqw 45cqh 0 var(--star-a), 24cqw 14cqh 0 var(--star-b), 98cqw 92cqh 0 var(--star-a),
     /* bright stars: 3px plus 1.5px spread each side = 6px */
-    9cqw 12cqh 1.5px var(--star-c), 36cqw 6cqh 1.5px var(--star-c), 62cqw 36cqh 1.5px var(--star-c),
-    89cqw 50cqh 1.5px var(--star-c), 20cqw 46cqh 1.5px var(--star-c), 48cqw 56cqh 1.5px var(--star-c),
-    76cqw 80cqh 1.5px var(--star-c), 30cqw 90cqh 1.5px var(--star-c),
-    /* Halloween: 24px jack-o'-lantern, bottom-left (face, stem, then body) */
-    18px calc(100cqh - 27px) 0 var(--night), 27px calc(100cqh - 27px) 0 var(--night),
-    18px calc(100cqh - 21px) 0 var(--night), 21px calc(100cqh - 21px) 0 var(--night),
-    24px calc(100cqh - 21px) 0 var(--night), 27px calc(100cqh - 21px) 0 var(--night),
-    21px calc(100cqh - 36px) 0 var(--slime), 24px calc(100cqh - 36px) 0 var(--slime),
-    15px calc(100cqh - 33px) 0 var(--lamp), 18px calc(100cqh - 33px) 0 var(--lamp),
-    21px calc(100cqh - 33px) 0 var(--lamp), 24px calc(100cqh - 33px) 0 var(--lamp),
-    27px calc(100cqh - 33px) 0 var(--lamp), 30px calc(100cqh - 33px) 0 var(--lamp),
-    12px calc(100cqh - 30px) 0 var(--lamp), 15px calc(100cqh - 30px) 0 var(--lamp),
-    18px calc(100cqh - 30px) 0 var(--lamp), 21px calc(100cqh - 30px) 0 var(--lamp),
-    24px calc(100cqh - 30px) 0 var(--lamp), 27px calc(100cqh - 30px) 0 var(--lamp),
-    30px calc(100cqh - 30px) 0 var(--lamp), 33px calc(100cqh - 30px) 0 var(--lamp),
-    12px calc(100cqh - 27px) 0 var(--lamp), 15px calc(100cqh - 27px) 0 var(--lamp),
-    21px calc(100cqh - 27px) 0 var(--lamp), 24px calc(100cqh - 27px) 0 var(--lamp),
-    30px calc(100cqh - 27px) 0 var(--lamp), 33px calc(100cqh - 27px) 0 var(--lamp),
-    12px calc(100cqh - 24px) 0 var(--lamp), 15px calc(100cqh - 24px) 0 var(--lamp),
-    18px calc(100cqh - 24px) 0 var(--lamp), 21px calc(100cqh - 24px) 0 var(--lamp),
-    24px calc(100cqh - 24px) 0 var(--lamp), 27px calc(100cqh - 24px) 0 var(--lamp),
-    30px calc(100cqh - 24px) 0 var(--lamp), 33px calc(100cqh - 24px) 0 var(--lamp),
-    12px calc(100cqh - 21px) 0 var(--lamp), 15px calc(100cqh - 21px) 0 var(--lamp),
-    30px calc(100cqh - 21px) 0 var(--lamp), 33px calc(100cqh - 21px) 0 var(--lamp),
-    15px calc(100cqh - 18px) 0 var(--lamp), 18px calc(100cqh - 18px) 0 var(--lamp),
-    21px calc(100cqh - 18px) 0 var(--lamp), 24px calc(100cqh - 18px) 0 var(--lamp),
-    27px calc(100cqh - 18px) 0 var(--lamp), 30px calc(100cqh - 18px) 0 var(--lamp);
+    9cqw 12cqh 0 1.5px var(--star-c), 36cqw 6cqh 0 1.5px var(--star-c), 62cqw 36cqh 0 1.5px var(--star-c),
+    89cqw 50cqh 0 1.5px var(--star-c), 20cqw 46cqh 0 1.5px var(--star-c), 48cqw 56cqh 0 1.5px var(--star-c),
+    76cqw 80cqh 0 1.5px var(--star-c), 30cqw 90cqh 0 1.5px var(--star-c),
+    /* Halloween: 48px jack-o'-lantern (2x of the 24px one), bottom-left.
+       6px cells: face, stem, body, then a hard square glow band under it all. */
+    25.5px calc(100cqh - 36px) 0 1.5px var(--night), 43.5px calc(100cqh - 36px) 0 1.5px var(--night),
+    25.5px calc(100cqh - 24px) 0 1.5px var(--night), 31.5px calc(100cqh - 24px) 0 1.5px var(--night),
+    37.5px calc(100cqh - 24px) 0 1.5px var(--night), 43.5px calc(100cqh - 24px) 0 1.5px var(--night),
+    31.5px calc(100cqh - 54px) 0 1.5px var(--slime), 37.5px calc(100cqh - 54px) 0 1.5px var(--slime),
+    19.5px calc(100cqh - 48px) 0 1.5px var(--lamp), 25.5px calc(100cqh - 48px) 0 1.5px var(--lamp),
+    31.5px calc(100cqh - 48px) 0 1.5px var(--lamp), 37.5px calc(100cqh - 48px) 0 1.5px var(--lamp),
+    43.5px calc(100cqh - 48px) 0 1.5px var(--lamp), 49.5px calc(100cqh - 48px) 0 1.5px var(--lamp),
+    13.5px calc(100cqh - 42px) 0 1.5px var(--lamp), 19.5px calc(100cqh - 42px) 0 1.5px var(--lamp),
+    25.5px calc(100cqh - 42px) 0 1.5px var(--lamp), 31.5px calc(100cqh - 42px) 0 1.5px var(--lamp),
+    37.5px calc(100cqh - 42px) 0 1.5px var(--lamp), 43.5px calc(100cqh - 42px) 0 1.5px var(--lamp),
+    49.5px calc(100cqh - 42px) 0 1.5px var(--lamp), 55.5px calc(100cqh - 42px) 0 1.5px var(--lamp),
+    13.5px calc(100cqh - 36px) 0 1.5px var(--lamp), 19.5px calc(100cqh - 36px) 0 1.5px var(--lamp),
+    31.5px calc(100cqh - 36px) 0 1.5px var(--lamp), 37.5px calc(100cqh - 36px) 0 1.5px var(--lamp),
+    49.5px calc(100cqh - 36px) 0 1.5px var(--lamp), 55.5px calc(100cqh - 36px) 0 1.5px var(--lamp),
+    13.5px calc(100cqh - 30px) 0 1.5px var(--lamp), 19.5px calc(100cqh - 30px) 0 1.5px var(--lamp),
+    25.5px calc(100cqh - 30px) 0 1.5px var(--lamp), 31.5px calc(100cqh - 30px) 0 1.5px var(--lamp),
+    37.5px calc(100cqh - 30px) 0 1.5px var(--lamp), 43.5px calc(100cqh - 30px) 0 1.5px var(--lamp),
+    49.5px calc(100cqh - 30px) 0 1.5px var(--lamp), 55.5px calc(100cqh - 30px) 0 1.5px var(--lamp),
+    13.5px calc(100cqh - 24px) 0 1.5px var(--lamp), 19.5px calc(100cqh - 24px) 0 1.5px var(--lamp),
+    49.5px calc(100cqh - 24px) 0 1.5px var(--lamp), 55.5px calc(100cqh - 24px) 0 1.5px var(--lamp),
+    19.5px calc(100cqh - 18px) 0 1.5px var(--lamp), 25.5px calc(100cqh - 18px) 0 1.5px var(--lamp),
+    31.5px calc(100cqh - 18px) 0 1.5px var(--lamp), 37.5px calc(100cqh - 18px) 0 1.5px var(--lamp),
+    43.5px calc(100cqh - 18px) 0 1.5px var(--lamp), 49.5px calc(100cqh - 18px) 0 1.5px var(--lamp),
+    34.5px calc(100cqh - 33px) 0 27px var(--star-glow, var(--night));
 }
 
 /* Moon: a 48px bone square. The 8px crater is the element; the 4px crater and
@@ -411,24 +415,24 @@
     -16px 10px 0 12px var(--bone), 0 10px 0 12px var(--bone),
     -8px 2px 0 12px var(--bone), -8px 18px 0 12px var(--bone),
     -8px 10px 0 16px var(--bone),
-    /* bat 1 */
-    -120px -12px 0 -2.5px var(--bone-dim), -108px -12px 0 -2.5px var(--bone-dim),
-    -120px -9px 0 -2.5px var(--bone-dim), -117px -9px 0 -2.5px var(--bone-dim),
-    -114px -9px 0 -2.5px var(--bone-dim), -111px -9px 0 -2.5px var(--bone-dim),
-    -108px -9px 0 -2.5px var(--bone-dim), -117px -6px 0 -2.5px var(--bone-dim),
-    -111px -6px 0 -2.5px var(--bone-dim),
+    /* bat 1 (6px cells, 30px wide) */
+    -120px -12px 0 -1px var(--bone-dim), -96px -12px 0 -1px var(--bone-dim),
+    -120px -6px 0 -1px var(--bone-dim), -114px -6px 0 -1px var(--bone-dim),
+    -108px -6px 0 -1px var(--bone-dim), -102px -6px 0 -1px var(--bone-dim),
+    -96px -6px 0 -1px var(--bone-dim), -114px 0 0 -1px var(--bone-dim),
+    -102px 0 0 -1px var(--bone-dim),
     /* bat 2 */
-    -168px 24px 0 -2.5px var(--bone-dim), -156px 24px 0 -2.5px var(--bone-dim),
-    -168px 27px 0 -2.5px var(--bone-dim), -165px 27px 0 -2.5px var(--bone-dim),
-    -162px 27px 0 -2.5px var(--bone-dim), -159px 27px 0 -2.5px var(--bone-dim),
-    -156px 27px 0 -2.5px var(--bone-dim), -165px 30px 0 -2.5px var(--bone-dim),
-    -159px 30px 0 -2.5px var(--bone-dim),
+    -168px 24px 0 -1px var(--bone-dim), -144px 24px 0 -1px var(--bone-dim),
+    -168px 30px 0 -1px var(--bone-dim), -162px 30px 0 -1px var(--bone-dim),
+    -156px 30px 0 -1px var(--bone-dim), -150px 30px 0 -1px var(--bone-dim),
+    -144px 30px 0 -1px var(--bone-dim), -162px 36px 0 -1px var(--bone-dim),
+    -150px 36px 0 -1px var(--bone-dim),
     /* bat 3 */
-    -84px 48px 0 -2.5px var(--bone-dim), -72px 48px 0 -2.5px var(--bone-dim),
-    -84px 51px 0 -2.5px var(--bone-dim), -81px 51px 0 -2.5px var(--bone-dim),
-    -78px 51px 0 -2.5px var(--bone-dim), -75px 51px 0 -2.5px var(--bone-dim),
-    -72px 51px 0 -2.5px var(--bone-dim), -81px 54px 0 -2.5px var(--bone-dim),
-    -75px 54px 0 -2.5px var(--bone-dim),
+    -84px 48px 0 -1px var(--bone-dim), -60px 48px 0 -1px var(--bone-dim),
+    -84px 54px 0 -1px var(--bone-dim), -78px 54px 0 -1px var(--bone-dim),
+    -72px 54px 0 -1px var(--bone-dim), -66px 54px 0 -1px var(--bone-dim),
+    -60px 54px 0 -1px var(--bone-dim), -78px 60px 0 -1px var(--bone-dim),
+    -66px 60px 0 -1px var(--bone-dim),
     /* hard glow band 1 (wall-light), 8px wider each side, then band 2 (wall) */
     -16px 10px 0 20px var(--wall-light), 0 10px 0 20px var(--wall-light),
     -8px 2px 0 20px var(--wall-light), -8px 18px 0 20px var(--wall-light),
@@ -1000,8 +1004,8 @@
     42cqw 1240px 0 var(--star-b), 60cqw 1120px 0 var(--star-a), 78cqw 1320px 0 var(--star-b),
     93cqw 1200px 0 var(--star-a),
     /* bright stars: 3px plus 1.5px spread each side = 6px */
-    10cqw 90px 1.5px var(--star-c), 44cqw 60px 1.5px var(--star-c), 72cqw 130px 1.5px var(--star-c),
-    4cqw 480px 1.5px var(--star-c), 90cqw 700px 1.5px var(--star-c), 33cqw 1020px 1.5px var(--star-c);
+    10cqw 90px 0 1.5px var(--star-c), 44cqw 60px 0 1.5px var(--star-c), 72cqw 130px 0 1.5px var(--star-c),
+    4cqw 480px 0 1.5px var(--star-c), 90cqw 700px 0 1.5px var(--star-c), 33cqw 1020px 0 1.5px var(--star-c);
 }
 
 /* Moon: 24px bone square in the top right, inside the extra top padding so it
