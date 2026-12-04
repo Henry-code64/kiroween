@@ -73,12 +73,32 @@ export function CandyGame({ paused, reduced, awarded, onCoins, onClose }: CandyG
     }
   }, [reduced])
 
-  const setKey = (e: React.KeyboardEvent, down: boolean) => {
-    if (e.key === 'ArrowLeft') inputRef.current = { ...inputRef.current, left: down }
-    else if (e.key === 'ArrowRight') inputRef.current = { ...inputRef.current, right: down }
-    else return
-    e.preventDefault()
-  }
+  // Bring the game into view and take focus so the arrow keys work at once.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    canvas?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+    canvas?.focus({ preventScroll: true })
+  }, [reduced])
+
+  // Arrow keys work anywhere on the page while the game is open, except in text fields.
+  useEffect(() => {
+    const setKey = (e: KeyboardEvent, down: boolean) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      if (e.key === 'ArrowLeft') inputRef.current = { ...inputRef.current, left: down, pointerX: undefined }
+      else if (e.key === 'ArrowRight') inputRef.current = { ...inputRef.current, right: down, pointerX: undefined }
+      else return
+      e.preventDefault()
+    }
+    const onDown = (e: KeyboardEvent) => setKey(e, true)
+    const onUp = (e: KeyboardEvent) => setKey(e, false)
+    window.addEventListener('keydown', onDown)
+    window.addEventListener('keyup', onUp)
+    return () => {
+      window.removeEventListener('keydown', onDown)
+      window.removeEventListener('keyup', onUp)
+    }
+  }, [])
   const onMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     if (r.width > 0) inputRef.current = { ...inputRef.current, pointerX: ((e.clientX - r.left) / r.width) * CANDY_FIELD.width }
@@ -98,8 +118,6 @@ export function CandyGame({ paused, reduced, awarded, onCoins, onClose }: CandyG
         style={{ imageRendering: 'pixelated', width: CANDY_FIELD.width * 2, height: CANDY_FIELD.height * 2 }}
         tabIndex={0}
         aria-label="Candy catch field. Use the left and right arrow keys to move."
-        onKeyDown={(e) => setKey(e, true)}
-        onKeyUp={(e) => setKey(e, false)}
         onMouseMove={onMouseMove}
         onMouseLeave={onMouseLeave}
       />

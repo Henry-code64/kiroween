@@ -4,6 +4,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { parseSavedRoom, snapshotRemainingSeconds } from '../../src/core/desktopLink'
 import type { Snapshot } from '../../src/core/desktopLink'
+import { defaultSave } from '../../src/core/save'
 import { formatTrayTooltip } from '../../src/core/trayTooltip'
 import { PROTOCOL, websiteUrl } from './config'
 import { findLaunchUrl, parseLaunchUrl } from './helpers'
@@ -61,6 +62,9 @@ export function startCompanion(ctx: AppContext): void {
       return null
     }
   })()
+  // Before the website has ever linked, show the same starter room a new website save has.
+  const starter = defaultSave()
+  const starterRoom: Snapshot['room'] = { wallStyle: starter.wallStyle, floorStyle: starter.floorStyle, placed: starter.placedItems.map((p) => ({ id: p.id, x: p.x, y: p.y, rot: p.rot })) }
   let tooltipTimer: NodeJS.Timeout | undefined
 
   const isPackaged = app.isPackaged
@@ -107,7 +111,7 @@ export function startCompanion(ctx: AppContext): void {
     if (!overlay) return
     overlay.send({ type: 'link', connected })
     overlay.send({ type: 'timer', timer: connected && snapshot ? snapshot.timer : null })
-    overlay.send({ type: 'room', room: (connected && snapshot?.room) || lastRoom })
+    overlay.send({ type: 'room', room: (connected && snapshot?.room) || lastRoom || starterRoom })
     if (connected && snapshot) {
       overlay.send({ type: 'view', state: snapshot.pet.state })
       if (snapshot.pet.bubbleText) overlay.send({ type: 'bubble', text: snapshot.pet.bubbleText, ms: 3000 })

@@ -932,7 +932,7 @@
   place-items: center;
   height: 48px;
   scroll-snap-align: center;
-  font: 400 24px/1 var(--font-body);
+  font: 400 24px/1 var(--font-display);
   font-variant-numeric: tabular-nums;
   color: var(--bone-dim);
 }
@@ -959,7 +959,7 @@
   right: var(--space);
   top: 50%;
   transform: translateY(-50%);
-  font: 400 14px/1 var(--font-body);
+  font: 400 14px/1 var(--font-display);
   color: var(--bone-dim);
 }
 

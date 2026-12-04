@@ -177,12 +177,6 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
               {STOPPED_EARLY}
             </p>
           )}
-          {/* While editing, the editor takes the timer's place. The timer keeps running and shows in the pill. */}
-          {editing ? (
-            <RoomEditor game={game} dispatch={dispatch} selectedId={selectedId} onSelect={select} message={message} onDone={toggleEditing} />
-          ) : (
-            <TimerPanel timer={timer} firstVisit={isFirstVisit(game)} webcam={<WebcamHost host={webcamHost} />} />
-          )}
           {onBreak && !candyOpen && <Button onClick={() => setCandyOpen(true)}>Play</Button>}
           {onBreak && candyOpen && (
             <CandyGame
@@ -195,6 +189,12 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
               }}
               onClose={() => setCandyOpen(false)}
             />
+          )}
+          {/* While editing, the editor takes the timer's place. The timer keeps running and shows in the pill. */}
+          {editing ? (
+            <RoomEditor game={game} dispatch={dispatch} selectedId={selectedId} onSelect={select} message={message} onDone={toggleEditing} />
+          ) : (
+            <TimerPanel timer={timer} firstVisit={isFirstVisit(game)} webcam={<WebcamHost host={webcamHost} />} />
           )}
           {editing && <WebcamHost host={webcamHost} />}
           {createPortal(
