@@ -33,3 +33,24 @@ T1 and T2 touch different files.
 - Files: `src/styles/pages.css`
 - Do: The stars and moon on `.home::before` and `.home::after` hide behind the opaque hero panel. Remove those two rules. Put the night sky on the element that holds the room canvas (the room area around `.room-stage`, the one with the --night background), behind the canvas, so it shows around the room at 375, 768 and 1280: about 30 stars as 3px squares spread over the whole area in var(--bone-dim) and var(--wall-light), and a 24px pixel moon in var(--bone) with a var(--bone-dim) crater in the top right corner of that area. pointer-events none, tokens only, no gradient, blur, opacity or images. The canvas itself and its pointer handling stay as they are.
 - Check: `npm test` (including `rules.test.ts` and `guards.test.ts`) and `npm run build` pass.
+
+**T5. Softer, rounder lamp glow and a brighter room** (R1, R2, R5)
+- Status: pending
+- Agent: frontend
+- Files: `src/room/nightLight.ts`, `src/room/nightLight.test.ts`
+- Do: The owner finds the glow too strong and blocky and the room too dark. Lower the shade alpha from 0.38 to 0.24. Draw each lamp band as a pixel circle (dx*dx + dy*dy <= r*r) built from 1-view-pixel fillRect rows, not a diamond, with radius 48, 32 and 18 and alpha 0.07, 0.10 and 0.14. Keep 'source-atop', one centre per lamp, never arc(), and the composite and alpha reset. Update the test values and shape checks to match.
+- Check: `npm test` and `npm run build` pass.
+
+**T6. Bigger moon, more and brighter stars** (R3, R5)
+- Status: pending
+- Agent: designer
+- Files: `src/styles/pages.css`
+- Do: The owner wants a more striking sky in `.room-fit`. Make the moon a 48px pixel moon in var(--bone) with two var(--bone-dim) craters (8px and 4px), in the top right corner of the area, built with box-shadow squares. Raise the stars to about 50, spread over the whole area at 375, 768 and 1280, with most at 3px and about 8 bright ones at 6px in var(--bone). Keep pointer-events none and the layer behind the canvas. Tokens only, no gradient, blur, opacity or images.
+- Check: `npm test` (including `rules.test.ts` and `guards.test.ts`) and `npm run build` pass.
+
+**T7. Night sky on the Shop page** (R3, R5)
+- Status: pending
+- Agent: designer
+- Files: `src/styles/pages.css`
+- Do: Carry the same night mood to the Shop. Give `.page--shop` a star layer behind its content (a `::before` with pointer-events none and z-index below the content, with `isolation: isolate` on `.page--shop`), with the same star style and colours as `.room-fit`, so stars show in the page background and gutters around the head, sidebar and grid at 375, 768 and 1280. Add a smaller 24px pixel moon in the top right of `.page--shop`, never over the coin pill or text. Cards, buttons, the buy bar and their colours stay as they are. Tokens only.
+- Check: `npm test` (including `rules.test.ts` and `guards.test.ts`) and `npm run build` pass. Stars and moon never cover text or controls or catch clicks.
