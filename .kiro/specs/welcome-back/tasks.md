@@ -1,6 +1,7 @@
 # Welcome back: tasks
 
 **W1. Welcome back** (R1, R2)
+- Status: done (run 20261204-191836)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/welcomeBack.ts` (new), `src/core/welcomeBack.test.ts` (new), `src/pages/Home.tsx`, `src/pages/WelcomeBack.tsx` (new)

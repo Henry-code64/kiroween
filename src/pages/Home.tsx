@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { AWAY_MS, DEMO_AWAY_MS, initAway, stepAway } from '../core/welcomeBack'
+import { WelcomeBack } from './WelcomeBack'
 import { createPortal } from 'react-dom'
 import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
 import { STOPPED_EARLY } from '../core/funnyText'
@@ -76,6 +78,23 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
     const id = setInterval(() => setDistractedMs((d) => trackDistraction(d, true, focus, distractionTickMs(1000, DEMO))), 1000)
     return () => clearInterval(id)
   }, [studying, focus])
+  const [welcome, setWelcome] = useState(false)
+  const awayRef = useRef(initAway())
+  const focusRef = useRef(focus)
+  focusRef.current = focus
+  useEffect(() => {
+    const id = setInterval(() => {
+      const r = stepAway(awayRef.current, focusRef.current, Date.now(), DEMO ? DEMO_AWAY_MS : AWAY_MS)
+      awayRef.current = r.state
+      if (r.show) setWelcome(true)
+    }, 1000)
+    return () => clearInterval(id)
+  }, [])
+  useEffect(() => {
+    if (!welcome) return
+    const id = setTimeout(() => setWelcome(false), 1500)
+    return () => clearTimeout(id)
+  }, [welcome])
   const mood = slimeMood({ reaction: reaction?.kind ?? null, studying, focus, distractedMs })
   const { shaking } = useAngryAlert(mood === 'angry', studying)
   // The desktop slime follows the camera too.
@@ -87,6 +106,7 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
   return (
     <main id="main" className="home" data-shake={shaking ? '' : undefined}>
       <h1 className="visually-hidden">Your slime's room</h1>
+      {welcome && <WelcomeBack />}
       <section className="hero" aria-label="Your slime's room">
         <HeroBar
           actions={
