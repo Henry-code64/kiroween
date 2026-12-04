@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
 import {
+  parseSavedRoom,
   backoffDelay,
   BACKOFF_CAP_MS,
   buildSnapshot,
@@ -270,3 +271,13 @@ describe('launch token', () => {
 
 // keep the import used even if the schema file changes
 void (null as TimerState | null)
+
+describe('parseSavedRoom', () => {
+  it('reads a saved room and rejects anything broken', () => {
+    const room = { wallStyle: 'wall-sage', floorStyle: 'floor-oak', placed: [{ id: 'armchair', x: 1, y: 0, rot: 2 }] }
+    expect(parseSavedRoom(JSON.stringify(room))).toEqual(room)
+    expect(parseSavedRoom(null)).toBeNull()
+    expect(parseSavedRoom('{not json')).toBeNull()
+    expect(parseSavedRoom(JSON.stringify({ ...room, placed: [{ id: 'x', x: 0, y: 0, rot: 5 }] }))).toBeNull()
+  })
+})

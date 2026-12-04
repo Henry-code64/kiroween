@@ -32,6 +32,22 @@ const timerSchema = z.strictObject({
   breakPending: z.boolean(),
 })
 
+/** The website room: wall, floor and placed items. */
+export const roomSchema = z.strictObject({
+  wallStyle: z.string().check(z.minLength(1), z.maxLength(64)),
+  floorStyle: z.string().check(z.minLength(1), z.maxLength(64)),
+  placed: z
+    .array(
+      z.strictObject({
+        id: z.string().check(z.minLength(1), z.maxLength(64)),
+        x: z.int(),
+        y: z.int(),
+        rot: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+      }),
+    )
+    .check(z.maxLength(MAX_PLACED)),
+})
+
 export const snapshotSchema = z.strictObject({
   timer: timerSchema,
   focus: z.strictObject({ status: z.enum(FOCUS_STATUSES), updatedAtMs: z.int().check(z.minimum(0)) }),
@@ -48,24 +64,22 @@ export const snapshotSchema = z.strictObject({
     level: z.int().check(z.minimum(1)),
     expProgress: z.number().check(z.minimum(0), z.maximum(1)),
   }),
-  room: z.strictObject({
-    wallStyle: z.string().check(z.minLength(1), z.maxLength(64)),
-    floorStyle: z.string().check(z.minLength(1), z.maxLength(64)),
-    placed: z
-      .array(
-        z.strictObject({
-          id: z.string().check(z.minLength(1), z.maxLength(64)),
-          x: z.int(),
-          y: z.int(),
-          rot: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
-        }),
-      )
-      .check(z.maxLength(MAX_PLACED)),
-  }),
+  room: roomSchema,
   settings: z.strictObject({ gentleMode: z.boolean(), roamWhileStudying: z.boolean() }),
   consent: z.strictObject({ webcam: z.enum(['unknown', 'granted', 'declined']) }),
 })
 export type Snapshot = z.infer<typeof snapshotSchema>
+
+/** Reads a room the desktop saved earlier. Null for anything missing, broken or not in the schema. Never throws. */
+export function parseSavedRoom(text: string | null): Snapshot['room'] | null {
+  if (!text || text.length > MAX_MESSAGE_BYTES) return null
+  try {
+    const r = roomSchema.safeParse(JSON.parse(text))
+    return r.success ? r.data : null
+  } catch {
+    return null
+  }
+}
 export type SnapshotTimer = Snapshot['timer']
 
 // ---------- messages ----------
