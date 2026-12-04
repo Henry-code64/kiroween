@@ -182,13 +182,19 @@ function render(now: number): void {
     }
   }
 
-  const roomKey = pose.inside ? `in|${zFrame}|${frameNo}` : 'out'
+  const roomFeet = { x: pose.feet.x * PIXEL_SCALE - roomBoxCss(work).x, y: pose.feet.y * PIXEL_SCALE - roomBoxCss(work).y }
+  const roomLook = pose.sleeping ? null : overlayLook(pose.faceKind, pose.look, frameNo, { held: false, blinking: b.blinking })
+  const roomKey = pose.inside
+    ? `in|${zFrame}|${frameNo}|${pose.sleeping ? 'z' : `${Math.round(roomFeet.x)},${Math.round(roomFeet.y)},${roomLook?.layers.join()},${roomLook?.mirror ? 'm' : ''}`}`
+    : 'out'
   if (roomKey !== lastRoomKey && roomBase) {
     lastRoomKey = roomKey
     roomCtx.imageSmoothingEnabled = false
     roomCtx.clearRect(0, 0, roomCanvas.width, roomCanvas.height)
     roomCtx.drawImage(roomBase, 0, 0)
-    if (pose.inside) {
+    if (pose.inside && roomLook) {
+      drawArtSlime(roomCtx, roomLook, Math.round(roomFeet.x), Math.round(roomFeet.y), SLIME_ROOM_SCALE * ROOM_SCALE, redraw)
+    } else if (pose.inside) {
       const rest = roomFeetInCanvas()
       const sleepLook = overlayLook('closed', 'downLeft', frameNo, { held: false, blinking: false })
       drawArtSlime(roomCtx, sleepLook, rest.x, rest.y, SLIME_ROOM_SCALE * ROOM_SCALE, redraw)
@@ -493,6 +499,7 @@ function handle(m: OverlayMessage): void {
       actor = new SlimeActor(work, Date.now(), () => bridge?.homeReached())
       actor.view.roamWhileStudying = m.roamWhileStudying
       actor.reducedMotion = reduceQuery.matches
+      actor.setPlacements((roomSnap?.placed ?? []).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: p.rot })))
       layout()
       showBubble(NOT_CONNECTED_BUBBLE, 6000)
       if (m.debug) installDebug()
@@ -524,6 +531,7 @@ function handle(m: OverlayMessage): void {
       break
     case 'room':
       roomSnap = m.room
+      actor.setPlacements((m.room?.placed ?? []).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: p.rot })))
       buildRoom()
       lastRoomKey = ''
       break

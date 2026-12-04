@@ -25,6 +25,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **L4. Desktop slime wanders in its corner room** (R2, R4)
+- Status: done (run 20261204-175730)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/roomWander.ts` (new), `src/core/roomWander.test.ts` (new), `src/overlay/actor.ts`, `src/overlay/main.ts`
