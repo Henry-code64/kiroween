@@ -18,10 +18,10 @@ const appFiles = walk(join(root, 'src')).filter(
 const rel = (f: string) => f.slice(root.length + 1).split('\\').join('/')
 
 describe('R9', () => {
-  it('only the five expected files import demoMode', () => {
+  it('only the six expected files import demoMode', () => {
     const importers = appFiles.filter((f) => readFileSync(f, 'utf8').includes("demoMode'")).map(rel).sort()
     expect(importers).toEqual(
-      ['src/App.tsx', 'src/pages/Home.tsx', 'src/pages/supabase.ts', 'src/pages/useGame.ts', 'src/pages/useTimer.ts'].sort(),
+      ['src/App.tsx', 'src/pages/Account.tsx', 'src/pages/Home.tsx', 'src/pages/supabase.ts', 'src/pages/useGame.ts', 'src/pages/useTimer.ts'].sort(),
     )
   })
 
@@ -64,7 +64,8 @@ describe('R10', () => {
   it('no app file creates audio', () => {
     // The angry alert tone (owner, 2026-12-03) is made in code in angrySound.ts.
     const bad = appFiles.filter((f) => {
-      if (rel(f) === 'src/pages/angrySound.ts') return false
+      // Focus music (spooky S5) is also made in code in focusMusic.ts, no audio files.
+      if (rel(f) === 'src/pages/angrySound.ts' || rel(f) === 'src/pages/focusMusic.ts') return false
       const text = readFileSync(f, 'utf8')
       return text.includes('new Audio') || text.includes('AudioContext')
     })

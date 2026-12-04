@@ -93,7 +93,7 @@ UI_COMMANDS = {
     "designer": ("layout", "typeset", "colorize", "bolder", "quieter", "distill", "adapt", "animate", "delight", "polish"),
     "frontend": ("clarify", "onboard", "harden", "optimize", "distill", "adapt", "polish"),
 }
-NO_FINDER = ("--", ".", ":(exclude,glob)**/.DS_Store")  # tracked here, and Finder rewrites them
+NO_FINDER = ("--", ".", ":(exclude,glob)**/.DS_Store", ":(exclude)docs")  # Finder rewrites .DS_Store; docs/ belongs to the owner and other chats
 COMMANDS = ("npm test", "npm run build")
 # auto commits with nobody watching, so a change to any of these stops it.
 PROTECTED = re.compile(r"(^|/)\.env|^\.kiro/(agents|steering|skills|hooks)/|^scripts/|^\.github/|^package(-lock)?\.json$|^[^/]*config[^/]*$")

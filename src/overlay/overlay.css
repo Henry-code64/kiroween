@@ -60,6 +60,24 @@ canvas {
   outline-offset: 2px;
 }
 
+#pet-timer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 8px;
+  background: var(--night);
+  border: 2px solid var(--wall-light);
+  color: var(--bone);
+  font: 700 14px/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#pet-timer[hidden] {
+  display: none;
+}
+
 body.over-slime {
   cursor: grab;
 }

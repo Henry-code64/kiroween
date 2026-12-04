@@ -96,7 +96,7 @@ type ConnectResult = 'connected' | 'denied' | 'none'
  * only sends the timer and pet state out (when it changes, at most 4 a second) and shows the state
  * of the connection. It does nothing at all unless the user presses the launch button.
  */
-export function useDesktopLink(timer: TimerState, webcam: WebcamConsent) {
+export function useDesktopLink(timer: TimerState, webcam: WebcamConsent, wallStyle?: string, floorStyle?: string) {
   const [state, dispatch] = useReducer(
     linkReducer,
     undefined,
@@ -140,10 +140,10 @@ export function useDesktopLink(timer: TimerState, webcam: WebcamConsent) {
 
   // The snapshot, rebuilt when the timer or the camera answer changes. Sent only when it changed.
   const snapshot = useMemo(
-    () => buildSnapshot(timer, { focus: { status: 'noCamera', updatedAtMs: connectedAt.current }, webcam }),
+    () => buildSnapshot(timer, { focus: { status: 'noCamera', updatedAtMs: connectedAt.current }, webcam, wallStyle, floorStyle }),
     // connectedAt is only read, it never needs to trigger a rebuild
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [timer, webcam, state.status],
+    [timer, webcam, wallStyle, floorStyle, state.status],
   )
   useEffect(() => {
     latest.current = snapshot
