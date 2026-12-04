@@ -34,6 +34,41 @@
   box-shadow: var(--shadow);
 }
 
+/* Halloween: spider on a 1px thread from the top of the hero's right side. The
+   thread (::before) is fixed and 27px long; the spider (::after) hangs from it
+   and its 12px body column covers the thread's end. Both sit inside the bar's
+   16px right padding, so they never cover controls. */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 8px;
+  width: 1px;
+  height: 27px;
+  pointer-events: none;
+  background: var(--bone-dim);
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  right: 7px;
+  width: 3px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--bone-dim);
+  box-shadow:
+    -3px 3px 0 var(--bone), 3px 3px 0 var(--bone),
+    -3px 0 0 var(--bone-dim), 3px 0 0 var(--bone-dim),
+    0 3px 0 var(--bone-dim), -3px 6px 0 var(--bone-dim), 0 6px 0 var(--bone-dim),
+    3px 6px 0 var(--bone-dim), -3px 9px 0 var(--bone-dim), 0 9px 0 var(--bone-dim),
+    3px 9px 0 var(--bone-dim),
+    -6px 3px 0 var(--bone-dim), 6px 3px 0 var(--bone-dim),
+    -6px 9px 0 var(--bone-dim), 6px 9px 0 var(--bone-dim),
+    -6px 12px 0 var(--bone-dim), 6px 12px 0 var(--bone-dim);
+}
+
 /* Top row: actions on the left, timer pill and coins on the right. */
 .hero__bar {
   display: flex;
@@ -53,10 +88,42 @@
 }
 
 .hero__timer {
+  position: relative;
   display: grid;
   align-content: start;
   gap: calc(var(--space) * 2);
-  padding: calc(var(--space) * 2);
+  padding: calc(var(--space) * 2) calc(var(--space) * 2) calc(var(--space) * 4);
+}
+
+/* Halloween: three 15px pumpkins in the bottom padding, bottom-right. The element
+   is the first pumpkin's top-middle cell. Faces are the var(--night) cells, listed
+   first so they paint on top. Never over the timer controls. */
+.hero__timer::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 16px);
+  left: calc(100% - 61px);
+  width: 3px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--lamp);
+  box-shadow:
+    -3px 3px 0 var(--night), 3px 3px 0 var(--night), 0 6px 0 var(--night),
+    15px 3px 0 var(--night), 21px 3px 0 var(--night), 18px 6px 0 var(--night),
+    33px 3px 0 var(--night), 39px 3px 0 var(--night), 36px 6px 0 var(--night),
+    -3px 0 0 var(--lamp), 3px 0 0 var(--lamp),
+    -6px 3px 0 var(--lamp), 0 3px 0 var(--lamp), 6px 3px 0 var(--lamp),
+    -6px 6px 0 var(--lamp), -3px 6px 0 var(--lamp), 3px 6px 0 var(--lamp), 6px 6px 0 var(--lamp),
+    -3px 9px 0 var(--lamp), 0 9px 0 var(--lamp), 3px 9px 0 var(--lamp),
+    15px 0 0 var(--lamp), 18px 0 0 var(--lamp), 21px 0 0 var(--lamp),
+    12px 3px 0 var(--lamp), 18px 3px 0 var(--lamp), 24px 3px 0 var(--lamp),
+    12px 6px 0 var(--lamp), 15px 6px 0 var(--lamp), 21px 6px 0 var(--lamp), 24px 6px 0 var(--lamp),
+    15px 9px 0 var(--lamp), 18px 9px 0 var(--lamp), 21px 9px 0 var(--lamp),
+    33px 0 0 var(--lamp), 36px 0 0 var(--lamp), 39px 0 0 var(--lamp),
+    30px 3px 0 var(--lamp), 36px 3px 0 var(--lamp), 42px 3px 0 var(--lamp),
+    30px 6px 0 var(--lamp), 33px 6px 0 var(--lamp), 39px 6px 0 var(--lamp), 42px 6px 0 var(--lamp),
+    33px 9px 0 var(--lamp), 36px 9px 0 var(--lamp), 39px 9px 0 var(--lamp),
+    0 -3px 0 var(--bone-dim), 18px -3px 0 var(--bone-dim), 36px -3px 0 var(--bone-dim);
 }
 
 @media (min-width: 1024px) {
@@ -299,6 +366,12 @@
   width: 8px;
   height: 8px;
   pointer-events: none;
+  /* Tombstone row heights, from the bottom of the area (element top is 26px down). */
+  --ty-a: calc(100cqh - 49.5px);
+  --ty-b: calc(100cqh - 46.5px);
+  --ty-c: calc(100cqh - 43.5px);
+  --ty-d: calc(100cqh - 40.5px);
+  --ty-e: calc(100cqh - 37.5px);
   background: var(--bone-dim);
   box-shadow:
     -18px 20px 0 -2px var(--bone-dim),
@@ -320,7 +393,37 @@
     -84px 51px 0 -2.5px var(--shadow-hard), -81px 51px 0 -2.5px var(--shadow-hard),
     -78px 51px 0 -2.5px var(--shadow-hard), -75px 51px 0 -2.5px var(--shadow-hard),
     -72px 51px 0 -2.5px var(--shadow-hard), -81px 54px 0 -2.5px var(--shadow-hard),
-    -75px 54px 0 -2.5px var(--shadow-hard);
+    -75px 54px 0 -2.5px var(--shadow-hard),
+    /* tombstone 1 (right): night "RIP" dots first, then the wall-light stone */
+    17.5px var(--ty-c) 0 -2.5px var(--night), 20.5px var(--ty-c) 0 -2.5px var(--night),
+    23.5px var(--ty-c) 0 -2.5px var(--night),
+    17.5px var(--ty-a) 0 -2.5px var(--wall-light), 20.5px var(--ty-a) 0 -2.5px var(--wall-light),
+    23.5px var(--ty-a) 0 -2.5px var(--wall-light),
+    14.5px var(--ty-b) 0 -2.5px var(--wall-light), 17.5px var(--ty-b) 0 -2.5px var(--wall-light),
+    20.5px var(--ty-b) 0 -2.5px var(--wall-light), 23.5px var(--ty-b) 0 -2.5px var(--wall-light),
+    26.5px var(--ty-b) 0 -2.5px var(--wall-light),
+    14.5px var(--ty-c) 0 -2.5px var(--wall-light), 26.5px var(--ty-c) 0 -2.5px var(--wall-light),
+    14.5px var(--ty-d) 0 -2.5px var(--wall-light), 17.5px var(--ty-d) 0 -2.5px var(--wall-light),
+    20.5px var(--ty-d) 0 -2.5px var(--wall-light), 23.5px var(--ty-d) 0 -2.5px var(--wall-light),
+    26.5px var(--ty-d) 0 -2.5px var(--wall-light),
+    14.5px var(--ty-e) 0 -2.5px var(--wall-light), 17.5px var(--ty-e) 0 -2.5px var(--wall-light),
+    20.5px var(--ty-e) 0 -2.5px var(--wall-light), 23.5px var(--ty-e) 0 -2.5px var(--wall-light),
+    26.5px var(--ty-e) 0 -2.5px var(--wall-light),
+    /* tombstone 2 (left of it) */
+    -3.5px var(--ty-c) 0 -2.5px var(--night), -0.5px var(--ty-c) 0 -2.5px var(--night),
+    2.5px var(--ty-c) 0 -2.5px var(--night),
+    -3.5px var(--ty-a) 0 -2.5px var(--wall-light), -0.5px var(--ty-a) 0 -2.5px var(--wall-light),
+    2.5px var(--ty-a) 0 -2.5px var(--wall-light),
+    -6.5px var(--ty-b) 0 -2.5px var(--wall-light), -3.5px var(--ty-b) 0 -2.5px var(--wall-light),
+    -0.5px var(--ty-b) 0 -2.5px var(--wall-light), 2.5px var(--ty-b) 0 -2.5px var(--wall-light),
+    5.5px var(--ty-b) 0 -2.5px var(--wall-light),
+    -6.5px var(--ty-c) 0 -2.5px var(--wall-light), 5.5px var(--ty-c) 0 -2.5px var(--wall-light),
+    -6.5px var(--ty-d) 0 -2.5px var(--wall-light), -3.5px var(--ty-d) 0 -2.5px var(--wall-light),
+    -0.5px var(--ty-d) 0 -2.5px var(--wall-light), 2.5px var(--ty-d) 0 -2.5px var(--wall-light),
+    5.5px var(--ty-d) 0 -2.5px var(--wall-light),
+    -6.5px var(--ty-e) 0 -2.5px var(--wall-light), -3.5px var(--ty-e) 0 -2.5px var(--wall-light),
+    -0.5px var(--ty-e) 0 -2.5px var(--wall-light), 2.5px var(--ty-e) 0 -2.5px var(--wall-light),
+    5.5px var(--ty-e) 0 -2.5px var(--wall-light);
 }
 
 /* Phones: a short strip, so Start session stays on the first screen. */
@@ -739,6 +842,34 @@
   flex-basis: 100%;
 }
 
+/* Halloween: two candles in the page's top padding, left of the moon. The element
+   is the first flame's lower cell; the second candle is shorter, 18px to its right.
+   Flames are lamp, wax is bone, wicks are bone-dim. Never over text or controls. */
+.shop__head {
+  position: relative;
+}
+
+.shop__head::after {
+  content: '';
+  position: absolute;
+  top: -27px;
+  left: calc(100% - 96px);
+  width: 3px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--lamp);
+  box-shadow:
+    0 -3px 0 var(--lamp),
+    0 3px 0 var(--bone-dim),
+    -3px 6px 0 var(--bone), 0 6px 0 var(--bone), 3px 6px 0 var(--bone),
+    -3px 9px 0 var(--bone), 0 9px 0 var(--bone), 3px 9px 0 var(--bone),
+    -3px 12px 0 var(--bone), 0 12px 0 var(--bone), 3px 12px 0 var(--bone),
+    -3px 15px 0 var(--bone), 0 15px 0 var(--bone), 3px 15px 0 var(--bone),
+    18px 3px 0 var(--lamp), 18px 6px 0 var(--lamp), 18px 9px 0 var(--bone-dim),
+    15px 12px 0 var(--bone), 18px 12px 0 var(--bone), 21px 12px 0 var(--bone),
+    15px 15px 0 var(--bone), 18px 15px 0 var(--bone), 21px 15px 0 var(--bone);
+}
+
 .page--shop {
   position: relative;
   isolation: isolate;
@@ -839,6 +970,7 @@
 }
 
 .sidebar {
+  position: relative;
   display: grid;
   gap: calc(var(--space) * 2);
   padding: calc(var(--space) * 2);
@@ -869,11 +1001,12 @@
 }
 
 .subtab {
-  transition: transform var(--press), border-color var(--press);
+  transition: transform var(--press), border-color var(--press), box-shadow var(--press);
 }
 
 .subtab:hover {
   border-color: var(--lamp);
+  box-shadow: inset 0 -3px 0 var(--lamp); /* hover underline */
   transform: translateY(-2px);
 }
 
@@ -884,6 +1017,7 @@
 .subtab[aria-pressed='true'] {
   background: var(--wall-light);
   border-color: var(--lamp);
+  box-shadow: none;
 }
 
 /* Tablet and desktop: categories sit in a compact grid so the cards get the
@@ -909,6 +1043,35 @@
 
   .sidebar__list {
     grid-template-columns: 1fr 1fr;
+  }
+
+  /* Halloween: a 21px ghost in the empty space under the categories, bottom right.
+     Eyes are var(--night), the same as the sidebar, so they read as holes. */
+  .sidebar {
+    padding-bottom: calc(var(--space) * 8);
+  }
+
+  .sidebar::after {
+    content: '';
+    position: absolute;
+    top: calc(100% - 30px);
+    left: calc(100% - 31px);
+    width: 3px;
+    height: 3px;
+    pointer-events: none;
+    background: var(--bone);
+    box-shadow:
+      -3px 6px 0 var(--night), 6px 6px 0 var(--night),
+      3px 0 0 var(--bone),
+      -3px 3px 0 var(--bone), 0 3px 0 var(--bone), 3px 3px 0 var(--bone), 6px 3px 0 var(--bone),
+      -6px 6px 0 var(--bone), 0 6px 0 var(--bone), 3px 6px 0 var(--bone), 9px 6px 0 var(--bone),
+      -6px 9px 0 var(--bone), -3px 9px 0 var(--bone), 0 9px 0 var(--bone), 3px 9px 0 var(--bone),
+      6px 9px 0 var(--bone), 9px 9px 0 var(--bone),
+      -6px 12px 0 var(--bone), -3px 12px 0 var(--bone), 0 12px 0 var(--bone), 3px 12px 0 var(--bone),
+      6px 12px 0 var(--bone), 9px 12px 0 var(--bone),
+      -6px 15px 0 var(--bone), -3px 15px 0 var(--bone), 0 15px 0 var(--bone), 3px 15px 0 var(--bone),
+      6px 15px 0 var(--bone), 9px 15px 0 var(--bone),
+      -6px 18px 0 var(--bone), 0 18px 0 var(--bone), 3px 18px 0 var(--bone), 9px 18px 0 var(--bone);
   }
 
   /* An odd last button spans both columns so its label stays on one line. */

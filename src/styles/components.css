@@ -28,7 +28,7 @@
 
 @media (hover: hover) {
   .btn--primary:not(:disabled):hover {
-    box-shadow: inset 0 -2px 0 var(--ember), 4px 6px 0 var(--shadow-hard);
+    box-shadow: inset 0 -2px 0 var(--ember), 4px 6px 0 var(--lamp);
   }
 }
 
@@ -44,7 +44,7 @@
 @media (hover: hover) {
   .btn:hover {
     transform: translateY(-2px);
-    box-shadow: 4px 6px 0 var(--shadow-hard);
+    box-shadow: 4px 6px 0 var(--lamp);
   }
 
   .btn--secondary:hover {
@@ -114,8 +114,13 @@
   transition: transform var(--press), border-color var(--press);
 }
 
+.tab {
+  transition: transform var(--press), border-color var(--press), box-shadow var(--press);
+}
+
 .tab:hover {
   border-color: var(--lamp);
+  box-shadow: inset 0 -3px 0 var(--lamp); /* hover underline */
   transform: translateY(-2px);
 }
 
@@ -173,9 +178,23 @@
   }
 }
 
+.card {
+  transition: transform var(--press), box-shadow var(--press), border-color var(--press);
+}
+
 .card:hover,
 .card[aria-pressed='true'] {
   border-color: var(--lamp);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 4px 6px 0 var(--lamp);
+}
+
+.card:active {
+  transform: translateY(2px);
+  box-shadow: 2px 2px 0 var(--shadow-hard);
 }
 
 .card[aria-pressed='true'] {
@@ -304,8 +323,11 @@
   opacity: 0.4;
 }
 
-.card--locked:hover {
+.card--locked:hover,
+.card--locked:active {
   border-color: var(--wall-light);
+  box-shadow: none;
+  transform: none;
 }
 
 .stamp-wrap {

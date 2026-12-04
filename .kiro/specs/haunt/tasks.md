@@ -25,6 +25,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **D1. More Halloween and hover effects** (R4, R6)
+- Status: done (run 20261204-170828)
 - Status: pending
 - Agent: designer
 - Files: `src/styles/pages.css`, `src/styles/components.css`
