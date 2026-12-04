@@ -207,6 +207,48 @@ function updateBubble(now: number): boolean {
   return true
 }
 
+// ---------- timer label above the slime ----------
+const petTimerEl = document.createElement('div')
+petTimerEl.id = 'pet-timer'
+petTimerEl.hidden = true
+document.body.appendChild(petTimerEl)
+let lastPetTimerText = ''
+let lastPetTimerPos = ''
+
+function petTimerText(): string {
+  const t = timerSnap
+  if (!connected || !t || (t.phase !== 'study' && t.phase !== 'break')) return ''
+  const s = Math.max(0, Math.ceil(snapshotRemainingSeconds(t, Date.now())))
+  const mm = String(Math.floor(s / 60)).padStart(2, '0')
+  const ss = String(s % 60).padStart(2, '0')
+  return `${mm}:${ss}${t.paused ? ' paused' : ''}`
+}
+
+function updatePetTimer(): void {
+  const text = petTimerText()
+  const b = text ? actor.box() : null
+  if (!text || !b) {
+    if (!petTimerEl.hidden) petTimerEl.hidden = true
+    lastPetTimerText = ''
+    lastPetTimerPos = ''
+    return
+  }
+  if (petTimerEl.hidden) petTimerEl.hidden = false
+  if (text !== lastPetTimerText) {
+    lastPetTimerText = text
+    petTimerEl.textContent = text
+  }
+  const w = petTimerEl.offsetWidth
+  const h = petTimerEl.offsetHeight
+  const left = Math.round(Math.min(work.w - w - 4, Math.max(4, (b.x + b.w / 2) * PIXEL_SCALE - w / 2)))
+  const top = Math.round(Math.max(4, b.y * PIXEL_SCALE - h - 4))
+  const k = `${left},${top}`
+  if (k !== lastPetTimerPos) {
+    lastPetTimerPos = k
+    petTimerEl.style.transform = `translate(${left}px, ${top}px)`
+  }
+}
+
 // ---------- hit testing and click-through ----------
 function targets(): HitTarget[] {
   const list: HitTarget[] = []
@@ -347,6 +389,7 @@ function frame(): void {
   evalInteractive(now)
   render(now)
   const bubbleOn = updateBubble(now)
+  updatePetTimer()
   const delay = loopDelay({
     animating: actor.animating(now),
     bubbleOn,

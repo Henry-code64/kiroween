@@ -1,6 +1,7 @@
 # Spooky: tasks
 
 **S1. Timer label on the desktop pet** (R1, R6)
+- Status: done (run 20261204-130519)
 - Status: pending
 - Agent: frontend
 - Files: `src/overlay/main.ts`, `src/overlay/overlay.css`
