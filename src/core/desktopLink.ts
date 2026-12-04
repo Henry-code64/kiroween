@@ -48,6 +48,8 @@ export const snapshotSchema = z.strictObject({
     expProgress: z.number().check(z.minimum(0), z.maximum(1)),
   }),
   room: z.strictObject({
+    wallStyle: z.string().check(z.minLength(1), z.maxLength(64)),
+    floorStyle: z.string().check(z.minLength(1), z.maxLength(64)),
     placed: z
       .array(z.strictObject({ id: z.string().check(z.minLength(1), z.maxLength(64)), x: z.int(), y: z.int() }))
       .check(z.maxLength(64)),
@@ -120,6 +122,9 @@ export function timerSnapshot(t: TimerState): SnapshotTimer {
 export interface SnapshotExtras {
   focus: { status: FocusStatus; updatedAtMs: number }
   webcam: 'unknown' | 'granted' | 'declined'
+  /** The save's wallStyle and floorStyle. Missing means the fresh-save defaults. */
+  wallStyle?: string
+  floorStyle?: string
 }
 
 /**
@@ -133,7 +138,7 @@ export function buildSnapshot(t: TimerState, extras: SnapshotExtras): Snapshot {
     focus: extras.focus,
     pet: { state: petStateForTimer(t), mood: 'ok', energy: 100, colour: 'green', outfit: [] },
     economy: { coins: 0, level: 1, expProgress: 0 },
-    room: { placed: [] },
+    room: { wallStyle: extras.wallStyle || 'wall-sage', floorStyle: extras.floorStyle || 'floor-oak', placed: [] },
     settings: { gentleMode: true, roamWhileStudying: false },
     consent: { webcam: extras.webcam },
   }

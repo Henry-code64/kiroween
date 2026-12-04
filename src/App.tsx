@@ -26,7 +26,7 @@ export function App() {
   const [webcam, setWebcam] = useState<WebcamConsent>('unknown')
   const [consentOpen, setConsentOpen] = useState(false)
   const [launchWanted, setLaunchWanted] = useState(false)
-  const desktop = useDesktopLink(timer.timer, webcam)
+  const desktop = useDesktopLink(timer.timer, webcam, store.game.wallStyle, store.game.floorStyle)
   const { launch } = desktop
 
   /** Launching needs the camera question answered first (granted or "Start without webcam"). */

@@ -89,6 +89,17 @@ describe('snapshot builder', () => {
     expect(s.economy).toEqual({ coins: 0, level: 1, expProgress: 0 })
   })
 
+  it('sends the wall and floor style, defaulting to the fresh save styles', () => {
+    expect(snap().room).toMatchObject({ wallStyle: 'wall-sage', floorStyle: 'floor-oak' })
+    const s = buildSnapshot(initTimer(), { ...extras, wallStyle: 'wall-rose', floorStyle: 'floor-pine' })
+    expect(s.room).toMatchObject({ wallStyle: 'wall-rose', floorStyle: 'floor-pine' })
+    const msg = (room: object) => JSON.stringify({ type: 'snapshot', v: 1, snapshot: { ...s, room } })
+    expect(parseClientMessage(msg(s.room))).not.toBeNull()
+    expect(parseClientMessage(msg({ ...s.room, wallStyle: '' }))).toBeNull()
+    expect(parseClientMessage(msg({ ...s.room, floorStyle: 'x'.repeat(65) }))).toBeNull()
+    expect(parseClientMessage(msg({ placed: [] }))).toBeNull()
+  })
+
   it('maps the timer to a pet state', () => {
     const base = initTimer(25, 5)
     const study = timerReducer(base, { type: 'start', nowMs: T0 })

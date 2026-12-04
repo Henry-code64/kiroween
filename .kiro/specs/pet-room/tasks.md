@@ -1,6 +1,7 @@
 # Pet room: tasks
 
 **P1. Send the wall and floor style to the desktop** (R1, R2)
+- Status: done (run 20261204-133548)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/desktopLink.ts`, `src/core/desktopLink.test.ts`
