@@ -33,6 +33,7 @@
 - Check: `npm test` (including `rules.test.ts` and `guards.test.ts`) and `npm run build` pass.
 
 **A1. Spooky motion** (R5, R6)
+- Status: done (run 20261204-171413)
 - Status: pending
 - Agent: animator
 - Files: `src/styles/motion.css`

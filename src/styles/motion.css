@@ -206,10 +206,111 @@
   50%, 100%  { transform: translateY(-4px); }
 }
 
+/* ---------- Halloween D1 pieces: spider, candles, pumpkins, Shop ghost ---------- */
+/* Spider: the body drops 12px and climbs back over 5s; the thread grows with it
+   (27px to 39px), so the body stays on the thread's end. */
+.hero::before {
+  animation: spider-thread 5s steps(6) infinite;
+}
+
+.hero::after {
+  animation: spider-drop 5s steps(6) infinite;
+}
+
+@keyframes spider-drop {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(12px); }
+}
+
+@keyframes spider-thread {
+  0%, 100% { height: 27px; }
+  50%      { height: 39px; }
+}
+
+/* Candle flames: three frames swap every 1.2s by changing which cells are lamp
+   (the flame leans right or shrinks). Wax and wicks are shared in --candle-wax.
+   The element itself is the first flame's lower cell. */
+.shop__head::after {
+  --candle-wax:
+    0 3px 0 var(--bone-dim),
+    -3px 6px 0 var(--bone), 0 6px 0 var(--bone), 3px 6px 0 var(--bone),
+    -3px 9px 0 var(--bone), 0 9px 0 var(--bone), 3px 9px 0 var(--bone),
+    -3px 12px 0 var(--bone), 0 12px 0 var(--bone), 3px 12px 0 var(--bone),
+    -3px 15px 0 var(--bone), 0 15px 0 var(--bone), 3px 15px 0 var(--bone),
+    18px 9px 0 var(--bone-dim),
+    15px 12px 0 var(--bone), 18px 12px 0 var(--bone), 21px 12px 0 var(--bone),
+    15px 15px 0 var(--bone), 18px 15px 0 var(--bone), 21px 15px 0 var(--bone);
+  animation: candle-flicker 1.2s steps(1) infinite;
+}
+
+@keyframes candle-flicker {
+  0%, 100% {
+    box-shadow: 0 -3px 0 var(--lamp), 18px 3px 0 var(--lamp), 18px 6px 0 var(--lamp), var(--candle-wax);
+  }
+  33.33% {
+    box-shadow: 3px -3px 0 var(--lamp), 21px 3px 0 var(--lamp), 18px 6px 0 var(--lamp), var(--candle-wax);
+  }
+  66.67% {
+    box-shadow: 18px 6px 0 var(--lamp), var(--candle-wax);
+  }
+}
+
+/* Pumpkin faces: night, then ember, swapping every 1.5s (3s loop). Bodies and
+   stems are shared in --pumpkin-body. */
+.hero__timer::after {
+  --pumpkin-body:
+    -3px 0 0 var(--lamp), 3px 0 0 var(--lamp),
+    -6px 3px 0 var(--lamp), 0 3px 0 var(--lamp), 6px 3px 0 var(--lamp),
+    -6px 6px 0 var(--lamp), -3px 6px 0 var(--lamp), 3px 6px 0 var(--lamp), 6px 6px 0 var(--lamp),
+    -3px 9px 0 var(--lamp), 0 9px 0 var(--lamp), 3px 9px 0 var(--lamp),
+    15px 0 0 var(--lamp), 18px 0 0 var(--lamp), 21px 0 0 var(--lamp),
+    12px 3px 0 var(--lamp), 18px 3px 0 var(--lamp), 24px 3px 0 var(--lamp),
+    12px 6px 0 var(--lamp), 15px 6px 0 var(--lamp), 21px 6px 0 var(--lamp), 24px 6px 0 var(--lamp),
+    15px 9px 0 var(--lamp), 18px 9px 0 var(--lamp), 21px 9px 0 var(--lamp),
+    33px 0 0 var(--lamp), 36px 0 0 var(--lamp), 39px 0 0 var(--lamp),
+    30px 3px 0 var(--lamp), 36px 3px 0 var(--lamp), 42px 3px 0 var(--lamp),
+    30px 6px 0 var(--lamp), 33px 6px 0 var(--lamp), 39px 6px 0 var(--lamp), 42px 6px 0 var(--lamp),
+    33px 9px 0 var(--lamp), 36px 9px 0 var(--lamp), 39px 9px 0 var(--lamp),
+    0 -3px 0 var(--bone-dim), 18px -3px 0 var(--bone-dim), 36px -3px 0 var(--bone-dim);
+  animation: pumpkin-glow 3s steps(1) infinite;
+}
+
+@keyframes pumpkin-glow {
+  0%, 100% {
+    box-shadow:
+      -3px 3px 0 var(--night), 3px 3px 0 var(--night), 0 6px 0 var(--night),
+      15px 3px 0 var(--night), 21px 3px 0 var(--night), 18px 6px 0 var(--night),
+      33px 3px 0 var(--night), 39px 3px 0 var(--night), 36px 6px 0 var(--night),
+      var(--pumpkin-body);
+  }
+  50% {
+    box-shadow:
+      -3px 3px 0 var(--ember), 3px 3px 0 var(--ember), 0 6px 0 var(--ember),
+      15px 3px 0 var(--ember), 21px 3px 0 var(--ember), 18px 6px 0 var(--ember),
+      33px 3px 0 var(--ember), 39px 3px 0 var(--ember), 36px 6px 0 var(--ember),
+      var(--pumpkin-body);
+  }
+}
+
+/* Shop ghost: drifts 6px right and back over 4s, in 3 steps each way. */
+.sidebar::after {
+  animation: ghost-drift 4s steps(3) infinite;
+}
+
+@keyframes ghost-drift {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(6px); }
+}
+
 /* ---------- Reduced motion: keep colour changes, drop movement ---------- */
 @media (prefers-reduced-motion: reduce) {
   .room-fit::after,
-  .nav__brand::after {
+  .nav__brand::after,
+  .hero::before,
+  .hero::after,
+  .shop__head::after,
+  .hero__timer::after,
+  .sidebar::after {
     animation: none;
   }
 
