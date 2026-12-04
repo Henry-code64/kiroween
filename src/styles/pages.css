@@ -202,7 +202,7 @@
    and the slime is 96px tall. The timer keeps the remaining 298px beside it. */
 @media (min-width: 1168px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) 768px;
+    grid-template-columns: minmax(360px, 1fr) minmax(0, 768px);
   }
 }
 
@@ -580,7 +580,7 @@
 @media (min-width: 1168px) and (min-height: 940px) {
   .hero {
     /* 768px room at scale 3 plus the 24px gutter on each side */
-    grid-template-columns: minmax(0, 1fr) 816px;
+    grid-template-columns: minmax(360px, 1fr) minmax(0, 816px);
   }
   .room-fit {
     align-self: start;
