@@ -1539,3 +1539,44 @@
   color: var(--bone);
   font: inherit;
 }
+
+/* ---------- Candy catch (break mini-game) ---------- */
+/* A panel like the rift: night background, lamp border, hard shadow. Close sits
+   top-right; the pixel canvas is centred below it. */
+.candy {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space);
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: calc(var(--space) * 7) calc(var(--space) * 2) calc(var(--space) * 2);
+  background: var(--night);
+  border: 3px solid var(--lamp);
+  box-shadow: var(--shadow);
+  color: var(--bone);
+}
+
+.candy > .btn {
+  position: absolute;
+  top: var(--space);
+  right: var(--space);
+}
+
+.candy__canvas {
+  display: block;
+  max-width: 100%;
+  background: var(--night);
+  border: var(--border);
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.candy__score {
+  margin: 0;
+  color: var(--bone);
+  font: 700 16px/1.6 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}

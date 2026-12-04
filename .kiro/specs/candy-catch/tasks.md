@@ -18,6 +18,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **C3. Candy game styles** (R1, R3)
+- Status: done (run 20261204-192917)
 - Status: pending
 - Agent: designer
 - Depends on: C2
