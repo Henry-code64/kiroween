@@ -108,7 +108,6 @@ Furniture uses the COZY INTERIORS pixel-art pack at its large size. Its licence 
 - `src/data`: item catalog JSON
 - `.kiro/steering`: project rules for Kiro
 - `desktop/`: optional Electron wrapper (main process, preloads, pet window controller)
-- `legacy/`: the earlier desktop-pet prototype, kept for reference
 - `pomodoro/`: the static Pomodoro page (see above)
 
 ## License
