@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button } from '../components/Button'
 import type { CloudSave } from './useCloudSave'
+import { DEMO } from './demoMode'
 
 type Mode = 'signIn' | 'signUp' | 'reset' | 'newPassword'
 
@@ -107,6 +108,11 @@ function AccountDialog({ mode, cloud, onMode, onClose }: DialogProps) {
           {(mode === 'signUp' || mode === 'reset') && <Button onClick={() => onMode('signIn')}>Back to sign in</Button>}
           <Button onClick={onClose}>Cancel</Button>
         </div>
+        {(mode === 'signIn' || mode === 'signUp') && !DEMO && (
+          <button type="button" className="nav__link" onClick={() => location.assign(location.pathname + '?demo')}>
+            Try the demo, no account needed
+          </button>
+        )}
       </form>
     </dialog>
   )

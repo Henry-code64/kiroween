@@ -18,10 +18,10 @@ const appFiles = walk(join(root, 'src')).filter(
 const rel = (f: string) => f.slice(root.length + 1).split('\\').join('/')
 
 describe('R9', () => {
-  it('only the five expected files import demoMode', () => {
+  it('only the six expected files import demoMode', () => {
     const importers = appFiles.filter((f) => readFileSync(f, 'utf8').includes("demoMode'")).map(rel).sort()
     expect(importers).toEqual(
-      ['src/App.tsx', 'src/pages/Home.tsx', 'src/pages/supabase.ts', 'src/pages/useGame.ts', 'src/pages/useTimer.ts'].sort(),
+      ['src/App.tsx', 'src/pages/Account.tsx', 'src/pages/Home.tsx', 'src/pages/supabase.ts', 'src/pages/useGame.ts', 'src/pages/useTimer.ts'].sort(),
     )
   })
 

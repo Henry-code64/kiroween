@@ -9,6 +9,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **S2. "Try the demo" in sign-in** (R2, R6)
+- Status: done (run 20261204-130622)
 - Status: pending
 - Agent: frontend
 - Files: `src/pages/Account.tsx`
