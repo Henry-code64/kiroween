@@ -509,7 +509,8 @@
    is a whole number that matches the visible height. */
 @media (min-width: 1168px) and (max-height: 939px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) 512px;
+    /* 512px room at scale 2 plus the 24px gutter on each side */
+    grid-template-columns: minmax(0, 1fr) 560px;
   }
   .room-fit {
     align-self: start;
@@ -519,6 +520,10 @@
 }
 
 @media (min-width: 1168px) and (min-height: 940px) {
+  .hero {
+    /* 768px room at scale 3 plus the 24px gutter on each side */
+    grid-template-columns: minmax(0, 1fr) 816px;
+  }
   .room-fit {
     align-self: start;
     height: 576px;
@@ -527,6 +532,9 @@
 
 /* Short laptop windows between 1024px and 1167px wide: scale 2 as well. */
 @media (min-width: 1024px) and (max-width: 1167px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 560px;
+  }
   .room-fit {
     align-self: start;
     height: 480px;
@@ -551,6 +559,27 @@
 
 .room-stage[data-editing] .room-canvas {
   cursor: pointer;
+}
+
+/* Room column: 24px side gutter so the canvas never touches the hero border.
+   It is a transparent border, not padding: RoomCanvas measures clientWidth,
+   which excludes borders, so the whole-number scale fits the inner width.
+   The moon sits at the inner edge, so its glow stays inside the frame. */
+@media (min-width: 1024px) {
+  .room-fit {
+    box-sizing: border-box;
+    border-inline: calc(var(--space) * 3) solid transparent;
+  }
+}
+
+.room-fit::after {
+  right: calc(var(--space) * 6);
+}
+
+@media (min-width: 1024px) {
+  .room-fit::after {
+    right: calc(var(--space) * 3);
+  }
 }
 
 
