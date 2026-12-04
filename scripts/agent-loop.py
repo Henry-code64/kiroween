@@ -30,7 +30,7 @@ improve is the self-improving UI loop. The reviewer runs impeccable's critique o
 Home and Shop at 3 sizes, gives a score out of 40 and names at most 2 fixes, each for the designer or the frontend
 agent and with one impeccable command (layout, clarify, ...). Each fix goes through the normal round above and is
 committed when it passes. Then the reviewer critiques again. It stops when the score reaches UI_GOAL with no serious
-finding, when two rounds in a row did not beat the best score, or after MAX_CRITIQUES. Scores and the commands used are kept in
+finding, when two rounds in a row did not beat the best score, or after MAX_CRITIQUES (4). Scores and the commands used are kept in
 ui-scores.jsonl, and the next critique sees which commands helped. A run that found a serious problem ends with
 proposed lessons. Small targets work best.
 
@@ -84,7 +84,7 @@ LOOPS = {
 }
 RUNS_PER_TASK = 3 * MAX_ROUNDS + 1
 UI_GOAL = 35  # of 40, impeccable's critique scale. Most real screens score 20 to 32.
-MAX_CRITIQUES = 8
+MAX_CRITIQUES = 4
 IMPECCABLE = Path.home() / ".kiro/skills/impeccable/reference"
 # The impeccable commands each agent may be given. overdrive, live, generate and craft do not fit this app or need a person.
 UI_COMMANDS = {
@@ -106,7 +106,8 @@ TASK_FORMAT = (
 HOW = (
     "\n\nRules for this run: work only in this folder. Run shell commands exactly as your rules list them, "
     "one per call, with no pipes, '2>&1', 'cd', ';' or '&&'. If a command is refused, do not retry it: the loop "
-    "script runs npm test and npm run build itself."
+    "script runs npm test and npm run build itself. Work fast: read only the files the task names or you "
+    "must change, do not explore the project, and keep your final reply under 10 lines."
 )
 VERDICT = "\n\nEnd with one last line, exactly 'VERDICT: PASS' or 'VERDICT: FAIL'."
 
@@ -185,6 +186,12 @@ class Run:
         return sh(["git", "diff", "HEAD"], self.cwd)[1]
 
 
+def logic_changed(cwd):
+    """True when the change touches app code a test can check: .ts or .tsx under src/ that is not itself a test."""
+    names = sh(["git", "diff", "--name-only", "HEAD"], cwd)[1].split()
+    return any(n.startswith("src/") and n.endswith((".ts", ".tsx")) and ".test." not in n for n in names)
+
+
 def build_loop(run):
     feedback = ""
     history = []
@@ -200,8 +207,10 @@ def build_loop(run):
             shown = diff[:60000] + ("\n[diff cut here, read the files for the rest]" if len(diff) > 60000 else "")
             ok, said = run.kiro("reviewer", f"Review this change for: {run.task}\n\n{shown}", r, judge=True)
             feedback = "" if ok else f"Reviewer:\n{said[-5000:]}"
-        if not feedback:
-            ok, said = run.kiro("tester", f"Test this work against its spec: {run.task}. Add missing tests. Read CSS and source files from disk with readFileSync, because a '?raw' import of CSS is empty here. The script runs npm test and npm run build after you. FAIL only for a requirement that is not met.", r, judge=True)
+        if not feedback and not logic_changed(run.cwd):
+            print("Only styles, art or text changed, so the tester is skipped.", flush=True)
+        elif not feedback:
+            ok, said = run.kiro("tester", f"Test this work against its spec: {run.task}. Add at most 3 tests, only for logic that could break unseen (rules, timing, state, saves). Never test CSS text, markup text or copy, and never repeat what an existing test covers. The script runs npm test and npm run build after you. FAIL only for a requirement that is not met.", r, judge=True)
             broken = run.checks(r)
             if ok and broken:  # the builder's work passed these checks before the tester wrote, so the new tests are the first suspect
                 ok, said = run.kiro("tester", f"The checks passed before you added tests and fail now. Repair only the tests you just wrote, and never weaken an older test. If the app is wrong, change nothing and FAIL. Task: {run.task}\n\n{broken}", r, judge=True)

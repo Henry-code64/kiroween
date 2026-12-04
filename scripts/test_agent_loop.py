@@ -27,6 +27,7 @@ if agent == "planner":
 if agent in ("frontend", "backend"):
     name = "package.json" if "Bad" in prompt else agent + ".txt"
     with open(name, "a") as f: f.write("work\\n")
+    if "Styles only" not in prompt: pathlib.Path("src").mkdir(exist_ok=True); open(f"src/{agent}.ts", "a").write("work\\n")
 if "Outage" in prompt and not pathlib.Path("../outage").exists():
     pathlib.Path("../outage").write_text("")
     sys.exit('Error: (code -32000): {"retryErrorType":"SERVER_ERROR"}')
@@ -251,4 +252,16 @@ assert "Click every button" in files[".kiro/workflow-output/lessons-proposed.md"
 # Nothing new on kiro-agents.
 code, out, main, files = approve("", ahead=False)
 assert code == 0 and "Nothing to approve" in out, out
+
+# The tester runs only when app code under src/ changed.
+import importlib.util
+spec_ = importlib.util.spec_from_file_location("loop", SCRIPT); loop = importlib.util.module_from_spec(spec_); spec_.loader.exec_module(loop)
+with tempfile.TemporaryDirectory() as d:
+    subprocess.run(["git", "init", "-q"], cwd=d); subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "a"], cwd=d)
+    (Path(d) / "src/styles").mkdir(parents=True); (Path(d) / "src/styles/a.css").write_text("a{}")
+    (Path(d) / "src/a.test.ts").write_text("")
+    subprocess.run(["git", "add", "."], cwd=d)
+    assert not loop.logic_changed(d)
+    (Path(d) / "src/a.tsx").write_text(""); subprocess.run(["git", "add", "."], cwd=d)
+    assert loop.logic_changed(d)
 print("ok")
