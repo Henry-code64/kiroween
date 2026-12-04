@@ -64,7 +64,8 @@ describe('R10', () => {
   it('no app file creates audio', () => {
     // The angry alert tone (owner, 2026-12-03) is made in code in angrySound.ts.
     const bad = appFiles.filter((f) => {
-      if (rel(f) === 'src/pages/angrySound.ts') return false
+      // Focus music (spooky S5) is also made in code in focusMusic.ts, no audio files.
+      if (rel(f) === 'src/pages/angrySound.ts' || rel(f) === 'src/pages/focusMusic.ts') return false
       const text = readFileSync(f, 'utf8')
       return text.includes('new Audio') || text.includes('AudioContext')
     })
