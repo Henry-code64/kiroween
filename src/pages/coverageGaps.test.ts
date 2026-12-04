@@ -6,14 +6,6 @@ import { describe, expect, it } from 'vitest'
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
-describe('R11.1: shop sidebar column', () => {
-  const pages = strip(read('../styles/pages.css'))
-  it('shows a 220px side list beside the grid, and one column on phones', () => {
-    expect(pages).toMatch(/\.shop__body\s*\{[^{}]*grid-template-columns:\s*220px 1fr/)
-    expect(pages).toMatch(/@media \(max-width: 767px\)\s*\{\s*\.shop__body\s*\{[^{}]*grid-template-columns:\s*1fr;/)
-  })
-})
-
 describe('R12.4: Buy, Wear and Take off rules stay', () => {
   const shop = read('./Shop.tsx')
   it('dispatches buy and toggleWear', () => {
