@@ -1,6 +1,7 @@
 # Dark eyes: tasks
 
 **E1. Eyes in the dark** (R1–R3)
+- Status: done (run 20261204-192306)
 - Status: pending
 - Agent: frontend
 - Files: `src/pages/Flashlight.tsx`, `src/core/darkEyes.ts` (new), `src/core/darkEyes.test.ts` (new)
