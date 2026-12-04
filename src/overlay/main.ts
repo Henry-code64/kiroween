@@ -24,17 +24,20 @@ import type { BlinkState } from '../core/overlayAnim'
 import { overlayLook } from '../core/overlayLook'
 import { frameDt, loopDelay, slimeDrawRect } from '../core/overlayLoop'
 import { makeRng } from '../core/rng'
-import { nextTalkDelayMs, talkLine } from '../core/petTalk'
+import { nextTalkDelayMs, pokeLine, talkLine } from '../core/petTalk'
 import { SlimeActor } from './actor'
 
-const NOT_CONNECTED_BUBBLE = 'Open the website to study with me'
-const ROOM_BUBBLE = 'Open the website to edit your room'
+const NOT_CONNECTED_BUBBLE = 'Boo! Ready to study?'
+const ROOM_BUBBLE = 'Edit room on the website'
+const ROOM_BUBBLE_MS = 6000
 const BUBBLE_MS = 3000
 const DRAG_START_PX = 4
 const HOP_PX = 2 // logical pixels
 const BOOK_GAP = 28
-const FIRST_TALK_MS = 60000
-const TALK_BUBBLE_MS = 4000
+const FIRST_TALK_MS = 15000
+const TALK_BUBBLE_MS = 5000
+/** Height of the small slime in the corner room (CSS px), so its bubble sits over its head. */
+const ROOM_HEAD_PX = 40
 
 interface Debug {
   actor: SlimeActor
@@ -61,7 +64,8 @@ let work: WorkSize = { w: window.innerWidth, h: window.innerHeight }
 let actor = new SlimeActor(work, Date.now(), () => bridge?.homeReached())
 let roomBase: HTMLCanvasElement | null = null
 let clicks = INITIAL_CLICK_STATE
-let bubble: { text: string; until: number; anchor: 'slime' | 'room' } | null = null
+/** action 'website': clicking the bubble opens the website to edit the room. Otherwise it shows the timer. */
+let bubble: { text: string; until: number; anchor: 'slime' | 'room'; action?: 'website' } | null = null
 let lastKey = ''
 let lastRoomKey = ''
 let lastBubbleKey = ''
@@ -214,8 +218,8 @@ function roomFeetInCanvas(): Vec {
 }
 
 // ---------- bubble ----------
-function showBubble(text: string, ms: number, anchor: 'slime' | 'room' = 'slime'): void {
-  bubble = { text, until: performance.now() + ms, anchor }
+function showBubble(text: string, ms: number, anchor: 'slime' | 'room' = 'slime', action?: 'website'): void {
+  bubble = { text, until: performance.now() + ms, anchor, action }
   lastBubbleKey = ''
 }
 
@@ -228,10 +232,16 @@ function updateBubble(now: number): boolean {
   }
   if (bubbleEl.hidden) bubbleEl.hidden = false
   if (bubbleEl.textContent !== bubble.text) bubbleEl.textContent = bubble.text
+  bubbleEl.classList.toggle('bubble--action', bubble.action === 'website')
   const b = actor.box()
   let ax: number
   let ay: number
-  if (bubble.anchor === 'room' || !b) {
+  const pose = actor.pose(now)
+  if (bubble.anchor === 'slime' && pose.inside) {
+    // Inside the corner room: over the slime's head there, not over the room.
+    ax = pose.feet.x * PIXEL_SCALE
+    ay = pose.feet.y * PIXEL_SCALE - ROOM_HEAD_PX
+  } else if (bubble.anchor === 'room' || !b) {
     const r = roomBoxCss(work)
     ax = r.x + r.w / 2
     ay = r.y
@@ -264,7 +274,7 @@ function talk(): void {
   const busy = (bubble !== null && now < bubble.until) || actor.held
   if (!busy) {
     const line = talkLine(new Date(), { state: actor.effectiveState(now), minutesLeft: minutesLeft() }, rng)
-    showBubble(line, TALK_BUBBLE_MS, actor.pose(now).inside ? 'room' : 'slime')
+    showBubble(line, TALK_BUBBLE_MS, 'slime')
     wake()
   }
   window.setTimeout(talk, nextTalkDelayMs(rng))
@@ -381,7 +391,9 @@ function slimeClicked(now: number): void {
     return
   }
   if (!actor.isReacting(now, 'dizzy')) actor.react('happy', now)
-  showBubble(connected ? timeLeftText() : NOT_CONNECTED_BUBBLE, BUBBLE_MS, 'slime')
+  // A session running: show its timer some of the time; otherwise a giggle or the clock.
+  const running = timerSnap !== null && timerSnap.phase !== 'idle'
+  showBubble(running && rng() < 0.4 ? timeLeftText() : pokeLine(new Date(), { state: actor.effectiveState(now), minutesLeft: minutesLeft() }, rng), BUBBLE_MS, 'slime')
 }
 
 window.addEventListener('pointerdown', (e) => {
@@ -393,7 +405,7 @@ window.addEventListener('pointerdown', (e) => {
     press = { x: e.clientX, y: e.clientY, dragging: false }
     $('root').setPointerCapture(e.pointerId)
   } else if (hit === 'room') {
-    showBubble(ROOM_BUBBLE, BUBBLE_MS, 'room')
+    showBubble(ROOM_BUBBLE, ROOM_BUBBLE_MS, 'room', 'website')
   }
 })
 
@@ -439,8 +451,10 @@ window.addEventListener('contextmenu', (e) => {
 })
 
 bubbleEl.addEventListener('click', () => {
+  const action = bubble?.action
   bubble = null
-  bridge?.showTimer()
+  if (action === 'website') bridge?.openWebsite()
+  else bridge?.showTimer()
 })
 
 // ---------- loop ----------

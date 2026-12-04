@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { nextTalkDelayMs, talkLine } from './petTalk';
+import { nextTalkDelayMs, pokeLine, talkLine } from './petTalk';
 
 const at = (h: number, m: number) => new Date(2026, 11, 4, h, m, 0);
 const timeText = (d: Date) =>
@@ -65,14 +65,24 @@ describe('talkLine', () => {
 });
 
 describe('nextTalkDelayMs', () => {
-  it('is between 4 and 7 minutes', () => {
-    expect(nextTalkDelayMs(() => 0)).toBe(4 * 60000);
-    expect(nextTalkDelayMs(() => 0.999999)).toBeLessThanOrEqual(7 * 60000);
+  it('is between 30 and 60 seconds', () => {
+    expect(nextTalkDelayMs(() => 0)).toBe(30000);
+    expect(nextTalkDelayMs(() => 0.999999)).toBeLessThanOrEqual(60000);
     fc.assert(
       fc.property(fc.double({ min: 0, max: 0.999999, noNaN: true }), (r) => {
         const v = nextTalkDelayMs(() => r);
-        return v >= 4 * 60000 && v <= 7 * 60000;
+        return v >= 30000 && v <= 60000;
       }),
     );
   });
 });
+
+describe('pokeLine', () => {
+  it('giggles or tells the time, never sends the user away, and fits the bubble', () => {
+    for (let i = 0; i < 20; i++) {
+      const line = pokeLine(new Date(2026, 11, 4, 18, 30), { state: 'study', minutesLeft: 12 }, () => i / 20)
+      expect(line.length).toBeLessThan(28)
+      expect(line.toLowerCase()).not.toContain('website')
+    }
+  })
+})

@@ -1,4 +1,5 @@
 import type { ItemState } from '../components/ItemCard'
+import { PURSE_HAUNTED } from '../core/funnyText'
 
 /** Where an item goes, by its room kind. */
 const WHERE: Record<string, string> = {
@@ -47,7 +48,7 @@ export function buyLabel(state: ItemState, price: number, coins: number, isAcces
       return isAccessory ? 'Study to unlock' : `Needs level ${level}`
     case 'unaffordable': {
       const missing = Math.max(price - coins, 0)
-      return `Earn ${missing} more ${missing === 1 ? 'coin' : 'coins'}`
+      return `${PURSE_HAUNTED} Earn ${missing} more ${missing === 1 ? 'coin' : 'coins'}`
     }
     default:
       return `Buy for ${price} coins`

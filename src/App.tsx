@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import type { FocusReading } from './core/slime'
+import { LOST_PATH, isUnknownPath } from './core/funnyText'
 import { setTrayTooltip } from './core/desktopBridge'
 import { formatTrayTooltip } from './core/trayTooltip'
 import { NavBar, pageTitle } from './components/NavBar'
@@ -27,7 +29,9 @@ export function App() {
   const [webcam, setWebcam] = useState<WebcamConsent>('unknown')
   const [consentOpen, setConsentOpen] = useState(false)
   const [launchWanted, setLaunchWanted] = useState(false)
-  const desktop = useDesktopLink(timer.timer, webcam, store.game.wallStyle, store.game.floorStyle, store.game.placedItems)
+  const [focusReport, setFocusReport] = useState<{ focus: FocusReading; angry: boolean }>({ focus: null, angry: false })
+  const onFocusReport = useCallback((focus: FocusReading, angry: boolean) => setFocusReport({ focus, angry }), [])
+  const desktop = useDesktopLink(timer.timer, webcam, store.game.wallStyle, store.game.floorStyle, store.game.placedItems, focusReport.focus, focusReport.angry)
   const { launch } = desktop
 
   /** Launching needs the camera question answered first (granted or "Start without webcam"). */
@@ -60,12 +64,19 @@ export function App() {
     document.title = pageTitle(page)
   }, [page])
 
+  const lost = isUnknownPath(location.pathname, import.meta.env.BASE_URL)
+
   return (
     <>
       <NavBar page={page} onNavigate={setPage} account={<Account cloud={cloud} />} />
       {DEMO && <DemoLabel />}
       <Flashlight />
-      {page === 'home' ? (
+      {lost ? (
+        <main id="main">
+          <h1>{LOST_PATH}</h1>
+          <a href={import.meta.env.BASE_URL}>Back to the room</a>
+        </main>
+      ) : page === 'home' ? (
         <Home
           timer={timer}
           store={store}
@@ -75,6 +86,7 @@ export function App() {
           consentOpen={consentOpen}
           onConsentOpenChange={setConsentOpen}
           onConsent={setWebcam}
+          onFocusReport={onFocusReport}
         />
       ) : <Shop store={store} onNavigate={setPage} />}
     </>

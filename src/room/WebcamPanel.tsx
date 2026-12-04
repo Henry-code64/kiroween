@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 import type { FocusState } from '../core/focus'
+import { CAMERA_DENIED } from '../core/funnyText'
 import { startFocusDetector } from './focusDetector'
 
 type Status = 'idle' | 'asking' | 'on' | 'off' | 'error'
@@ -168,7 +169,7 @@ export function WebcamPanel({ open, timerActive, onOpenChange, onConsent, onFocu
           </ul>
           {status === 'error' && (
             <div className="notice notice--error" role="alert">
-              Camera blocked or not found. Allow it in your browser settings, or study without it.
+              {CAMERA_DENIED} Camera blocked or not found. Allow it in your browser settings, or study without it.
             </div>
           )}
           <div className="webcam__actions">

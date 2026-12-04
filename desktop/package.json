@@ -9,11 +9,11 @@
   "main": "dist/main.js",
   "scripts": {
     "build:ts": "npm run typecheck && node build.mjs",
-    "dev": "npm run build:ts && concurrently -k -n web,app \"npm --prefix .. run dev -- --host 127.0.0.1 --port 5173 --strictPort\" \"wait-on http://127.0.0.1:5173 && cross-env STUDY_SLIME_DEV_URL=http://127.0.0.1:5173 electron .\"",
+    "dev": "npm run build:ts && concurrently -k -n web,app \"npm --prefix .. run dev -- --host localhost --port 5173 --strictPort\" \"wait-on http://localhost:5173 && cross-env STUDY_SLIME_DEV_URL=http://localhost:5173 electron .\"",
     "start": "npm run build:ts && electron .",
     "dist": "npm run build:ts && electron-builder",
     "typecheck": "tsc -p tsconfig.json",
-    "dev:standalone": "npm run build:ts && concurrently -k -n web,app \"npm --prefix .. run dev -- --host 127.0.0.1 --port 5173 --strictPort\" \"wait-on http://127.0.0.1:5173 && cross-env STUDY_SLIME_DEV_URL=http://127.0.0.1:5173 electron . --standalone\"",
+    "dev:standalone": "npm run build:ts && concurrently -k -n web,app \"npm --prefix .. run dev -- --host localhost --port 5173 --strictPort\" \"wait-on http://localhost:5173 && cross-env STUDY_SLIME_DEV_URL=http://localhost:5173 electron . --standalone\"",
     "start:standalone": "npm run build:ts && electron . --standalone"
   },
   "devDependencies": {

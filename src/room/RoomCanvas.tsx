@@ -13,6 +13,7 @@ import { CancelIcon, PlaceIcon, RotateIcon } from './EditIcons'
 import { catalogItem } from '../core/game'
 import { isOpaqueAt, spriteImage } from './roomSprites'
 import { SLIME_ART, SLIME_PIVOT, SLIME_ROOM_SCALE, composeSlime, preloadSlime } from './slimeArt'
+import { Graves } from './Graves'
 import { useSlime } from './useSlime'
 import type { SlimeView } from './useSlime'
 
@@ -40,6 +41,8 @@ interface Props {
   /** Above 0 while the rift plays. A new value remounts it. */
   riftKey?: number
   onRiftEnd?: () => void
+  /** How many lamps are off (the first ones from `lampCentres`). */
+  lampsOff?: number
 }
 
 /**
@@ -47,7 +50,7 @@ interface Props {
  * It is drawn at the art's own pixel size (ROOM_VIEW) and shown at the largest whole-number scale
  * that fits its box, so it follows window resizes while its size in tiles never changes.
  */
-export function RoomCanvas({ game, editing = false, selectedId = null, onSelect, onMoveTo, onKeyCommand, mood = 'idle', walking = false, slimeOut = false, onCallBack, riftKey = 0, onRiftEnd }: Props) {
+export function RoomCanvas({ game, editing = false, selectedId = null, onSelect, onMoveTo, onKeyCommand, mood = 'idle', walking = false, slimeOut = false, onCallBack, riftKey = 0, onRiftEnd, lampsOff = 0 }: Props) {
   const fit = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [scale, setScale] = useState(1)
@@ -125,9 +128,11 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
     if (!slimeDrawn) drawSlime(ctx, slime, drop, onSpriteLoad)
     drawFrontWalls(ctx, wallStyle)
     const css = getComputedStyle(el)
-    drawNightLight(ctx, lampCentres(ops), css.getPropertyValue('--night').trim() || '#1B1230', css.getPropertyValue('--lamp').trim() || '#F6B25A')
+    const lamps = lampCentres(ops)
+    const lit = lamps.slice(lampsOff)
+    drawNightLight(ctx, lit, css.getPropertyValue('--night').trim() || '#1B1230', css.getPropertyValue('--lamp').trim() || '#F6B25A', lamps.length > 0 && lit.length === 0)
     if (editing && selectedId) drawSelection(ctx, game, selectedId, getComputedStyle(el).getPropertyValue('--lamp').trim() || '#f5b04a')
-  }, [ops, loaded, editing, selectedId, game, onSpriteLoad, wallStyle, floorStyle, k, slime, showSlime, drop])
+  }, [ops, loaded, editing, selectedId, game, onSpriteLoad, wallStyle, floorStyle, k, slime, showSlime, drop, lampsOff])
 
   /** Pointer position in room pixels. */
   const roomPoint = (e: PointerEvent<HTMLCanvasElement>): [number, number] => {
@@ -197,6 +202,7 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
           onPointerCancel={endDrag}
           onKeyDown={onKeyDown}
         />
+        {!editing && <Graves graves={game.graves} />}
         {riftKey > 0 && (
           <div className="rift" key={riftKey} aria-hidden="true">
             <span className="rift__rim" onAnimationEnd={onRiftEnd} />

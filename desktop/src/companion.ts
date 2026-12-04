@@ -1,7 +1,8 @@
 import { app, shell } from 'electron'
 import type { Tray } from 'electron'
+import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { snapshotRemainingSeconds } from '../../src/core/desktopLink'
+import { parseSavedRoom, snapshotRemainingSeconds } from '../../src/core/desktopLink'
 import type { Snapshot } from '../../src/core/desktopLink'
 import { formatTrayTooltip } from '../../src/core/trayTooltip'
 import { PROTOCOL, websiteUrl } from './config'
@@ -51,6 +52,15 @@ export function startCompanion(ctx: AppContext): void {
   let everConnected = false
   let origin: string | null = null
   let snapshot: Snapshot | null = null
+  // The last room the website sent, kept on disk so the corner room still matches it when the website is closed.
+  const roomFile = path.join(app.getPath('userData'), 'room.json')
+  let lastRoom: Snapshot['room'] | null = (() => {
+    try {
+      return parseSavedRoom(fs.readFileSync(roomFile, 'utf8'))
+    } catch {
+      return null
+    }
+  })()
   let tooltipTimer: NodeJS.Timeout | undefined
 
   const isPackaged = app.isPackaged
@@ -97,7 +107,7 @@ export function startCompanion(ctx: AppContext): void {
     if (!overlay) return
     overlay.send({ type: 'link', connected })
     overlay.send({ type: 'timer', timer: connected && snapshot ? snapshot.timer : null })
-    overlay.send({ type: 'room', room: connected && snapshot ? snapshot.room : null })
+    overlay.send({ type: 'room', room: (connected && snapshot?.room) || lastRoom })
     if (connected && snapshot) {
       overlay.send({ type: 'view', state: snapshot.pet.state })
       if (snapshot.pet.bubbleText) overlay.send({ type: 'bubble', text: snapshot.pet.bubbleText, ms: 3000 })
@@ -193,6 +203,14 @@ export function startCompanion(ctx: AppContext): void {
       },
       onSnapshot: (s) => {
         snapshot = s
+        if (JSON.stringify(s.room) !== JSON.stringify(lastRoom)) {
+          lastRoom = s.room
+          try {
+            fs.writeFileSync(roomFile, JSON.stringify(s.room))
+          } catch {
+            // Not saving only means the room is empty after a restart.
+          }
+        }
         pushState()
         updateTooltip()
       },

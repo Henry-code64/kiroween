@@ -457,6 +457,125 @@
   border-bottom-color: var(--lamp);
 }
 
+/* ---------- Ghost guide ---------- */
+.nav {
+  position: relative; /* anchors the guide bubble under the logo */
+}
+
+/* 44px tap target around the 18x21px pixel ghost (same art as .nav__brand::after). */
+.ghost-guide {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ghost-guide::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 19px;
+  width: 3px;
+  height: 3px;
+  background: var(--bone);
+  box-shadow:
+    -3px 6px 0 var(--night), 6px 6px 0 var(--night),
+    3px 0 0 var(--bone),
+    -3px 3px 0 var(--bone), 0 3px 0 var(--bone), 3px 3px 0 var(--bone), 6px 3px 0 var(--bone),
+    -6px 6px 0 var(--bone), 0 6px 0 var(--bone), 3px 6px 0 var(--bone), 9px 6px 0 var(--bone),
+    -6px 9px 0 var(--bone), -3px 9px 0 var(--bone), 0 9px 0 var(--bone), 3px 9px 0 var(--bone),
+    6px 9px 0 var(--bone), 9px 9px 0 var(--bone),
+    -6px 12px 0 var(--bone), -3px 12px 0 var(--bone), 0 12px 0 var(--bone), 3px 12px 0 var(--bone),
+    6px 12px 0 var(--bone), 9px 12px 0 var(--bone),
+    -6px 15px 0 var(--bone), -3px 15px 0 var(--bone), 0 15px 0 var(--bone), 3px 15px 0 var(--bone),
+    6px 15px 0 var(--bone), 9px 15px 0 var(--bone),
+    -6px 18px 0 var(--bone), 0 18px 0 var(--bone), 3px 18px 0 var(--bone), 9px 18px 0 var(--bone);
+  animation: ghost-bob 1.6s steps(1) infinite;
+}
+
+@keyframes ghost-bob {
+  0%   { transform: translateY(0); }
+  50%  { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost-guide::before {
+    animation: none;
+  }
+}
+
+.ghost-guide__bubble {
+  position: absolute;
+  top: 100%;
+  left: calc(var(--space) * 2);
+  z-index: 10; /* above the page, under dialogs */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(260px, calc(100vw - var(--space) * 4));
+  margin: 12px 0 0;
+  padding: var(--space) calc(var(--space) * 6) var(--space) calc(var(--space) * 2); /* 48px: clear of the 44px close button */
+  background: var(--wall);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  color: var(--bone);
+  font: 400 14px/1.6 var(--font-body);
+}
+
+@media (min-width: 768px) {
+  .ghost-guide__bubble {
+    left: calc(var(--space) * 3);
+  }
+}
+
+/* Pixel tail pointing up at the ghost: two stacked bars (border, then fill). */
+.ghost-guide__bubble::before,
+.ghost-guide__bubble::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  height: 3px;
+  pointer-events: none;
+}
+
+.ghost-guide__bubble::before {
+  top: -9px;
+  width: 6px;
+  background: var(--wall-light);
+  box-shadow: -3px 3px 0 var(--wall-light), 3px 3px 0 var(--wall-light);
+}
+
+.ghost-guide__bubble::after {
+  top: -6px;
+  width: 6px;
+  background: var(--wall);
+  box-shadow: -3px 3px 0 var(--wall), 3px 3px 0 var(--wall);
+}
+
+.ghost-guide__close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: var(--wall);
+  border: 0;
+  box-shadow: none;
+  color: var(--bone);
+  font-size: 16px;
+}
+
+/* .btn:hover and .btn:active are more specific; keep the close button flat. */
+.ghost-guide__close:hover,
+.ghost-guide__close:active {
+  box-shadow: none;
+  transform: none;
+}
+
 /* ---------- Demo label (not interactive) ---------- */
 .demo-label {
   max-width: 1120px;

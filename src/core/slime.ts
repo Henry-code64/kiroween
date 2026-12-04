@@ -164,8 +164,8 @@ export function walkable(placements: readonly Placement[], cell: Cell): boolean 
 }
 
 /** The slime stands still for a random 1 to 2 minutes between walks. */
-export const WALK_WAIT_MIN_MS = 60 * 1000
-export const WALK_WAIT_MAX_MS = 2 * 60 * 1000
+export const WALK_WAIT_MIN_MS = 3 * 1000
+export const WALK_WAIT_MAX_MS = 8 * 1000
 /** Each walk is this many one-tile steps, each in a random direction. */
 export const WALK_STEPS = 4
 

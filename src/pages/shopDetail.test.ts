@@ -51,7 +51,7 @@ describe('buyLabel', () => {
     expect(buyLabel('default', 20, 50, false, undefined)).toBe('Buy for 20 coins')
     expect(buyLabel('locked', 20, 50, true, undefined)).toBe('Study to unlock')
     expect(buyLabel('locked', 20, 50, false, 3)).toBe('Needs level 3')
-    expect(buyLabel('unaffordable', 20, 5, false, undefined)).toBe('Earn 15 more coins')
+    expect(buyLabel('unaffordable', 20, 5, false, undefined)).toBe('Your purse is haunted by… nothing. Earn 15 more coins')
   })
 
   it('names the exact missing coins', () => {
@@ -59,7 +59,7 @@ describe('buyLabel', () => {
       fc.property(fc.nat(1000), fc.integer({ min: 1, max: 1000 }), (coins, extra) => {
         const label = buyLabel('unaffordable', coins + extra, coins, false, undefined)
         expect(label).toContain(`Earn ${extra} more`)
-        expect(label.startsWith('Earn ')).toBe(true)
+        expect(label.startsWith('Your purse is haunted by… nothing. Earn ')).toBe(true)
       }),
     )
   })

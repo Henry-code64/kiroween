@@ -7,7 +7,7 @@ import { nextWalkDelay, planWalk, STEPS, walkable } from './slime'
 import type { Facing } from './slime'
 
 /** One tile takes a second, drawn as 4 hard steps. */
-export const WANDER_STEP_MS = 1000
+export const WANDER_STEP_MS = 600
 export const WANDER_HARD_STEPS = 4
 
 export interface WanderState {

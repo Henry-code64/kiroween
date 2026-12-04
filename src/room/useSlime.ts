@@ -6,9 +6,9 @@ import { slimeCell } from '../core/room'
 
 /** Frames 1 and 2 alternate every second. */
 const FRAME_MS = 1000
-/** A step across one tile takes one second, in 4 hard steps (motion uses steps(), not easing). */
+/** A step across one tile takes 0.6 s, in 4 hard steps (motion uses steps(), not easing). */
 const SUB_STEPS = 4
-const SUB_STEP_MS = 250
+const SUB_STEP_MS = 150
 /** Idle re-picks its mouth (mostly happy, sometimes neutral) at a random time in this range. */
 const IDLE_SWAP_MIN_MS = 1 * 60 * 1000
 const IDLE_SWAP_MAX_MS = 2 * 60 * 1000

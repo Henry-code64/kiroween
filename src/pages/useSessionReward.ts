@@ -25,9 +25,11 @@ export function useSessionReward(timer: TimerState, { game, dispatch }: GameStor
       const roll = Math.random()
       setReaction({ kind: 'gifting', earned: coinsForSession(before.studyMinutes), unlocked: rewardFor(game, roll) })
       dispatch({ type: 'finishStudy', minutes: before.studyMinutes, roll })
+      dispatch({ type: 'removeOldestGrave' })
     } else {
       // Stopped early (the Stop button asks first): the slime is sad and nothing is awarded.
       setReaction({ kind: 'sad', earned: 0, unlocked: null })
+      dispatch({ type: 'addGrave', minutes: before.studyMinutes, at: Date.now() })
     }
   }, [timer, game, dispatch])
   return { reaction, setReaction }
