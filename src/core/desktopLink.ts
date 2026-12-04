@@ -16,6 +16,7 @@ export const MAX_MESSAGE_BYTES = 64 * 1024
 export const LINK_PORTS = [47821, 47822, 47823, 47824, 47825] as const
 
 // ---------- snapshot ----------
+const MAX_PLACED = 64
 export const FOCUS_STATUSES = ['focused', 'lookingAway', 'away', 'noCamera', 'stale'] as const
 export type FocusStatus = (typeof FOCUS_STATUSES)[number]
 
@@ -51,8 +52,15 @@ export const snapshotSchema = z.strictObject({
     wallStyle: z.string().check(z.minLength(1), z.maxLength(64)),
     floorStyle: z.string().check(z.minLength(1), z.maxLength(64)),
     placed: z
-      .array(z.strictObject({ id: z.string().check(z.minLength(1), z.maxLength(64)), x: z.int(), y: z.int() }))
-      .check(z.maxLength(64)),
+      .array(
+        z.strictObject({
+          id: z.string().check(z.minLength(1), z.maxLength(64)),
+          x: z.int(),
+          y: z.int(),
+          rot: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+        }),
+      )
+      .check(z.maxLength(MAX_PLACED)),
   }),
   settings: z.strictObject({ gentleMode: z.boolean(), roamWhileStudying: z.boolean() }),
   consent: z.strictObject({ webcam: z.enum(['unknown', 'granted', 'declined']) }),
@@ -125,6 +133,8 @@ export interface SnapshotExtras {
   /** The save's wallStyle and floorStyle. Missing means the fresh-save defaults. */
   wallStyle?: string
   floorStyle?: string
+  /** The save's placed items. Only the first 64 are sent. */
+  placed?: readonly { id: string; x: number; y: number; rot: 0 | 1 | 2 | 3 }[]
 }
 
 /**
@@ -138,7 +148,7 @@ export function buildSnapshot(t: TimerState, extras: SnapshotExtras): Snapshot {
     focus: extras.focus,
     pet: { state: petStateForTimer(t), mood: 'ok', energy: 100, colour: 'green', outfit: [] },
     economy: { coins: 0, level: 1, expProgress: 0 },
-    room: { wallStyle: extras.wallStyle || 'wall-sage', floorStyle: extras.floorStyle || 'floor-oak', placed: [] },
+    room: { wallStyle: extras.wallStyle || 'wall-sage', floorStyle: extras.floorStyle || 'floor-oak', placed: (extras.placed ?? []).slice(0, MAX_PLACED).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: p.rot })) },
     settings: { gentleMode: true, roamWhileStudying: false },
     consent: { webcam: extras.webcam },
   }

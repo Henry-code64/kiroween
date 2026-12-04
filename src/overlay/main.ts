@@ -16,6 +16,7 @@ import { ROOM_VIEW, roomDrawList } from '../core/roomLayout'
 import type { Snapshot } from '../core/desktopLink'
 import { drawBackScenery, drawFrontWalls } from '../room/roomScenery'
 import { spriteImage } from '../room/roomSprites'
+import { drawNightLight, lampCentres } from '../room/nightLight'
 import { drawArtSlime, drawBook, drawZ } from '../room/slimeCanvas'
 import { preloadSlime } from '../room/slimeArt'
 import { frameAt, initBlink, stepBlink } from '../core/overlayAnim'
@@ -116,13 +117,14 @@ function buildRoom(): void {
   const wall = roomDef(roomSnap?.wallStyle ?? '')?.style ?? 'sage'
   const floor = roomDef(roomSnap?.floorStyle ?? '')?.style ?? 'oak'
   drawBackScenery(ctx, wall, floor)
-  // The snapshot has no rotation, so items face the first way.
-  const placed = (roomSnap?.placed ?? []).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: 0 as const }))
-  for (const op of roomDrawList({ placedItems: placed })) {
+  const placed = (roomSnap?.placed ?? []).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: p.rot }))
+  const ops = roomDrawList({ placedItems: placed })
+  for (const op of ops) {
     const img = spriteImage(op.sprite, onRoomSprite)
     if (img) ctx.drawImage(img, op.x, op.y)
   }
   drawFrontWalls(ctx, wall)
+  drawNightLight(ctx, lampCentres(ops), '#1B1230', '#F6B25A')
   const base = roomBase.getContext('2d')!
   base.setTransform(1, 0, 0, 1, 0, 0)
   base.imageSmoothingEnabled = false

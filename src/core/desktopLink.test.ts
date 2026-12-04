@@ -100,6 +100,21 @@ describe('snapshot builder', () => {
     expect(parseClientMessage(msg({ placed: [] }))).toBeNull()
   })
 
+  it('sends the placed items with their rotation, at most 64', () => {
+    expect(snap().room.placed).toEqual([])
+    const placed = [{ id: 'armchair', x: 1, y: 2, rot: 3 as const }]
+    const s = buildSnapshot(initTimer(), { ...extras, placed })
+    expect(s.room.placed).toEqual(placed)
+    const msg = (p: unknown[]) => JSON.stringify({ type: 'snapshot', v: 1, snapshot: { ...s, room: { ...s.room, placed: p } } })
+    expect(parseClientMessage(msg(placed))).not.toBeNull()
+    expect(parseClientMessage(msg([{ id: 'a', x: 0, y: 0, rot: 4 }]))).toBeNull()
+    expect(parseClientMessage(msg([{ id: 'a', x: 0, y: 0 }]))).toBeNull()
+    const many = Array.from({ length: 65 }, () => ({ id: 'a', x: 0, y: 0, rot: 0 as const }))
+    expect(parseClientMessage(msg(many.slice(0, 64)))).not.toBeNull()
+    expect(parseClientMessage(msg(many))).toBeNull()
+    expect(buildSnapshot(initTimer(), { ...extras, placed: many }).room.placed).toHaveLength(64)
+  })
+
   it('maps the timer to a pet state', () => {
     const base = initTimer(25, 5)
     const study = timerReducer(base, { type: 'start', nowMs: T0 })

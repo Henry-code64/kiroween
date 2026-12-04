@@ -1,6 +1,7 @@
 # Haunt: tasks
 
 **R1. Full room on the desktop** (R1, R6)
+- Status: done (run 20261204-170347)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/desktopLink.ts`, `src/core/desktopLink.test.ts`, the file that calls `buildSnapshot` (find it), `src/overlay/main.ts`
