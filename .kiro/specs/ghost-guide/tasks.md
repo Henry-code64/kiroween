@@ -9,6 +9,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **G2. Ghost guide styles** (R1, R2)
+- Status: done (run 20261204-190952)
 - Status: pending
 - Agent: designer
 - Files: `src/styles/components.css`
