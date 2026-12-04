@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { checkPlacement, isPlaceable, roomDef } from './room'
 import { accessoryDef } from './slime'
 import type { Placement } from './room'
@@ -28,16 +28,16 @@ export interface SaveData {
   wornItems: string[]
 }
 
-const count = z.number().int().min(0)
+const count = z.int().check(z.minimum(0))
 const schema = z.object({
   version: z.literal(SAVE_VERSION),
   coins: count,
   exp: count,
-  level: z.number().int().min(1),
+  level: z.int().check(z.minimum(1)),
   energy: count,
   ownedItems: z.array(z.string()),
   placedItems: z.array(
-    z.object({ id: z.string(), x: z.number().int(), y: z.number().int(), rot: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }),
+    z.object({ id: z.string(), x: z.int(), y: z.int(), rot: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }),
   ),
   petColor: z.string(),
   wallStyle: z.string(),
@@ -97,7 +97,7 @@ const v1Progress = z.object({
   version: z.literal(1),
   coins: count,
   exp: count,
-  level: z.number().int().min(1),
+  level: z.int().check(z.minimum(1)),
   energy: count,
   petColor: z.string(),
 })

@@ -1,6 +1,7 @@
 # Electron speed: tasks
 
 **E1. Move the schemas to zod/mini** (R1, R2)
+- Status: done (run 20261204-100549)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/save.ts`, `src/core/desktopLink.ts`
