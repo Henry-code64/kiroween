@@ -407,25 +407,35 @@
   background: var(--bone-dim);
   box-shadow:
     -18px 20px 0 -2px var(--bone-dim),
-    -8px 10px 0 20px var(--bone),
+    /* octagon moon, 48px: two 48x32 and two 32x48 bars, plus a 40px core */
+    -16px 10px 0 12px var(--bone), 0 10px 0 12px var(--bone),
+    -8px 2px 0 12px var(--bone), -8px 18px 0 12px var(--bone),
+    -8px 10px 0 16px var(--bone),
     /* bat 1 */
-    -120px -12px 0 -2.5px var(--shadow-hard), -108px -12px 0 -2.5px var(--shadow-hard),
-    -120px -9px 0 -2.5px var(--shadow-hard), -117px -9px 0 -2.5px var(--shadow-hard),
-    -114px -9px 0 -2.5px var(--shadow-hard), -111px -9px 0 -2.5px var(--shadow-hard),
-    -108px -9px 0 -2.5px var(--shadow-hard), -117px -6px 0 -2.5px var(--shadow-hard),
-    -111px -6px 0 -2.5px var(--shadow-hard),
+    -120px -12px 0 -2.5px var(--bone-dim), -108px -12px 0 -2.5px var(--bone-dim),
+    -120px -9px 0 -2.5px var(--bone-dim), -117px -9px 0 -2.5px var(--bone-dim),
+    -114px -9px 0 -2.5px var(--bone-dim), -111px -9px 0 -2.5px var(--bone-dim),
+    -108px -9px 0 -2.5px var(--bone-dim), -117px -6px 0 -2.5px var(--bone-dim),
+    -111px -6px 0 -2.5px var(--bone-dim),
     /* bat 2 */
-    -168px 24px 0 -2.5px var(--shadow-hard), -156px 24px 0 -2.5px var(--shadow-hard),
-    -168px 27px 0 -2.5px var(--shadow-hard), -165px 27px 0 -2.5px var(--shadow-hard),
-    -162px 27px 0 -2.5px var(--shadow-hard), -159px 27px 0 -2.5px var(--shadow-hard),
-    -156px 27px 0 -2.5px var(--shadow-hard), -165px 30px 0 -2.5px var(--shadow-hard),
-    -159px 30px 0 -2.5px var(--shadow-hard),
+    -168px 24px 0 -2.5px var(--bone-dim), -156px 24px 0 -2.5px var(--bone-dim),
+    -168px 27px 0 -2.5px var(--bone-dim), -165px 27px 0 -2.5px var(--bone-dim),
+    -162px 27px 0 -2.5px var(--bone-dim), -159px 27px 0 -2.5px var(--bone-dim),
+    -156px 27px 0 -2.5px var(--bone-dim), -165px 30px 0 -2.5px var(--bone-dim),
+    -159px 30px 0 -2.5px var(--bone-dim),
     /* bat 3 */
-    -84px 48px 0 -2.5px var(--shadow-hard), -72px 48px 0 -2.5px var(--shadow-hard),
-    -84px 51px 0 -2.5px var(--shadow-hard), -81px 51px 0 -2.5px var(--shadow-hard),
-    -78px 51px 0 -2.5px var(--shadow-hard), -75px 51px 0 -2.5px var(--shadow-hard),
-    -72px 51px 0 -2.5px var(--shadow-hard), -81px 54px 0 -2.5px var(--shadow-hard),
-    -75px 54px 0 -2.5px var(--shadow-hard),
+    -84px 48px 0 -2.5px var(--bone-dim), -72px 48px 0 -2.5px var(--bone-dim),
+    -84px 51px 0 -2.5px var(--bone-dim), -81px 51px 0 -2.5px var(--bone-dim),
+    -78px 51px 0 -2.5px var(--bone-dim), -75px 51px 0 -2.5px var(--bone-dim),
+    -72px 51px 0 -2.5px var(--bone-dim), -81px 54px 0 -2.5px var(--bone-dim),
+    -75px 54px 0 -2.5px var(--bone-dim),
+    /* hard glow band 1 (wall-light), 8px wider each side, then band 2 (wall) */
+    -16px 10px 0 20px var(--wall-light), 0 10px 0 20px var(--wall-light),
+    -8px 2px 0 20px var(--wall-light), -8px 18px 0 20px var(--wall-light),
+    -8px 10px 0 24px var(--wall-light),
+    -16px 10px 0 28px var(--wall), 0 10px 0 28px var(--wall),
+    -8px 2px 0 28px var(--wall), -8px 18px 0 28px var(--wall),
+    -8px 10px 0 32px var(--wall),
     var(--tombs);
 }
 

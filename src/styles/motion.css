@@ -150,15 +150,25 @@
    repeats the moon, then the three bats. Wings up, wings down, wings up, wings
    down, drifting 6px right and back. 6s loop, hard steps, never a strobe. */
 .room-fit::after {
-  --h: var(--shadow-hard);
+  --h: var(--bone-dim);
   --b: 0 -2.5px var(--h);
+  /* Octagon moon with two hard glow bands, same as pages.css (craters on top). */
+  --moon:
+    -18px 20px 0 -2px var(--bone-dim),
+    -16px 10px 0 12px var(--bone), 0 10px 0 12px var(--bone),
+    -8px 2px 0 12px var(--bone), -8px 18px 0 12px var(--bone), -8px 10px 0 16px var(--bone),
+    -16px 10px 0 20px var(--wall-light), 0 10px 0 20px var(--wall-light),
+    -8px 2px 0 20px var(--wall-light), -8px 18px 0 20px var(--wall-light),
+    -8px 10px 0 24px var(--wall-light),
+    -16px 10px 0 28px var(--wall), 0 10px 0 28px var(--wall),
+    -8px 2px 0 28px var(--wall), -8px 18px 0 28px var(--wall), -8px 10px 0 32px var(--wall);
   animation: bats-flap 6s steps(1) infinite;
 }
 
 @keyframes bats-flap {
   0%, 100% {
     box-shadow:
-      -18px 20px 0 -2px var(--bone-dim), -8px 10px 0 20px var(--bone),
+      var(--moon),
       -120px -12px var(--b), -108px -12px var(--b), -120px -9px var(--b), -117px -9px var(--b),
       -114px -9px var(--b), -111px -9px var(--b), -108px -9px var(--b), -117px -6px var(--b),
       -111px -6px var(--b),
@@ -172,7 +182,7 @@
   }
   25%, 75% {
     box-shadow:
-      -18px 20px 0 -2px var(--bone-dim), -8px 10px 0 20px var(--bone),
+      var(--moon),
       -117px -6px var(--b), -105px -6px var(--b), -117px -9px var(--b), -114px -9px var(--b),
       -111px -9px var(--b), -108px -9px var(--b), -105px -9px var(--b), -114px -6px var(--b),
       -108px -6px var(--b),
@@ -186,7 +196,7 @@
   }
   50% {
     box-shadow:
-      -18px 20px 0 -2px var(--bone-dim), -8px 10px 0 20px var(--bone),
+      var(--moon),
       -114px -12px var(--b), -102px -12px var(--b), -114px -9px var(--b), -111px -9px var(--b),
       -108px -9px var(--b), -105px -9px var(--b), -102px -9px var(--b), -111px -6px var(--b),
       -105px -6px var(--b),
