@@ -249,21 +249,32 @@
     73cqw 70cqh 0 var(--wall-light), 82cqw 88cqh 0 var(--bone-dim), 91cqw 62cqh 0 var(--wall-light),
     96cqw 78cqh 0 var(--bone-dim), 5cqw 90cqh 0 var(--wall-light), 15cqw 80cqh 0 var(--bone-dim),
     25cqw 94cqh 0 var(--wall-light), 35cqw 86cqh 0 var(--bone-dim), 45cqw 92cqh 0 var(--wall-light),
-    60cqw 95cqh 0 var(--bone-dim), 70cqw 45cqh 0 var(--wall-light), 4cqw 6cqh 0 var(--bone-dim);
+    60cqw 95cqh 0 var(--bone-dim), 70cqw 45cqh 0 var(--wall-light), 4cqw 6cqh 0 var(--bone-dim),
+    10cqw 30cqh 0 var(--wall-light), 33cqw 40cqh 0 var(--bone-dim), 52cqw 20cqh 0 var(--wall-light),
+    78cqw 52cqh 0 var(--bone-dim), 88cqw 74cqh 0 var(--wall-light), 12cqw 68cqh 0 var(--bone-dim),
+    42cqw 78cqh 0 var(--wall-light), 67cqw 90cqh 0 var(--bone-dim), 2cqw 60cqh 0 var(--wall-light),
+    57cqw 45cqh 0 var(--bone-dim), 24cqw 14cqh 0 var(--wall-light), 98cqw 92cqh 0 var(--bone-dim),
+    /* bright stars: 3px plus 1.5px spread each side = 6px */
+    9cqw 12cqh 1.5px var(--bone), 36cqw 6cqh 1.5px var(--bone), 62cqw 36cqh 1.5px var(--bone),
+    89cqw 50cqh 1.5px var(--bone), 20cqw 46cqh 1.5px var(--bone), 48cqw 56cqh 1.5px var(--bone),
+    76cqw 80cqh 1.5px var(--bone), 30cqw 90cqh 1.5px var(--bone);
 }
 
-/* Moon: a 24px bone square. The 8px crater is the element, the moon is its shadow. */
+/* Moon: a 48px bone square. The 8px crater is the element; the 4px crater and
+   the moon are its shadows (craters first, so they paint on top). */
 .room-fit::after {
   content: '';
   position: absolute;
-  top: calc(var(--space) * 2);
-  right: calc(var(--space) * 3);
+  top: 26px;
+  right: 36px;
   z-index: -1;
   width: 8px;
   height: 8px;
   pointer-events: none;
   background: var(--bone-dim);
-  box-shadow: 4px -4px 0 8px var(--bone);
+  box-shadow:
+    -18px 20px 0 -2px var(--bone-dim),
+    -8px 10px 0 20px var(--bone);
 }
 
 /* Phones: a short strip, so Start session stays on the first screen. */
