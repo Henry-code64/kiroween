@@ -1,6 +1,6 @@
 # Study Slime
 
-A Halloween-themed study timer with a pixel-art slime pet (Kiroween 2026, Frankenstein category). The pet lives in an isometric corner room. While you study, your webcam feeds a Teachable Machine model that runs in the browser and checks whether you are focused. Focused time earns coins and EXP, which you spend in the Shop on food, furniture and clothes for the pet. Progress is saved in your browser; optional email and password sign-in also saves it online. Webcam video never leaves your device.
+An interactive study timer with a pixel-art slime pet (Kiroween 2026, Frankenstein category). The pet lives in an isometric corner room. While you study, your webcam feeds a Teachable Machine model that runs in the browser and checks whether you are focused. Focused time earns coins and accessories, which you spend in the Shop for furniture to decorate the slime room. Progress is saved in your browser; optional email and password sign-in also saves it online. Webcam video never leaves your device.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ For judges and the demo video. Open the site with `?demo` in the address, for ex
 
 Without `?demo` the app behaves as usual.
 
-## Desktop version (optional, work in progress)
+## Desktop version (optional)
 
 The website needs no install. The desktop app is a **companion** to it: the website in your normal browser stays the brain (timer, rewards, shop, save data) and the desktop app only shows the slime roaming across your desktop and a miniature of your room in the bottom-right corner. The desktop app never loads the website and never uses the camera. Windows and macOS only.
 
