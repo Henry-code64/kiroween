@@ -59,6 +59,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import threading
 import time
@@ -162,9 +164,10 @@ class Run:
             time.sleep(30)
             code, raw = sh(cmd, self.cwd, AGENT_TIMEOUT_S)
         raw = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", raw)
-        self.n += 1
-        Run.total += 1
-        (self.dir / f"{self.n:02d}-{agent}.txt").write_text(raw)
+        with LOCK:  # the reviewer and tester can finish at the same time
+            self.n += 1
+            Run.total += 1
+            (self.dir / f"{self.n:02d}-{agent}.txt").write_text(raw)
         text = "\n".join(x for x in raw.splitlines() if not re.match(r"\[(tool|denied|INFO)\]", x)).strip()
         ok = code == 0 and bool(text) and (verdict(text) if judge else True)
         self.log(step or agent, ok, round_, raw.count("[denied]"))
@@ -186,6 +189,9 @@ class Run:
         return sh(["git", "diff", "HEAD"], self.cwd)[1]
 
 
+LOCK = threading.Lock()
+
+
 def logic_changed(cwd):
     """True when the change touches app code a test can check: .ts or .tsx under src/ that is not itself a test."""
     names = sh(["git", "diff", "--name-only", "HEAD"], cwd)[1].split()
@@ -196,6 +202,7 @@ def build_loop(run):
     feedback = ""
     history = []
     for r in range(1, MAX_ROUNDS + 1):
+        tested = False
         fix = f"\n\nFix these problems from the last round first:\n{feedback}" if feedback else ""
         ok, said = run.kiro(run.agent, f"Task: {run.task}{fix}\n\nEnd with the files you changed.", r)
         diff = run.diff()
@@ -205,12 +212,18 @@ def build_loop(run):
             feedback = run.checks(r)
         if not feedback:
             shown = diff[:60000] + ("\n[diff cut here, read the files for the rest]" if len(diff) > 60000 else "")
-            ok, said = run.kiro("reviewer", f"Review this change for: {run.task}\n\n{shown}", r, judge=True)
-            feedback = "" if ok else f"Reviewer:\n{said[-5000:]}"
-        if not feedback and not logic_changed(run.cwd):
-            print("Only styles, art or text changed, so the tester is skipped.", flush=True)
-        elif not feedback:
-            ok, said = run.kiro("tester", f"Test this work against its spec: {run.task}. Add at most 3 tests, only for logic that could break unseen (rules, timing, state, saves). Never test CSS text, markup text or copy, and never repeat what an existing test covers. The script runs npm test and npm run build after you. FAIL only for a requirement that is not met.", r, judge=True)
+            review = lambda: run.kiro("reviewer", f"Review this change for: {run.task}\n\n{shown}", r, judge=True)
+            test = lambda: run.kiro("tester", f"Test this work against its spec: {run.task}. Add at most 3 tests, only for logic that could break unseen (rules, timing, state, saves). Never test CSS text, markup text or copy, and never repeat what an existing test covers. The script runs npm test and npm run build after you. FAIL only for a requirement that is not met.", r, judge=True)
+            tested = logic_changed(run.cwd)
+            if tested:  # the reviewer only reads, so the tester can write tests at the same time
+                with ThreadPoolExecutor(2) as pool:
+                    rev, tst = pool.submit(review), pool.submit(test)
+                    (rok, rsaid), (ok, said) = rev.result(), tst.result()
+            else:
+                print("Only styles, art or text changed, so the tester is skipped.", flush=True)
+                (rok, rsaid), (ok, said) = review(), (True, "")
+            feedback = "" if rok else f"Reviewer:\n{rsaid[-5000:]}"
+        if not feedback and tested:
             broken = run.checks(r)
             if ok and broken:  # the builder's work passed these checks before the tester wrote, so the new tests are the first suspect
                 ok, said = run.kiro("tester", f"The checks passed before you added tests and fail now. Repair only the tests you just wrote, and never weaken an older test. If the app is wrong, change nothing and FAIL. Task: {run.task}\n\n{broken}", r, judge=True)
