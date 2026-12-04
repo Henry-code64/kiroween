@@ -14,3 +14,7 @@ desktop/web-dist
 !.env.example
 graphify-out/
 .kiro/workflow-output/
+
+# Licensed furniture art: kept locally, never committed (see README)
+src/assets/cozy/props/
+cozy-interiors-pack/
