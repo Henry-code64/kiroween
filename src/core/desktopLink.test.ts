@@ -281,3 +281,13 @@ describe('parseSavedRoom', () => {
     expect(parseSavedRoom(JSON.stringify({ ...room, placed: [{ id: 'x', x: 0, y: 0, rot: 5 }] }))).toBeNull()
   })
 })
+
+describe('angry from the camera', () => {
+  const base = { focus: { status: 'lookingAway' as const, updatedAtMs: 0 }, webcam: 'granted' as const }
+  it('sends angry only while studying', () => {
+    const studying = { ...initTimer(), phase: 'study' as const, endsAtMs: 1_000_000, paused: false }
+    expect(buildSnapshot(studying, { ...base, angry: true }).pet.state).toBe('angry')
+    expect(buildSnapshot(studying, { ...base, angry: false }).pet.state).toBe('study')
+    expect(buildSnapshot(initTimer(), { ...base, angry: true }).pet.state).not.toBe('angry')
+  })
+})

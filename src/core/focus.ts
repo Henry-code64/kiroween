@@ -35,12 +35,16 @@ export function labelToFocus(label: string): FocusState | null {
  */
 export function readFrame(predictions: readonly Prediction[], poseScore: number | null): FocusState | null {
   if (poseScore === null || !Number.isFinite(poseScore) || poseScore < AWAY_POSE_SCORE) return 'away'
-  let best: Prediction | null = null
+  // The model has five "studying" labels and one "distracted": add up each state's labels, or a
+  // clearly studying player whose confidence is spread over several study labels never counts.
+  const total = new Map<FocusState, number>()
   for (const p of predictions) {
-    if (Number.isFinite(p.probability) && (best === null || p.probability > best.probability)) best = p
+    const state = labelToFocus(p.className)
+    if (state && Number.isFinite(p.probability) && p.probability > 0) total.set(state, (total.get(state) ?? 0) + p.probability)
   }
-  if (best === null || best.probability < CONFIDENCE_THRESHOLD) return null
-  return labelToFocus(best.className)
+  let best: FocusState | null = null
+  for (const [state, sum] of total) if (best === null || sum > (total.get(best) ?? 0)) best = state
+  return best !== null && (total.get(best) ?? 0) >= CONFIDENCE_THRESHOLD ? best : null
 }
 
 export interface FocusTracker {
