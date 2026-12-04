@@ -163,7 +163,8 @@ export function TimerPanel({
               </Button>
             ))}
             <Button aria-pressed={custom || !isPreset} onClick={openCustom}>
-              Custom
+              <span>Custom</span>
+              <span className="preset__sub">set study and break</span>
             </Button>
           </div>
         )}
@@ -180,16 +181,20 @@ export function TimerPanel({
             listRef={breakRef}
           />
         ) : showPresets && !custom && (
-          <MinutesWheel
-            key="study"
-            value={timer.studyMinutes}
-            min={MIN_MINUTES}
-            max={MAX_MINUTES}
-            label="Study minutes"
-            disabled={!idle}
-            onChange={(m) => dispatch({ type: 'setStudyMinutes', minutes: m })}
-            listRef={studyRef}
-          />
+          <>
+            <span className="timer__wheel-label" aria-hidden="true">Minutes</span>
+            <p className="small muted">Scroll the wheel to set minutes</p>
+            <MinutesWheel
+              key="study"
+              value={timer.studyMinutes}
+              min={MIN_MINUTES}
+              max={MAX_MINUTES}
+              label="Study minutes"
+              disabled={!idle}
+              onChange={(m) => dispatch({ type: 'setStudyMinutes', minutes: m })}
+              listRef={studyRef}
+            />
+          </>
         )}
         {showCustom && startBlock}
         {showCustom && (
