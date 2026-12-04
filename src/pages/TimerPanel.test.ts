@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -6,160 +8,254 @@ import type { TimerState } from '../core/timer'
 import { TimerPanel } from './TimerPanel'
 import type { TimerController } from './useTimer'
 
-function controller(patch: Partial<TimerState>): TimerController {
-  const timer = { ...initTimer(), ...patch }
-  return { timer, dispatch: () => {}, nowMs: 0, remainingSec: 1500, finishCount: 0 }
+function html(over: Partial<TimerState> = {}, initialCustom?: boolean, study = 25, rest = 5): string {
+  const timer = { ...initTimer(study, rest), ...over }
+  const controller = {
+    timer,
+    dispatch: () => {},
+    nowMs: 0,
+    remainingSec: timer.studyMinutes * 60,
+    finishCount: 0,
+  } as TimerController
+  return renderToStaticMarkup(createElement(TimerPanel, { timer: controller, initialCustom }))
 }
 
-function render(patch: Partial<TimerState>, firstVisit?: boolean): string {
-  return renderToStaticMarkup(createElement(TimerPanel, { timer: controller(patch), firstVisit }))
+const listboxes = (h: string) => [...h.matchAll(/role="listbox"/g)].length
+const label = (h: string, l: string) => h.includes(`aria-label="${l}"`)
+/** aria-pressed value of the button whose text starts with `text`. */
+function pressed(h: string, text: string): string | undefined {
+  const buttons = [...h.matchAll(/<button[^>]*>.*?<\/button>/g)].map((m) => m[0])
+  const b = buttons.find((x) => x.replace(/<[^>]+>/g, '').startsWith(text))
+  return b?.match(/aria-pressed="(true|false)"/)?.[1]
 }
 
-const study: Partial<TimerState> = { phase: 'study', endsAtMs: 1000 }
-const paused: Partial<TimerState> = { phase: 'study', paused: true, pausedRemainingSec: 600 }
-const onBreak: Partial<TimerState> = { phase: 'break', endsAtMs: 1000 }
-const choice: Partial<TimerState> = { breakPending: true }
+describe('TimerPanel Custom view (R1, R6)', () => {
+  const h = html({}, true)
 
-describe('TimerPanel', () => {
-  it('idle shows presets, Custom, the study wheel and Start session', () => {
-    const html = render({})
-    expect(html).toContain('class="presets"')
-    expect(html).toContain('Custom')
-    expect(html).toContain('role="listbox"')
-    expect(html).toContain('Study minutes')
-    expect(html).toContain('Start session')
-    expect(html).toContain('data-phase="idle"')
-    expect(html).not.toContain('timer__status')
+  it('shows two listboxes named Study minutes and Break minutes', () => {
+    expect(listboxes(h)).toBe(2)
+    expect(label(h, 'Study minutes')).toBe(true)
+    expect(label(h, 'Break minutes')).toBe(true)
   })
 
-  it('a running study session has no presets and no wheel', () => {
-    const html = render(study)
-    expect(html).not.toContain('class="presets"')
-    expect(html).not.toContain('Custom')
-    expect(html).not.toContain('role="listbox"')
-    expect(html).toContain('data-phase="study"')
-    expect(html).not.toContain('data-paused')
-    expect(html).toContain('Studying')
-    expect(html).toContain('Pause session')
-    expect(html).toContain('Stop session')
+  it('shows both visible labels', () => {
+    expect(h).toContain('>Study minutes</span>')
+    expect(h).toContain('>Break minutes</span>')
   })
 
-  it('paused study sets data-paused and shows Paused and Resume', () => {
-    const html = render(paused)
-    expect(html).toContain('data-paused')
-    expect(html).toContain('Paused')
-    expect(html).toContain('Resume session')
-    expect(html).not.toContain('role="listbox"')
+  it('makes both wheels reachable with Tab', () => {
+    expect([...h.matchAll(/role="listbox"[^>]*tabindex="0"|tabindex="0"[^>]*role="listbox"/g)]).toHaveLength(2)
   })
 
-  it('break shows the Break word and break buttons', () => {
-    const html = render(onBreak)
-    expect(html).toContain('data-phase="break"')
-    expect(html).toContain('>Break<')
-    expect(html).toContain('Pause break')
-    expect(html).toContain('Stop break')
-    expect(html).not.toContain('class="presets"')
-    expect(html).not.toContain('role="listbox"')
+  it('puts Start session before both wheels, study before break', () => {
+    const start = h.indexOf('Start session')
+    const study = h.indexOf('aria-label="Study minutes"')
+    const brk = h.indexOf('aria-label="Break minutes"')
+    expect(start).toBeGreaterThan(-1)
+    expect(start).toBeLessThan(study)
+    expect(study).toBeLessThan(brk)
   })
 
-  it('break choice shows only the break wheel and its buttons', () => {
-    const html = render(choice)
-    expect(html).not.toContain('class="presets"')
-    expect(html).not.toContain('Custom')
-    expect(html).toContain('role="listbox"')
-    expect(html).toContain('Break minutes')
-    expect(html).not.toContain('Study minutes')
-    expect(html).toContain('Start break')
-    expect(html).toContain('Skip break')
-    expect(html).toContain('Session done. Choose your break time.')
+  it('marks the side column data-custom, uses compact wheels and the custom hint', () => {
+    expect(h).toMatch(/class="timer__side" data-custom=""/)
+    expect([...h.matchAll(/wheel--compact/g)]).toHaveLength(2)
+    expect(h).toContain('timer__wheels')
+    expect(h).toContain('Scroll each wheel to set study and break minutes.')
   })
 
-  it('idle hint depends on firstVisit', () => {
-    expect(render({})).toContain('Pick a preset or scroll the minutes.')
-    expect(render({}, false)).not.toContain('Study for a set time')
-    const first = render({}, true)
-    expect(first).toContain('Study for a set time to earn coins. Spend them in the Shop on things for your slime.')
-    expect(first).not.toContain('Pick a preset or scroll')
+  it('keeps readout, presets and Custom', () => {
+    expect(h).toContain('timer__readout')
+    expect(h).toContain('25 / 5')
+    expect(h).toContain('55 / 15')
+    expect(pressed(h, 'Custom')).toBe('true')
+  })
+})
+
+describe('TimerPanel preset view (R3)', () => {
+  it('shows one study wheel, no data-custom, when a preset was chosen', () => {
+    const h = html({}, false)
+    expect(listboxes(h)).toBe(1)
+    expect(label(h, 'Study minutes')).toBe(true)
+    expect(h).not.toContain('data-custom')
+    expect(h).not.toContain('wheel--compact')
   })
 
-  it('paused break shows Paused, Resume break and Stop break', () => {
-    const html = render({ phase: 'break', paused: true, pausedRemainingSec: 100 })
-    expect(html).toContain('data-phase="break"')
-    expect(html).toContain('data-paused')
-    expect(html).toContain('Resume break')
-    expect(html).toContain('Stop break')
-    expect(html).not.toContain('role="listbox"')
+  it('Custom open at 25/5: Custom pressed, 25/5 not', () => {
+    const h = html({}, true)
+    expect(pressed(h, 'Custom')).toBe('true')
+    expect(pressed(h, '25 / 5')).toBe('false')
+    expect(pressed(h, '55 / 15')).toBe('false')
   })
 
-  it('idle and break choice do not set data-paused', () => {
-    expect(render({})).not.toContain('data-paused')
-    expect(render(choice)).not.toContain('data-paused')
-    expect(render(onBreak)).not.toContain('data-paused')
+  it('Custom closed at 25/5: 25/5 pressed, Custom not', () => {
+    const h = html({}, false)
+    expect(pressed(h, 'Custom')).toBe('false')
+    expect(pressed(h, '25 / 5')).toBe('true')
+    expect(pressed(h, '55 / 15')).toBe('false')
   })
 
-  it('status word is a role=status element between the title and the readout', () => {
-    const html = render(study)
-    const title = html.indexOf('id="timer-title"')
-    const status = html.indexOf('class="timer__status"')
-    const readout = html.indexOf('class="timer__readout"')
-    expect(title).toBeGreaterThan(-1)
-    expect(status).toBeGreaterThan(title)
-    expect(readout).toBeGreaterThan(status)
-    expect(html).toMatch(/<p class="timer__status" role="status">Studying<\/p>/)
+  it('Custom closed at 55/15: 55/15 pressed only', () => {
+    const h = html({}, false, 55, 15)
+    expect(pressed(h, '55 / 15')).toBe('true')
+    expect(pressed(h, '25 / 5')).toBe('false')
+    expect(pressed(h, 'Custom')).toBe('false')
   })
 
-  it('shows exactly one status word per state', () => {
-    const words = ['Studying', 'Paused', 'Break']
-    const cases: [Partial<TimerState>, string][] = [
-      [study, 'Studying'],
-      [paused, 'Paused'],
-      [onBreak, 'Break'],
-    ]
-    for (const [patch, word] of cases) {
-      const html = render(patch)
-      const m = html.match(/<p class="timer__status" role="status">([^<]*)<\/p>/)
-      expect(m?.[1]).toBe(word)
-      expect(words).toContain(word)
-    }
+  it('Custom closed at 30/5: Custom pressed, no preset pressed', () => {
+    const h = html({}, false, 30, 5)
+    expect(pressed(h, 'Custom')).toBe('true')
+    expect(pressed(h, '25 / 5')).toBe('false')
+    expect(pressed(h, '55 / 15')).toBe('false')
   })
 
-  it('pause button comes before stop button', () => {
-    const html = render(study)
-    expect(html.indexOf('Pause session')).toBeGreaterThan(-1)
-    expect(html.indexOf('Pause session')).toBeLessThan(html.indexOf('Stop session<'))
+  it('defaults: Custom open when values match no preset, closed when they match', () => {
+    expect(listboxes(html({}, undefined, 30, 5))).toBe(2)
+    expect(listboxes(html({}, undefined, 25, 5))).toBe(1)
   })
 
-  it('the hint paragraph sits inside timer__side', () => {
-    const html = render({})
-    const side = html.indexOf('class="timer__side"')
-    const hint = html.indexOf('Pick a preset or scroll the minutes.')
-    const dialog = html.indexOf('<dialog')
-    expect(side).toBeGreaterThan(-1)
-    expect(hint).toBeGreaterThan(side)
-    expect(hint).toBeLessThan(dialog)
-    expect(html.indexOf('class="timer__main"')).toBeLessThan(side)
-    expect(html.indexOf('class="timer__main"')).toBeLessThan(html.indexOf('class="presets"'))
-    expect(html.indexOf('class="presets"')).toBeLessThan(side)
+  it('does not match a preset on only one value (25/10, 30/15)', () => {
+    expect(pressed(html({}, false, 25, 10), 'Custom')).toBe('true')
+    expect(pressed(html({}, false, 25, 10), '25 / 5')).toBe('false')
+    expect(pressed(html({}, false, 55, 5), '55 / 15')).toBe('false')
+  })
+})
+
+describe('TimerPanel break step (R4)', () => {
+  const h = html({ breakPending: true }, true)
+
+  it('shows only the Break minutes wheel, even if Custom was open', () => {
+    expect(listboxes(h)).toBe(1)
+    expect(label(h, 'Break minutes')).toBe(true)
+    expect(label(h, 'Study minutes')).toBe(false)
   })
 
-  it('firstVisit does not change the hint once a session is running', () => {
-    const html = render(study, true)
-    expect(html).not.toContain('Study for a set time')
-    expect(html).not.toContain('Pick a preset')
+  it('shows Start break and Skip break, no presets, no data-custom', () => {
+    expect(h).toContain('Start break')
+    expect(h).toContain('Skip break')
+    expect(h).not.toContain('Start session')
+    expect(h).not.toContain('class="presets"')
+    expect(h).not.toContain('data-custom')
   })
 
-  it('idle shows both presets and no Resume/Stop buttons', () => {
-    const html = render({})
-    expect(html).toContain('study / break')
-    expect(html).toContain('aria-pressed')
-    expect(html).not.toContain('Stop session<')
-    expect(html).not.toContain('Skip break')
+  it('puts the break wheel before the buttons', () => {
+    expect(h.indexOf('aria-label="Break minutes"')).toBeLessThan(h.indexOf('Start break'))
+  })
+})
+
+describe('TimerPanel running phases (R8)', () => {
+  const endsAtMs = 60_000
+  for (const [name, over] of [
+    ['study', { phase: 'study', endsAtMs }],
+    ['study paused', { phase: 'study', paused: true, pausedRemainingSec: 100 }],
+    ['break', { phase: 'break', endsAtMs }],
+    ['break paused', { phase: 'break', paused: true, pausedRemainingSec: 30 }],
+  ] as const) {
+    it(`shows no wheel while ${name}, even with initialCustom`, () => {
+      const h = html({ ...over }, true)
+      expect(listboxes(h)).toBe(0)
+      expect(h).not.toContain('data-custom')
+      expect(h).not.toContain('class="presets"')
+    })
+  }
+
+  it('shows pause and stop buttons while studying', () => {
+    const h = html({ phase: 'study', endsAtMs }, true)
+    expect(h).toContain('Pause session')
+    expect(h).toContain('Stop session')
   })
 
-  it('keeps the stop dialog copy', () => {
-    const html = render(study)
-    expect(html).toContain('Stop session?')
-    expect(html).toContain('Keep studying')
-    expect(html).toContain('Stop without coins')
+  it('keeps the stop dialog in the markup', () => {
+    expect(html({ phase: 'study', endsAtMs })).toContain('Stop without coins')
+  })
+})
+
+describe('TimerPanel webcam note and buttons sit inside the panel (P2)', () => {
+  const NOTE = 'The webcam is optional. It checks whether you are focused while you study. No video is sent or saved.'
+  const webcam = createElement(
+    'div',
+    { className: 'webcam-host' },
+    createElement('p', null, NOTE),
+    createElement('button', null, 'Set up webcam'),
+    createElement('button', null, 'Start without webcam'),
+  )
+  function withWebcam(over: Partial<TimerState> = {}, custom?: boolean): string {
+    const timer = { ...initTimer(25, 5), ...over }
+    const controller = { timer, dispatch: () => {}, nowMs: 0, remainingSec: 1500, finishCount: 0 } as TimerController
+    return renderToStaticMarkup(createElement(TimerPanel, { timer: controller, initialCustom: custom, webcam }))
+  }
+  const inPanel = (h: string) => h.slice(h.indexOf('<section'), h.lastIndexOf('</section>'))
+
+  for (const custom of [false, true]) {
+    it(`puts the note and both buttons inside the panel right after Start session (custom=${custom})`, () => {
+      const h = withWebcam({}, custom)
+      const panel = inPanel(h)
+      const start = panel.indexOf('Start session')
+      expect(start).toBeGreaterThan(-1)
+      for (const t of [NOTE, 'Set up webcam', 'Start without webcam']) {
+        expect(panel.indexOf(t), t).toBeGreaterThan(start)
+      }
+      // Nothing but the start button's own wrapper sits between Start session and the webcam block.
+      const between = panel.slice(start, panel.indexOf('webcam-host'))
+      expect(between).not.toContain('listbox')
+      expect(between).not.toContain('<h2')
+    })
+  }
+
+  it('keeps the webcam block still visible while a session runs', () => {
+    expect(inPanel(withWebcam({ phase: 'study', endsAtMs: 60_000 }))).toContain('Start without webcam')
+  })
+
+  it('renders fine with no webcam prop', () => {
+    expect(html()).toContain('Start session')
+  })
+})
+
+describe('Home wires the webcam into the timer panel (P2)', () => {
+  const read = (f: string) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
+  const home = read('./Home.tsx')
+
+  it('passes WebcamHost to TimerPanel as the webcam prop', () => {
+    expect(home).toMatch(/<TimerPanel[^>]*webcam=\{<WebcamHost host=\{webcamHost\} \/>\}/)
+  })
+
+  it('does not render a second WebcamHost outside the panel unless editing', () => {
+    expect(home.match(/<WebcamHost/g)).toHaveLength(2)
+    expect(home).toContain('{editing && <WebcamHost host={webcamHost} />}')
+  })
+
+  it('keeps the note wording and both button labels', () => {
+    const parts = read('./HomeParts.tsx')
+    expect(parts).toContain('The webcam is optional. It checks whether you are focused while you study. No video is sent or saved.')
+    const cam = read('../room/WebcamPanel.tsx')
+    expect(cam).toContain('Set up webcam')
+    expect(cam).toContain('Start without webcam')
+  })
+})
+
+describe('TimerPanel ids (R7)', () => {
+  const h = html({}, true)
+  const ids = [...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])
+
+  it('has no duplicate ids', () => {
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('prefixes option ids per wheel', () => {
+    expect(ids).toContain('study-wheel-25')
+    expect(ids).toContain('break-wheel-5')
+  })
+
+  it('points each aria-activedescendant at exactly one option', () => {
+    const refs = [...h.matchAll(/aria-activedescendant="([^"]+)"/g)].map((m) => m[1])
+    expect(refs).toEqual(['study-wheel-25', 'break-wheel-5'])
+    for (const r of refs) expect(ids.filter((i) => i === r)).toHaveLength(1)
+  })
+
+  it('study wheel ids stay unique at the limits', () => {
+    const e = html({}, true, 120, 60)
+    const all = [...e.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])
+    expect(new Set(all).size).toBe(all.length)
+    expect(e).toContain('aria-activedescendant="study-wheel-120"')
+    expect(e).toContain('aria-activedescendant="break-wheel-60"')
   })
 })

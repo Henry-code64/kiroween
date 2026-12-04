@@ -55,4 +55,17 @@ describe('stepTrip', () => {
     expect(tripScale({ phase: 'inside', progress: 0 })).toBe(MINI_SCALE)
     expect(tripPath({ phase: 'entering', progress: 0.4 })).toBeCloseTo(1)
   })
+
+  it('uses literal scales: 1 outside, 0.25 inside and at entering 0.4, between in the middle (R2)', () => {
+    expect(tripScale({ phase: 'outside', progress: 0 })).toBe(1)
+    expect(tripScale({ phase: 'inside', progress: 0 })).toBe(0.25)
+    expect(tripScale({ phase: 'entering', progress: 0.4 })).toBeCloseTo(0.25, 10)
+    const mid = tripScale({ phase: 'entering', progress: 0.2 })
+    expect(mid).toBeGreaterThan(0.25)
+    expect(mid).toBeLessThan(1)
+    expect(mid).toBeCloseTo(0.625, 10)
+    const midLeave = tripScale({ phase: 'leaving', progress: 0.8 })
+    expect(midLeave).toBeGreaterThan(0.25)
+    expect(midLeave).toBeLessThan(1)
+  })
 })

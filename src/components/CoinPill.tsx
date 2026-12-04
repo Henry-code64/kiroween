@@ -40,7 +40,7 @@ export function CoinPill({ amount }: { amount: number }) {
   return (
     <span className="coin-pill">
       <CoinIcon />
-      <span>{amount} coins</span>
+      <span>{amount === 1 ? '1 coin' : `${amount} coins`}</span>
     </span>
   )
 }

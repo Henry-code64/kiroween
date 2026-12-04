@@ -25,6 +25,19 @@ The app works without this. To turn on email and password sign-in with [Supabase
 3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Never use the secret or `service_role` key.
 
 For a deployed site, set the same two variables in the host's settings and redeploy.
+## Demo Mode
+
+For judges and the demo video. Open the site with `?demo` in the address, for example `http://localhost:5173/?demo`.
+
+- Study timer and breaks run 6 times faster (a 25 minute session ends in about 4 minutes).
+- The slime turns angry after about 5 seconds of looking away or being away.
+- A "Demo Mode" label shows on Home and Shop.
+- Progress is saved under its own key (`studySlime.demo.save`). Your normal save is never read or changed.
+- Sign-in is hidden and nothing is sent to Supabase. The desktop launch button is hidden.
+- The camera works the same: it asks first, offers "Start without webcam", and video never leaves your device.
+- Add `&dev` (`?demo&dev`) to get the "Add 100 coins" button in the Shop.
+
+Without `?demo` the app behaves as usual.
 
 ## Desktop version (optional, work in progress)
 

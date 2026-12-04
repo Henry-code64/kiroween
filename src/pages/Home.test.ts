@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
@@ -9,7 +9,14 @@ describe('Home.tsx source', () => {
     expect(src.match(/<h1/g)?.length).toBe(1)
     expect(src).toContain("Your slime's room")
     expect(src).toContain('visually-hidden')
-    expect(src).toContain('<main id="main" className="home">')
+    expect(src).toContain('<main id="main" className="home" data-shake={shaking ? \'\' : undefined}>')
+  })
+
+  it('wires the angry alert: hook after mood, shake attribute on .home only', () => {
+    expect(src).toContain("import { useAngryAlert } from './useAngryAlert'")
+    expect(src).toContain("const { shaking } = useAngryAlert(mood === 'angry', studying)")
+    expect(src.indexOf('useAngryAlert(')).toBeGreaterThan(src.indexOf('const mood ='))
+    expect(src.match(/data-shake/g)?.length).toBe(1)
   })
 
   it('orders RoomCanvas, TimerPanel, WebcamSlot', () => {
@@ -40,6 +47,35 @@ describe('Home.tsx source', () => {
     expect(src).toContain('Session done! +${reaction.earned} ${reaction.earned === 1 ? \'coin\' : \'coins\'}. ')
     expect(src).toContain('You unlocked: ')
     expect(src).toContain('You have every accessory.')
+  })
+
+  it('mounts the rift: useRift on the timer phase, props to RoomCanvas', () => {
+    expect(src).toContain('useRift(timer.timer.phase)')
+    expect(src).toContain('riftKey=')
+    expect(src).toContain('onRiftEnd={clearRift}')
+  })
+
+  it('RoomCanvas renders a hidden, unfocusable rift only when riftKey > 0', () => {
+    const room = readFileSync(fileURLToPath(new URL('../room/RoomCanvas.tsx', import.meta.url)), 'utf8')
+    const start = room.indexOf('className="rift"')
+    expect(start).toBeGreaterThan(-1)
+    const tag = room.slice(room.lastIndexOf('<div', start), room.indexOf('>', start) + 1)
+    expect(tag).toContain('aria-hidden="true"')
+    expect(tag).not.toContain('tabIndex')
+    expect(tag).not.toContain('role')
+    expect(room).toContain('riftKey > 0')
+    expect(room).toContain('<span className="rift__rim" onAnimationEnd={onRiftEnd} />')
+    expect(room).toContain('<span className="rift__core" />')
+    expect(room.indexOf('<canvas')).toBeLessThan(start)
+    expect(start).toBeLessThan(room.indexOf('{slimeOut ? ('))
+  })
+
+  it('uses useRift in Home.tsx only', () => {
+    const dir = fileURLToPath(new URL('.', import.meta.url))
+    for (const f of readdirSync(dir)) {
+      if (!/\.tsx?$/.test(f) || /\.test\.|^useRift\.ts$|^Home\.tsx$/.test(f)) continue
+      expect(readFileSync(dir + f, 'utf8'), f).not.toContain('useRift')
+    }
   })
 
   it('passes firstVisit and onDone', () => {

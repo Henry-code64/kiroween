@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 import { formatTime, MAX_BREAK_MINUTES, MAX_MINUTES, MIN_BREAK_MINUTES, MIN_MINUTES } from '../core/timer'
@@ -30,11 +31,18 @@ function statusLine(phase: string, paused: boolean, breakPending: boolean, first
 export function TimerPanel({
   timer: { timer, dispatch, remainingSec },
   firstVisit = false,
+  initialCustom,
+  webcam,
 }: {
   timer: TimerController
   firstVisit?: boolean
+  initialCustom?: boolean
+  /** Webcam note and buttons, shown in the panel right under the start button. */
+  webcam?: ReactNode
 }) {
-  const listRef = useRef<HTMLDivElement>(null)
+  const studyRef = useRef<HTMLDivElement>(null)
+  const breakRef = useRef<HTMLDivElement>(null)
+  const focusStudy = useRef(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [confirming, setConfirming] = useState(false)
   const resumeOnCancel = useRef(false)
@@ -43,6 +51,23 @@ export function TimerPanel({
   const showPresets = idle && !timer.breakPending
   const noun = onBreak ? 'break' : 'session'
   const isPreset = PRESETS.some((p) => p.study === timer.studyMinutes && p.rest === timer.breakMinutes)
+  const [custom, setCustom] = useState(initialCustom ?? !isPreset)
+  const showCustom = showPresets && custom
+  // The study wheel is a new element when Custom opens, so focus it after the render.
+  useEffect(() => {
+    if (custom && focusStudy.current) {
+      focusStudy.current = false
+      studyRef.current?.focus()
+    }
+  }, [custom])
+  const openCustom = () => {
+    if (showCustom) {
+      studyRef.current?.focus()
+      return
+    }
+    focusStudy.current = true
+    setCustom(true)
+  }
 
   const studying = timer.phase === 'study'
   const stopRef = useRef<HTMLButtonElement>(null)
@@ -84,6 +109,28 @@ export function TimerPanel({
     setConfirming(false)
     dispatch({ type: 'stop' })
   }
+  const startBlock = (
+    <>
+    <div className="timer__start">
+      {idle ? (
+        <>
+          <Button ref={startRef} variant="primary" onClick={() => dispatch({ type: 'start' })}>
+            {timer.breakPending ? 'Start break' : 'Start session'}
+          </Button>
+          {timer.breakPending && <Button onClick={() => dispatch({ type: 'stop' })}>Skip break</Button>}
+        </>
+      ) : (
+        <>
+          <Button variant="primary" onClick={() => dispatch({ type: timer.paused ? 'resume' : 'pause' })}>
+            {timer.paused ? `Resume ${noun}` : `Pause ${noun}`}
+          </Button>
+          <Button ref={stopRef} onClick={studying ? askToStop : () => dispatch({ type: 'stop' })}>{`Stop ${noun}`}</Button>
+        </>
+      )}
+    </div>
+    {webcam}
+    </>
+  )
   return (
     <Panel
       as="section"
@@ -105,20 +152,24 @@ export function TimerPanel({
             {PRESETS.map((p) => (
               <Button
                 key={p.study}
-                aria-pressed={timer.studyMinutes === p.study && timer.breakMinutes === p.rest}
-                onClick={() => dispatch({ type: 'preset', studyMinutes: p.study, breakMinutes: p.rest })}
+                aria-pressed={!custom && timer.studyMinutes === p.study && timer.breakMinutes === p.rest}
+                onClick={() => {
+                  setCustom(false)
+                  dispatch({ type: 'preset', studyMinutes: p.study, breakMinutes: p.rest })
+                }}
               >
                 <span>{p.study} / {p.rest}</span>
                 <span className="preset__sub">study / break</span>
               </Button>
             ))}
-            <Button aria-pressed={!isPreset} onClick={() => listRef.current?.focus()}>
-              Custom
+            <Button aria-pressed={custom || !isPreset} onClick={openCustom}>
+              <span>Custom</span>
+              <span className="preset__sub">set study and break</span>
             </Button>
           </div>
         )}
       </div>
-      <div className="timer__side">
+      <div className="timer__side" data-custom={showCustom ? '' : undefined}>
         {timer.breakPending ? (
           <MinutesWheel
             key="break"
@@ -127,38 +178,61 @@ export function TimerPanel({
             max={MAX_BREAK_MINUTES}
             label="Break minutes"
             onChange={(m) => dispatch({ type: 'setBreakMinutes', minutes: m })}
-            listRef={listRef}
+            listRef={breakRef}
           />
-        ) : showPresets && (
-          <MinutesWheel
-            key="study"
-            value={timer.studyMinutes}
-            min={MIN_MINUTES}
-            max={MAX_MINUTES}
-            label="Study minutes"
-            disabled={!idle}
-            onChange={(m) => dispatch({ type: 'setStudyMinutes', minutes: m })}
-            listRef={listRef}
-          />
+        ) : showPresets && !custom && (
+          <>
+            <span className="timer__wheel-label" aria-hidden="true">Minutes</span>
+            <p className="small muted">Scroll the wheel to set minutes</p>
+            <MinutesWheel
+              key="study"
+              value={timer.studyMinutes}
+              min={MIN_MINUTES}
+              max={MAX_MINUTES}
+              label="Study minutes"
+              disabled={!idle}
+              onChange={(m) => dispatch({ type: 'setStudyMinutes', minutes: m })}
+              listRef={studyRef}
+            />
+          </>
         )}
-        <div className="timer__start">
-          {idle ? (
-            <>
-              <Button ref={startRef} variant="primary" onClick={() => dispatch({ type: 'start' })}>
-                {timer.breakPending ? 'Start break' : 'Start session'}
-              </Button>
-              {timer.breakPending && <Button onClick={() => dispatch({ type: 'stop' })}>Skip break</Button>}
-            </>
-          ) : (
-            <>
-              <Button variant="primary" onClick={() => dispatch({ type: timer.paused ? 'resume' : 'pause' })}>
-                {timer.paused ? `Resume ${noun}` : `Pause ${noun}`}
-              </Button>
-              <Button ref={stopRef} onClick={studying ? askToStop : () => dispatch({ type: 'stop' })}>{`Stop ${noun}`}</Button>
-            </>
-          )}
-        </div>
-        <p className="small muted">{statusLine(timer.phase, timer.paused, timer.breakPending, firstVisit)}</p>
+        {showCustom && startBlock}
+        {showCustom && (
+          <div className="timer__wheels">
+            <div className="timer__wheel">
+              <span className="timer__wheel-label" aria-hidden="true">Study minutes</span>
+              <MinutesWheel
+                key="custom-study"
+                value={timer.studyMinutes}
+                min={MIN_MINUTES}
+                max={MAX_MINUTES}
+                label="Study minutes"
+                idPrefix="study-wheel"
+                compact
+                onChange={(m) => dispatch({ type: 'setStudyMinutes', minutes: m })}
+                listRef={studyRef}
+              />
+            </div>
+            <div className="timer__wheel">
+              <span className="timer__wheel-label" aria-hidden="true">Break minutes</span>
+              <MinutesWheel
+                key="custom-break"
+                value={timer.breakMinutes}
+                min={MIN_BREAK_MINUTES}
+                max={MAX_BREAK_MINUTES}
+                label="Break minutes"
+                idPrefix="break-wheel"
+                compact
+                onChange={(m) => dispatch({ type: 'setBreakMinutes', minutes: m })}
+                listRef={breakRef}
+              />
+            </div>
+          </div>
+        )}
+        {!showCustom && startBlock}
+        <p className="small muted">
+          {showCustom ? 'Scroll each wheel to set study and break minutes.' : statusLine(timer.phase, timer.paused, timer.breakPending, firstVisit)}
+        </p>
       </div>
       <dialog
         ref={dialogRef}

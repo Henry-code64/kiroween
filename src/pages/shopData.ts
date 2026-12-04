@@ -10,6 +10,11 @@ export interface ShopTab {
   subs: SubCategory[]
 }
 
+/** Heading above the sub-category list (also the dropdown label at phone width). */
+export function sidebarHeading(tab: ShopTab): string {
+  return tab.id === 'furniture' ? 'Room items' : `${tab.label} types`
+}
+
 /** Tabs and sub-categories, backed by src/data/items.json (Room = "furniture", Clothes = "clothes"). */
 export const SHOP_TABS: ShopTab[] = [
   {

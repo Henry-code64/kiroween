@@ -80,6 +80,56 @@
   to   { transform: translateY(0); }
 }
 
+/* ---------- Rift: opens and closes over the room on study/break changes ---------- */
+.rift {
+  position: absolute;
+  inset: 0;
+  z-index: 1; /* under .room-tools (2), so edit buttons stay on top */
+  pointer-events: none; /* never blocks a click, key or the wheel */
+}
+
+.rift__rim,
+.rift__core {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 50% 25%, 50% 50%, 50% 75%, 50% 100%, 50% 100%, 50% 75%, 50% 50%, 50% 25%, 50% 0);
+  animation: rift-rim 720ms steps(6) both;
+}
+
+.rift__rim {
+  background: var(--wall-light);
+}
+
+.rift__core {
+  background: var(--shadow-hard);
+  animation-name: rift-core;
+}
+
+@keyframes rift-rim {
+  0%   { clip-path: polygon(50% 0, 50% 25%, 50% 50%, 50% 75%, 50% 100%, 50% 100%, 50% 75%, 50% 50%, 50% 25%, 50% 0); }
+  50%  { clip-path: polygon(8% 0, 3% 25%, 10% 50%, 4% 75%, 9% 100%, 91% 100%, 97% 75%, 90% 50%, 96% 25%, 92% 0); }
+  100% { clip-path: polygon(50% 0, 50% 25%, 50% 50%, 50% 75%, 50% 100%, 50% 100%, 50% 75%, 50% 50%, 50% 25%, 50% 0); }
+}
+
+@keyframes rift-core {
+  0%   { clip-path: polygon(50% 0, 50% 25%, 50% 50%, 50% 75%, 50% 100%, 50% 100%, 50% 75%, 50% 50%, 50% 25%, 50% 0); }
+  50%  { clip-path: polygon(14% 0, 9% 25%, 16% 50%, 10% 75%, 15% 100%, 85% 100%, 91% 75%, 84% 50%, 90% 25%, 86% 0); }
+  100% { clip-path: polygon(50% 0, 50% 25%, 50% 50%, 50% 75%, 50% 100%, 50% 100%, 50% 75%, 50% 50%, 50% 25%, 50% 0); }
+}
+
+/* ---------- Angry alert: the page content shakes once ---------- */
+.home[data-shake] {
+  animation: angry-shake 400ms steps(8) both;
+}
+
+@keyframes angry-shake {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-4px, 0); }
+  50%  { transform: translate(4px, 0); }
+  75%  { transform: translate(-2px, 0); }
+  100% { transform: translate(0, 0); }
+}
+
 /* ---------- Reduced motion: keep colour changes, drop movement ---------- */
 @media (prefers-reduced-motion: reduce) {
   .btn,
@@ -103,11 +153,16 @@
   .lunge .room-canvas,
   .card:not(.card--locked):hover .card__art,
   .stamp--land,
-  .tick-down {
+  .tick-down,
+  .home[data-shake] {
     animation: none;
   }
 
   .coin-pop {
     animation: pop-hide 0s linear 800ms forwards;
+  }
+
+  .rift {
+    display: none;
   }
 }

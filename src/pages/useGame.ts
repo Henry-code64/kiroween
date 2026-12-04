@@ -1,24 +1,36 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { gameReducer } from '../core/game'
 import type { GameAction } from '../core/game'
-import { DAMAGED_KEY, SAVE_KEY, parseSave, readSave, serializeSave } from '../core/save'
+import { saveKeysFor } from '../core/demo'
+import { parseSave, readSave, serializeSave } from '../core/save'
+import type { SaveData } from '../core/save'
+import { DEMO } from './demoMode'
 
 /** Copies an unreadable save to the first free key. The same text is never copied twice. */
-function keepDamaged(raw: string) {
+function keepDamaged(raw: string, damagedKey: string) {
   const storage = window.localStorage
   let n = 1
-  for (let old = storage.getItem(DAMAGED_KEY + n); old !== null && old !== raw; old = storage.getItem(DAMAGED_KEY + n)) n++
-  storage.setItem(DAMAGED_KEY + n, raw)
+  for (let old = storage.getItem(damagedKey + n); old !== null && old !== raw; old = storage.getItem(damagedKey + n)) n++
+  storage.setItem(damagedKey + n, raw)
 }
 
-export function load() {
+export function load(demo = DEMO) {
   try {
-    const raw = window.localStorage.getItem(SAVE_KEY)
+    const keys = saveKeysFor(demo)
+    const raw = window.localStorage.getItem(keys.save)
     // shortcut: if storage is too full for the copy, the damaged save is still replaced; upgrade if saves grow large.
-    if (raw !== null && !readSave(raw)) keepDamaged(raw)
+    if (raw !== null && !readSave(raw)) keepDamaged(raw, keys.damaged)
     return parseSave(raw)
   } catch {
     return parseSave(null) // storage blocked: play with a fresh save
+  }
+}
+
+export function persist(game: SaveData, demo = DEMO) {
+  try {
+    window.localStorage.setItem(saveKeysFor(demo).save, serializeSave(game))
+  } catch {
+    // Storage full or blocked: keep playing; progress is not saved this visit.
   }
 }
 
@@ -34,11 +46,7 @@ export function useGame() {
   }, [])
   const getLatest = useCallback(() => latest.current, [])
   useEffect(() => {
-    try {
-      window.localStorage.setItem(SAVE_KEY, serializeSave(game))
-    } catch {
-      // Storage full or blocked: keep playing; progress is not saved this visit.
-    }
+    persist(game)
   }, [game])
   return { game, dispatch, getLatest }
 }

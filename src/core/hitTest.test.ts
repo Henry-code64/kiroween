@@ -1,6 +1,61 @@
 import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
-import { hitTest, interactiveStep, INITIAL_INTERACTIVE, pointInRect, HIT_HOLD_MS, SLIME_HIT_MARGIN } from './hitTest'
+import { hitTest, interactiveStep, INITIAL_INTERACTIVE, pointInRect, HIT_HOLD_MS, SLIME_HIT_MARGIN, releaseDelay } from './hitTest'
+
+describe('releaseDelay (R10)', () => {
+  it('is null when the window is click-through', () => {
+    expect(releaseDelay(INITIAL_INTERACTIVE, 1000)).toBeNull()
+  })
+
+  it('counts down the hold time and never goes below 0', () => {
+    const s = { interactive: true, lastOverMs: 1000 }
+    expect(releaseDelay(s, 1000)).toBe(100)
+    expect(releaseDelay(s, 1060)).toBe(40)
+    expect(releaseDelay(s, 1100)).toBe(0)
+    expect(releaseDelay(s, 5000)).toBe(0)
+  })
+
+  it('accepts a custom hold time', () => {
+    expect(releaseDelay({ interactive: true, lastOverMs: 0 }, 10, 50)).toBe(40)
+  })
+
+  it('reaches 0 exactly when interactiveStep releases', () => {
+    const s = { interactive: true, lastOverMs: 1000 }
+    const now = 1000 + (releaseDelay(s, 1000) as number)
+    expect(releaseDelay(s, now)).toBe(0)
+    expect(interactiveStep(s, false, now).interactive).toBe(false)
+  })
+})
+
+describe('releaseDelay edge cases and properties (R10)', () => {
+  it('is 0 when interactive with no recorded hit', () => {
+    expect(releaseDelay({ interactive: true, lastOverMs: -Infinity }, 0)).toBe(0)
+  })
+
+  it('is 0 for a zero hold time and null when not interactive, whatever the clock', () => {
+    expect(releaseDelay({ interactive: true, lastOverMs: 500 }, 500, 0)).toBe(0)
+    expect(releaseDelay({ interactive: false, lastOverMs: 500 }, 500)).toBeNull()
+  })
+
+  it('stays within 0 and the hold time, and matches interactiveStep', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 100000 }),
+        fc.integer({ min: 0, max: 200 }),
+        fc.integer({ min: 0, max: 1000 }),
+        (last, elapsed, hold) => {
+          const s = { interactive: true, lastOverMs: last }
+          const now = last + elapsed
+          const d = releaseDelay(s, now, hold) as number
+          expect(d).toBeGreaterThanOrEqual(0)
+          expect(d).toBeLessThanOrEqual(hold)
+          // the window is released exactly when no delay is left
+          expect(interactiveStep(s, false, now, hold).interactive).toBe(d > 0)
+        },
+      ),
+    )
+  })
+})
 
 const rectArb = fc.record({
   x: fc.integer({ min: -2000, max: 2000 }),

@@ -6,6 +6,7 @@
   python3 scripts/agent-loop.py feature <spec> "Idea"                (all loops, idea to finished feature)
   python3 scripts/agent-loop.py feature <spec>                       (continue an existing spec)
   python3 scripts/agent-loop.py auto <spec>                          (every ready task of a spec)
+  python3 scripts/agent-loop.py improve "Home timer panel"           (UI loop: critique, fix, critique again)
   python3 scripts/agent-loop.py tasks <spec>                         (list task states, no credits)
   python3 scripts/agent-loop.py graph                                (redraw only, no credits)
   python3 scripts/agent-loop.py approve <spec>                       (you: review, then merge into main and push)
@@ -25,6 +26,14 @@ task that fails three rounds or a gap found by the final check goes back to the 
 the feature is ready, when only your steps are left, or when a limit is reached. A failed attempt is kept on a
 local branch failed/<run>. Each feature run writes .kiro/workflow-output/<spec>-summary.md.
 
+improve is the self-improving UI loop. The reviewer runs impeccable's critique on one target, with screenshots of
+Home and Shop at 3 sizes, gives a score out of 40 and names at most 2 fixes, each for the designer or the frontend
+agent and with one impeccable command (layout, clarify, ...). Each fix goes through the normal round above and is
+committed when it passes. Then the reviewer critiques again. It stops when the score reaches UI_GOAL with no serious
+finding, when two rounds in a row did not beat the best score, or after MAX_CRITIQUES. Scores and the commands used are kept in
+ui-scores.jsonl, and the next critique sees which commands helped. A run that found a serious problem ends with
+proposed lessons. Small targets work best.
+
 approve is the only way into main. It shows the summary and what kiro-agents adds to main, then asks:
   y  go through the proposed lessons, merge kiro-agents into main in a temporary folder, run npm test and
      npm run build there, and push main only if both pass. Your own folder stays on kiro-agents.
@@ -41,7 +50,9 @@ as a repeat of a lesson that is already there, or drop it. A lesson seen 3 times
 rule in that agent's prompt in .kiro/agents/<agent>.json, and leaves lessons.md when you accept.
 """
 import difflib
+import functools
 import html
+import http.server
 import json
 import os
 import re
@@ -49,6 +60,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -71,6 +83,14 @@ LOOPS = {
     "check": ("tests, reviewer", {"pass": "you", "fail": "plan"}),
 }
 RUNS_PER_TASK = 3 * MAX_ROUNDS + 1
+UI_GOAL = 35  # of 40, impeccable's critique scale. Most real screens score 20 to 32.
+MAX_CRITIQUES = 8
+IMPECCABLE = Path.home() / ".kiro/skills/impeccable/reference"
+# The impeccable commands each agent may be given. overdrive, live, generate and craft do not fit this app or need a person.
+UI_COMMANDS = {
+    "designer": ("layout", "typeset", "colorize", "bolder", "quieter", "distill", "adapt", "animate", "delight", "polish"),
+    "frontend": ("clarify", "onboard", "harden", "optimize", "distill", "adapt", "polish"),
+}
 NO_FINDER = ("--", ".", ":(exclude,glob)**/.DS_Store")  # tracked here, and Finder rewrites them
 COMMANDS = ("npm test", "npm run build")
 # auto commits with nobody watching, so a change to any of these stops it.
@@ -78,7 +98,9 @@ PROTECTED = re.compile(r"(^|/)\.env|^\.kiro/(agents|steering|skills|hooks)/|^scr
 TASK_FORMAT = (
     "\n\nIn tasks.md write each task as a line '**T1. Title** (R1)' followed by '- Agent: <one of frontend, backend, "
     "designer, animator, tester>', '- Depends on: T1, U1' when it needs something first, '- Files:', '- Do:' and '- Check:'. "
-    "Exactly one agent per task. Write things only the user can do as '- U1. ...'. Put any final coverage review last, "
+    "Exactly one agent per task. Every file a task lists must be one its agent may write: backend only src/cloud/ and "
+    "supabase/migrations/; designer only src/styles/; frontend src/ except src/styles/, src/cloud/, src/assets/ and slime files; "
+    "animator src/, for slime files, assets and motion; tester only new or existing files ending in .test.ts under src/ (never .test.tsx, so tests use React.createElement, not JSX). Pure code in src/core/ is frontend work. Never write a task that may end without a file change, such as a check or a search: it counts as failed. Write things only the user can do as '- U1. ...'. Put any final coverage review last, "
     "with agent tester, depending on the last build task."
 )
 HOW = (
@@ -132,6 +154,12 @@ class Run:
         self.log(step or agent, None, round_)
         cmd = ["kiro-cli", "chat", "--v3", "--no-interactive", "--wrap", "never", "--agent", agent, prompt + HOW + (VERDICT if judge else "")]
         code, raw = sh(cmd, self.cwd, AGENT_TIMEOUT_S)
+        for _ in range(3):
+            if code == 0 or "retryErrorType" not in raw:
+                break
+            print("Kiro's server had an error. Trying again in 30 s.", flush=True)
+            time.sleep(30)
+            code, raw = sh(cmd, self.cwd, AGENT_TIMEOUT_S)
         raw = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", raw)
         self.n += 1
         Run.total += 1
@@ -173,9 +201,12 @@ def build_loop(run):
             ok, said = run.kiro("reviewer", f"Review this change for: {run.task}\n\n{shown}", r, judge=True)
             feedback = "" if ok else f"Reviewer:\n{said[-5000:]}"
         if not feedback:
-            ok, said = run.kiro("tester", f"Test this work against its spec: {run.task}. Add missing tests. The script runs npm test and npm run build after you. FAIL only for a requirement that is not met.", r, judge=True)
-            feedback = "" if ok else f"Tester:\n{said[-5000:]}\n"
-            feedback += run.checks(r)
+            ok, said = run.kiro("tester", f"Test this work against its spec: {run.task}. Add missing tests. Read CSS and source files from disk with readFileSync, because a '?raw' import of CSS is empty here. The script runs npm test and npm run build after you. FAIL only for a requirement that is not met.", r, judge=True)
+            broken = run.checks(r)
+            if ok and broken:  # the builder's work passed these checks before the tester wrote, so the new tests are the first suspect
+                ok, said = run.kiro("tester", f"The checks passed before you added tests and fail now. Repair only the tests you just wrote, and never weaken an older test. If the app is wrong, change nothing and FAIL. Task: {run.task}\n\n{broken}", r, judge=True)
+                broken = run.checks(r)
+            feedback = ("" if ok else f"Tester:\n{said[-5000:]}\n") + broken
         if not feedback:
             break
         history.append(f"Round {r}: {feedback}")
@@ -223,12 +254,17 @@ def draw():
         table += "<tr>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in cells) + "</tr>"
     OUT.mkdir(parents=True, exist_ok=True)
     loops_title, loops_svg = draw_loops()
+    scores = OUT / "ui-scores.jsonl"
+    ui = "".join("<tr>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in (x["time"], x["target"], f"{x['score']}/40", ", ".join(x["used"]) or "first look")) + "</tr>"
+                 for x in map(json.loads, reversed(scores.read_text().splitlines()))) if scores.exists() else ""
     (OUT / "graph.html").write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="10"><title>Agent loops</title>
 <style>body{{font:16px system-ui;background:#16161e;color:#eee;margin:24px}}svg{{width:100%;max-width:1000px}}text{{fill:#fff;font-size:14px;text-anchor:middle}}path{{stroke:#aaa;fill:none;stroke-width:2}}td,th{{text-align:left;padding:6px 12px;border-bottom:1px solid #444}}</style>
 <h1>Connected loops</h1><p>{loops_title} Green: passed. Red: failed or stopped. Amber: running. Grey: not reached.</p>
 {loops_svg}
 <h2>Inside the latest loop</h2>
 <svg viewBox="0 0 980 195" role="img" aria-label="Builder, checks, reviewer, tester, finished. Problems go back to the builder."><defs><marker id="a" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L5 3L0 6" /></marker></defs>{svg}</svg>
+<h2>UI scores</h2><p>improve: reviewer critiques, designer and frontend fix, reviewer critiques again.</p>
+<table><tr><th>Time<th>Target<th>Score<th>After these fixes</tr>{ui}</table>
 <h2>Runs</h2><p>Fewer rounds over time means the lessons are working.</p>
 <table><tr><th>Run<th>Agent<th>Task<th>Rounds<th>Refused commands<th>Result</tr>{table}</table></html>""")
 
@@ -329,11 +365,15 @@ def set_aside(run):
         print(f"Failed attempt kept on branch failed/{run.id}", flush=True)
 
 
-def save(spec, key, task, run):
-    """Marks the task done and commits it."""
+def guard(run, what):
     blocked = [x for x in changed_files(run) if PROTECTED.search(x)]
     if blocked:
-        sys.exit(f"Stopped before committing {key}: protected files changed in {run.cwd}: {', '.join(blocked)}")
+        sys.exit(f"Stopped before committing {what}: protected files changed in {run.cwd}: {', '.join(blocked)}")
+
+
+def save(spec, key, task, run):
+    """Marks the task done and commits it."""
+    guard(run, key)
     path = run.cwd / ".kiro/specs" / spec / "tasks.md"
     text, n = re.subn(rf"^(\*\*{key}\. .*)$", rf"\1\n- Status: done (run {run.id})", path.read_text(), flags=re.M)
     if n != 1:
@@ -532,6 +572,122 @@ def test_task(run):
     return ok and not bad
 
 
+# ---------- improve: the self-improving UI loop ----------
+# Opens the app in a frame, so headless pages can be as narrow as a phone, and clicks to the page named after '#'.
+# Transitions are off because a headless screenshot can freeze one halfway.
+SHOT_PAGE = """<!doctype html><style>*{margin:0;border:0}iframe{width:100vw;height:100vh}</style><iframe src="/index.html"></iframe>
+<script>const f=document.querySelector('iframe');f.onload=()=>{const d=f.contentDocument,s=d.createElement('style');
+s.textContent='*{transition:none!important}';d.head.append(s);setTimeout(()=>{for(const b of d.querySelectorAll('.nav__link'))
+if(b.textContent.trim()===location.hash.slice(1))b.click()},900)}</script>"""
+PHONE = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36"
+
+
+KEEP = ("A fix changes look, layout or wording inside the target only. It never removes, hides or disables a feature, button or page, "
+        "and never drops a rule in .kiro/specs or its test, even when a scope tier seems to say so: that is the owner's choice.")
+
+
+def screenshots(dest):
+    """Fresh screenshots of Home and Shop (guest, idle) in dest. Returns their names, or [] without a browser."""
+    browsers = sorted((Path.home() / "Library/Caches/ms-playwright").glob("chromium_headless_shell-*/*/*headless*shell"))
+    shutil.rmtree(dest, ignore_errors=True)
+    if not browsers or not (ROOT / "node_modules").is_dir():
+        print("No headless browser or node_modules: this critique reads code only.", flush=True)
+        return []
+    dest.mkdir(parents=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        code, out = sh(["npx", "vite", "build", "--outDir", tmp, "--emptyOutDir"], ROOT)
+        if code:
+            sys.exit(f"Could not build the app for screenshots:\n{out[-2000:]}")
+        (Path(tmp) / "shot.html").write_text(SHOT_PAGE)
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=tmp))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        for page in ("Home", "Shop"):
+            for w, h in ((375, 812), (768, 1024), (1280, 800)):
+                sh([str(browsers[-1]), "--hide-scrollbars", "--force-prefers-reduced-motion", "--virtual-time-budget=9000",
+                    *([f"--user-agent={PHONE}"] if w < 768 else []), f"--window-size={w},{h}",
+                    f"--screenshot={dest / f'{page.lower()}-{w}.png'}", f"http://127.0.0.1:{server.server_port}/shot.html#{page}"], ROOT, 60)
+        server.shutdown()
+    return sorted(p.name for p in dest.glob("*.png"))
+
+
+def give_reference(agent):
+    """A git-ignored copy of the impeccable files, because agents may read only their own folder."""
+    if IMPECCABLE.is_dir():
+        shutil.copytree(IMPECCABLE, folder(agent) / ".kiro/workflow-output/impeccable-reference", dirs_exist_ok=True)
+
+
+def read_critique(text):
+    """Returns (score or None, [(agent, command, severity, fix)]). Lines naming an unknown agent or command are dropped."""
+    score = re.findall(r"^\W*SCORE:\s*(\d+)\s*/\s*40", text, re.M)
+    fixes = re.findall(r"^\W*FIX:\s*(\w+)\s*\|\s*(\w+)\s*\|\s*(P[0-3])\s*\|\s*(.+)$", text, re.M)
+    fixes = [x for x in fixes if x[1] in UI_COMMANDS.get(x[0], ())]
+    return int(score[-1]) if score and int(score[-1]) <= 40 else None, sorted(fixes, key=lambda x: x[2])[:2]
+
+
+def improve(target):
+    """Critique, fix, critique again. Returns True when the target reached UI_GOAL with no P0 or P1 left."""
+    log, id_, before, used, serious, best, flat = OUT / "ui-scores.jsonl", time.strftime("%Y%m%d-%H%M%S"), None, [], [], -1, 0
+    for n in range(1, MAX_CRITIQUES + 1):
+        root_ready()
+        within_limit(f"critique {n}")
+        prepare("reviewer")
+        give_reference("reviewer")
+        shots = screenshots(folder("reviewer") / ".kiro/workflow-output/ui")
+        old = [json.loads(x) for x in log.read_text().splitlines()][-12:] if log.exists() else []
+        history = "\n".join(f"{x['target']}: {x['before']} to {x['score']} after {', '.join(x['used'])}" for x in old if x["used"])
+        run = Run("reviewer", f"Critique: {target}")
+        ok, said = run.kiro("reviewer", (
+            f"Do not review code changes. Critique this part of the app as a player sees it: {target}\n"
+            "Use .kiro/workflow-output/impeccable-reference/critique.md and critique-rubric.md as a read-only, headless run: no launcher, no detector, no sub-agents, no questions, no files. "
+            "Steering product.md and design.md count as PRODUCT.md and DESIGN.md and win over any reference file. Score all 10 heuristics 0 to 4, honestly: never round up to reach a goal. Say in one line each what keeps a heuristic below 4, and choose fixes that remove those causes.\n"
+            + (f"Open every screenshot in .kiro/workflow-output/ui/ ({', '.join(shots)}): guest, idle, reduced motion. The number is the width in px. Judge only what you can see or prove in the code.\n" if shots else "There are no screenshots. Judge only what you can prove in the code.\n")
+            + (f"Earlier results, to choose commands that helped and avoid ones that did not:\n{history}\n" if history else "")
+            + f"Name at most 2 fixes, the worst problems first, each small enough for one agent. {KEEP} designer edits only src/styles; frontend edits components and wording, never src/styles.\n"
+            f"Commands for designer: {', '.join(UI_COMMANDS['designer'])}. For frontend: {', '.join(UI_COMMANDS['frontend'])}.\n"
+            "End with these lines and nothing after them:\nSCORE: <total>/40\n"
+            "FIX: <designer or frontend> | <command> | <P0 to P3> | <file, what is wrong, what it must be, how to check it>\n(no FIX line when nothing is worth changing)"), n)
+        score, fixes = read_critique(said)
+        run.log("done", ok and score is not None, n)
+        if not ok or score is None:
+            sys.exit(f"The critique gave no score. Read {run.dir}")
+        with open(log, "a") as f:
+            f.write(json.dumps(dict(run=id_, time=time.strftime("%Y-%m-%d %H:%M"), target=target, before=before, score=score, used=used, fixes=[" | ".join(x) for x in fixes])) + "\n")
+        draw()
+        print(f"== critique {n}: {score}/40" + "".join(f"\n   {' | '.join(x)}" for x in fixes), flush=True)
+        bad = [x for x in fixes if x[2] in ("P0", "P1")]
+        serious += [f"{x[1]}: {x[3]}" for x in bad]
+        good = score >= UI_GOAL and not bad
+        flat, best = (0, score) if score > best else (flat + 1, best)  # one point down is noise, two flat rounds are not
+        why = ("the goal is reached" if good else "nothing left to fix" if not fixes else "two rounds in a row did not beat the best score" if flat == 2
+               else f"{MAX_CRITIQUES} critiques" if n == MAX_CRITIQUES else "")
+        if why:
+            break
+        before, used = score, []
+        for agent, command, severity, fix in fixes:
+            within_limit(f"the {command} fix")
+            prepare(agent)
+            give_reference(agent)
+            job = Run(agent, f"Use impeccable's '{command}' (.kiro/workflow-output/impeccable-reference/{command}.md, no launcher, no questions) on {target}. Steering files win over it. {KEEP} Fix only this {severity}: {fix}")
+            if build_loop(job):
+                guard(job, f"the {command} fix")
+                commit(job, f"UI {command}: {target[:60]}")
+                used.append(command)
+            else:
+                set_aside(job)
+        if not used:
+            why = "no fix passed"
+            break
+    if serious:
+        propose_lessons(run, serious, n, who="all", what="A UX critique found these problems in screens the agents called finished.")
+    print(f"STOPPED: {why}. Last score {score}/40 ({Run.total} Kiro runs). Scores: {log}")
+    return good
+
+
 def ask(question):
     """One letter from you. Typing nothing, or no terminal, counts as no answer."""
     try:
@@ -646,7 +802,7 @@ def loop_running():
     if not shutil.which("pgrep"):
         return set()
     # Only a Python process whose script is agent-loop.py, not a shell or editor that mentions it.
-    code, out = sh(["pgrep", "-f", r"^[^ ]*[Pp]ython[^ ]* ([^ ]+ )?[^ ]*agent-loop\.py (auto|feature|approve|frontend|backend|designer|animator|planner) "], ROOT)
+    code, out = sh(["pgrep", "-f", r"^[^ ]*[Pp]ython[^ ]* ([^ ]+ )?[^ ]*agent-loop\.py (auto|feature|improve|approve|frontend|backend|designer|animator|planner) "], ROOT)
     return {int(x) for x in out.split() if x.isdigit()} - {os.getpid(), os.getppid()}
 
 
@@ -782,6 +938,8 @@ def main():
         return show(load(sys.argv[2]))
     if len(sys.argv) == 3 and sys.argv[1] == "auto":
         return auto(sys.argv[2])
+    if len(sys.argv) == 3 and sys.argv[1] == "improve":
+        sys.exit(0 if improve(sys.argv[2]) else 2)
     if len(sys.argv) in (3, 4) and sys.argv[1] == "feature":
         ready = feature(*sys.argv[2:])
         if ready and sys.stdin.isatty() and ask("Review and approve it now? [y/n]") == "y":

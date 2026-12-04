@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { setTrayTooltip } from './core/desktopBridge'
 import { formatTrayTooltip } from './core/trayTooltip'
 import { NavBar, pageTitle } from './components/NavBar'
+import { DemoLabel } from './components/DemoLabel'
+import { DEMO } from './pages/demoMode'
 import { useDesktopLink } from './desktop/useDesktopLink'
 import type { WebcamConsent } from './desktop/useDesktopLink'
 import type { PageId } from './components/NavBar'
@@ -60,6 +62,7 @@ export function App() {
   return (
     <>
       <NavBar page={page} onNavigate={setPage} account={<Account cloud={cloud} />} />
+      {DEMO && <DemoLabel />}
       {page === 'home' ? (
         <Home
           timer={timer}

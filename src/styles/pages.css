@@ -74,6 +74,15 @@
   }
 }
 
+/* Wide desktop (page at its full 1120px): the room leads. Its column is exactly
+   the room at scale 3 (256 x 3 = 768px), so it spans the column edge to edge
+   and the slime is 96px tall. The timer keeps the remaining 298px beside it. */
+@media (min-width: 1168px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 768px;
+  }
+}
+
 .hero__actions {
   position: relative;
   display: flex;
@@ -230,11 +239,52 @@
   }
 }
 
+/* Wider tablets: max-height on the aspect box shrank its width (533px at 768)
+   and left a strip. Fill the panel width instead; the stage inside is centred
+   at the largest whole-number scale (scale 2 = 384px fits the 400px height). */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .room-fit {
+    width: 100%;
+    height: 400px;
+    aspect-ratio: auto;
+    max-height: none;
+  }
+}
+
+/* Phones and tablets: the box is exactly the room at its whole-number scale
+   (256 x 192 view: scale 1 on phones, scale 2 on tablets), with a border,
+   centred in the panel. content-box keeps the room area at that exact size. */
+@media (max-width: 1023px) {
+  .room-fit {
+    box-sizing: content-box;
+    width: 256px;
+    height: 192px;
+    max-height: none;
+    aspect-ratio: auto;
+    margin-inline: auto;
+    border: var(--border);
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .room-fit {
+    width: 512px;
+    height: 384px;
+  }
+}
+
 @media (min-width: 1024px) {
   .room-fit {
     grid-column: 2;
     grid-row: 2;
     min-height: 480px;
+  }
+}
+
+/* Room at scale 3 is 768 x 576. */
+@media (min-width: 1168px) {
+  .room-fit {
+    min-height: 576px;
   }
 }
 
@@ -291,6 +341,7 @@
 
 @media (max-width: 480px) {
   .timer {
+    gap: calc(var(--space) * 2);
     padding: calc(var(--space) * 2);
   }
 }
@@ -328,7 +379,14 @@
 @media (max-width: 480px) {
   .timer__side {
     gap: calc(var(--space) * 2);
+    padding-top: calc(var(--space) * 2);
   }
+}
+
+/* The hint spans the whole row, under the wheel and the buttons. */
+.timer__side > p {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 
 @media (min-width: 600px) and (max-width: 1023px) {
@@ -336,6 +394,14 @@
     padding: 0 0 0 calc(var(--space) * 3);
     border-top: 0;
     border-left: var(--border);
+  }
+}
+
+/* Wide desktop: the timer column is 298px, so the wheel sits above the
+   buttons instead of beside them. DOM order is unchanged. */
+@media (min-width: 1168px) {
+  .timer__side {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -361,6 +427,60 @@
   flex-wrap: wrap;
   gap: calc(var(--space) * 2);
   padding-bottom: 4px;
+}
+
+/* Phones. These come after the base .timer__main and .presets rules so they win. */
+@media (max-width: 480px) {
+  .timer__main {
+    gap: var(--space);
+  }
+  /* Two equal columns of presets; Custom spans a full row below. */
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space);
+    padding-bottom: 0;
+  }
+  .presets .btn {
+    min-width: 0;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .presets .btn:last-child {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Desktop: the timer column is narrow, so presets sit in two columns (Custom
+   spans a row below) instead of one per row. That keeps Start session and the
+   webcam choices on the first screen at 1280x800. Phones and tablets keep
+   their own rules above. */
+@media (min-width: 1024px) {
+  .timer {
+    gap: calc(var(--space) * 2);
+  }
+  .timer__main {
+    gap: var(--space);
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space);
+    padding-bottom: 0;
+  }
+  .presets .btn {
+    min-width: 0;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .presets .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .timer__side {
+    gap: calc(var(--space) * 2);
+    padding-top: calc(var(--space) * 2);
+  }
 }
 
 .preset__sub {
@@ -438,9 +558,17 @@
 .timer__start {
   display: grid;
   grid-auto-rows: 48px;
-  grid-template-rows: 1fr;
+  grid-template-rows: none;
   gap: var(--space);
-  align-content: stretch;
+  align-content: start;
+  grid-column: 1 / -1; /* below the wheel, so the label has room on one line */
+  width: fit-content; /* a standard button, never a block as tall as the wheel */
+  max-width: 100%;
+}
+
+.timer__start .btn {
+  padding-inline: var(--space);
+  white-space: nowrap;
 }
 
 /* Pause and Stop sit side by side while a session or break runs. */
@@ -450,6 +578,41 @@
   grid-template-columns: 1fr 1fr;
   grid-template-rows: none;
   align-content: start;
+  width: 100%;
+}
+
+.timer[data-phase='study'] .timer__start .btn,
+.timer[data-phase='break'] .timer__start .btn {
+  padding-inline: 16px;
+  white-space: normal; /* two narrow columns: labels may wrap as before */
+}
+
+/* ---------- Home: custom study and break wheels ---------- */
+/* Custom open: Start, the wheel pair and the hint stack in one column.
+   DOM order is the visual order, so no `order` property is used. */
+.timer__side[data-custom] {
+  grid-template-columns: 1fr;
+}
+
+.timer__wheels {
+  display: flex;
+  gap: calc(var(--space) * 2);
+}
+
+.timer__wheel {
+  display: grid;
+  gap: var(--space);
+  justify-items: start;
+}
+
+.timer__wheel-label {
+  font-size: 16px;
+  color: var(--bone);
+}
+
+/* Two compact wheels and the gap: 104 + 16 + 104 = 224px. After .wheel so it wins. */
+.wheel--compact {
+  width: 104px;
 }
 
 /* ---------- Shop ---------- */
@@ -468,6 +631,35 @@
 .page--shop {
   gap: calc(var(--space) * 3);
   padding-bottom: calc(var(--space) * 9); /* the last row clears the buy bar */
+}
+
+/* Zero-coin notice: one compact row (text left, auto-width button right).
+   No box padding, so it costs about one button height instead of ~120px;
+   a left border keeps it reading as a message. The coin pill above already
+   shows the balance, so this row only explains how to earn coins. */
+.page--shop > .notice {
+  display: flex;
+  flex-wrap: nowrap; /* always one row; only the text wraps inside it */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  margin-top: calc(var(--space) * -2);
+  padding: 0 0 0 var(--space);
+  background: none;
+  border-width: 0 0 0 3px;
+}
+
+.page--shop > .notice > p {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.page--shop > .notice .btn {
+  flex: none;
+  padding-inline: var(--space);
+  white-space: nowrap;
 }
 
 .shop__body {
@@ -523,6 +715,37 @@
 .subtab[aria-pressed='true'] {
   background: var(--wall-light);
   border-color: var(--lamp);
+}
+
+/* Tablet and desktop: categories sit in a compact grid so the cards get the
+   width and every category shows without scrolling the sidebar. */
+@media (min-width: 768px) {
+  .shop__body {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar__list {
+    grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  }
+
+  .subtab {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .shop__body {
+    grid-template-columns: 320px 1fr;
+  }
+
+  .sidebar__list {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* An odd last button spans both columns so its label stays on one line. */
+  .sidebar__list > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .sidebar__select {

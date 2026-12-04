@@ -127,6 +127,22 @@ Browser checks (B1 to B10 of `design.md` section 7). No task depends on them. Ru
 - Do: T11 failed 3 rounds because every shell command (`ls`, `cat`, `git status`, `git diff`) was refused. Do not use the shell, and do not use `git diff`. Write `src/guards.test.ts` first and read files only with `node:fs` inside the test. It asserts: (1) `WebcamPanel.tsx` text still contains `request.current++`, the `stop` function, the cleanup in the unmount effect and the call that stops the stream when the timer phase returns to idle, and none of these strings: `fetch(`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `localStorage`, `sessionStorage`, `toDataURL`, `toBlob`, `getImageData`, `captureStream`, `MediaRecorder`, `ImageCapture`, `grabFrame`, `takePhoto` (R10.1, R10.2); (2) `tokens.css` has no `@font-face` and no `url(`, and every `var(--name)` used in `src/styles/*.css` is defined by a `--name:` declaration somewhere in `src/styles/*.css` (`tokens.css`, or the same stylesheet such as the `--pet-*` variables on `.room-stage`) (R21.2); (3) `package.json` `dependencies` and `devDependencies` names are all in this fixed allowlist, written into the test exactly as listed here and never rebuilt from the file: dependencies `@fontsource/atkinson-hyperlegible`, `@fontsource/pixelify-sans`, `@supabase/supabase-js`, `@teachablemachine/pose`, `@tensorflow-models/posenet`, `@tensorflow/tfjs`, `react`, `react-dom`, `zod`; devDependencies `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `fast-check`, `typescript`, `vite`, `vitest` (R21.2); (4) no `.css` file in `src/styles` contains `@import url(` or `https://` (no external font request); (5) `src/core` files do not import from `src/room`, `src/pages` or `react` (R21.1). Do not edit any non-test file. Use the read and write tools only.
 - Check: `npm test` runs `guards.test.ts` and it passes. `npm run build` passes. The report states that no shell was used and that the untouched-file list of R21.1 is only checked by U12.
 
+**T13. Start button fits a phone, hint text uses the full row** (R2.4, R5.5)
+- Status: done (run 20261203-102459)
+- Agent: designer
+- Depends on: T10
+- Files: `src/styles/pages.css`, `src/styles/timer.test.ts`
+- Do: Found in a browser at 375x812 (guest, idle, first visit). (a) The Start session button ends at 844px, and R2.4 needs it inside 812px. Save at least 48px of height above the end of that button, at max-width 480px only. The presets take two rows (25 / 5 alone, then 55 / 15 and Custom), so put the three in one row if the text still fits at 14px or more, and otherwise reduce padding and gaps of `.hero__bar`, `.timer`, `.timer__main` and `.timer__side` in 8px steps. Keep the 64px readout, the 208px room and every target at 44px or more. (b) The hint `<p>` inside `.timer__side` sits in the 144px wheel column. Make it span the whole row (`grid-column: 1 / -1`) in every phase and width. Read `timer.test.ts` first and keep its rules. Markup stays as it is.
+- Check: `npm test` runs `timer.test.ts` with a test for the hint rule and one for the max-width 480px rule used in (a). `rules.test.ts` still passes. `npm run build` passes. The real height is checked in a browser after the loop.
+
+**T14. Coin pill says 1 coin** (R3)
+- Status: done (run 20261203-102846)
+- Agent: frontend
+- Depends on: T13
+- Files: `src/components/CoinPill.tsx`, `src/components/CoinPill.test.ts`
+- Do: With an amount of 1 the pill says "1 coins". Show "1 coin" for 1 and "N coins" for every other amount, 0 included. Change nothing else. Write the test first.
+- Check: `npm test` runs `CoinPill.test.ts` for 0, 1 and 130. `npm run build` passes.
+
 **T11. Coverage review of every requirement** (R1 to R22)
 - Status: done (run 20261203-101458)
 - Agent: tester

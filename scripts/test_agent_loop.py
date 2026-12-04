@@ -27,7 +27,17 @@ if agent == "planner":
 if agent in ("frontend", "backend"):
     name = "package.json" if "Bad" in prompt else agent + ".txt"
     with open(name, "a") as f: f.write("work\\n")
-if prompt.startswith("Task:"): time.sleep(1.1)  # run ids are per second
+if "Outage" in prompt and not pathlib.Path("../outage").exists():
+    pathlib.Path("../outage").write_text("")
+    sys.exit('Error: (code -32000): {"retryErrorType":"SERVER_ERROR"}')
+if agent == "tester" and "Shaky" in prompt:
+    if "Repair only" in prompt: pathlib.Path("shaky.test").unlink(missing_ok=True)
+    else: pathlib.Path("shaky.test").write_text("bad")
+if "Critique this part" in prompt:
+    n = len(list(pathlib.Path.cwd().glob("frontend.txt")))
+    if "Vague" in prompt: print("Looks fine")
+    else: print(f"SCORE: {20 if 'Stuck' in prompt else 20 + 15 * n}/40" + ("" if n and "Stuck" not in prompt else "\\nFIX: frontend | clarify | P1 | a.tsx: say it plainly\\nFIX: designer | overdrive | P0 | shaders"))
+if prompt.startswith(("Task:", "Do not review")): time.sleep(1.1)  # run ids are per second
 print("I did it")
 bad = "Reject" in prompt and "Review this change" in prompt
 if "check the whole" in prompt: bad = "GAP" in (spec / "requirements.md").read_text() and "T9" not in (spec / "tasks.md").read_text()
@@ -58,7 +68,7 @@ def scenario(tasks, *command):
         tmp = Path(tmp).resolve()
         root, bin_ = tmp / "app", tmp / "bin"
         bin_.mkdir()
-        for name, body in (("kiro-cli", FAKE_KIRO), ("npm", "#!/bin/sh\nexit 0\n"), ("graphify", "#!/bin/sh\nexit 0\n")):
+        for name, body in (("kiro-cli", FAKE_KIRO), ("npm", "#!/bin/sh\n[ ! -e shaky.test ]\n"), ("graphify", "#!/bin/sh\nexit 0\n")):
             (bin_ / name).write_text(body)
             (bin_ / name).chmod(0o755)
         (root / "scripts").mkdir(parents=True)
@@ -99,6 +109,12 @@ assert code == 0 and "ALL DONE" in out and len(log) == 5, out
 code, out, log, after = scenario(TASKS.replace("First", "Reject"))
 assert code and "T1 did not pass" in out and log == ["start"] and "failed/" in after, out
 
+code, out, log, _ = scenario(TASKS.replace("First", "Shaky"))
+assert code == 0 and "round 2" not in out and "First (demo T1)" not in log and "Shaky (demo T1)" in log, out
+
+code, out, log, _ = scenario(TASKS.replace("First", "Outage"))
+assert code == 0 and "Trying again" in out and "round 2" not in out and "Outage (demo T1)" in log, out
+
 code, out, log, _ = scenario(TASKS.replace("First", "Bad"))
 assert code and "protected files changed" in out and log == ["start"], out
 
@@ -131,6 +147,18 @@ assert code == 2 and path(out) == ["build: blocked", "you: needs you"] and "NEED
 
 code, out, log, _ = scenario(TASKS, "feature", "new")
 assert code and "Add the idea" in out and log == ["start"], out
+
+
+# improve: one fix raises the score to the goal, the not-allowed command is dropped, and the fix is committed.
+code, out, log, _ = scenario(TASKS, "improve", "Home")
+assert code == 0 and "critique 1: 20/40" in out and "critique 2: 35/40" in out and "goal is reached" in out, out
+assert log == ["UI clarify: Home", "start"] and "overdrive" not in out, (out, log)
+
+code, out, log, _ = scenario(TASKS, "improve", "Stuck page")
+assert code == 2 and "two rounds in a row" in out and len(log) == 3, (out, log)
+
+code, out, log, _ = scenario(TASKS, "improve", "Vague page")
+assert code and "gave no score" in out and log == ["start"], (out, log)
 
 
 def approve(answers, lessons="", proposed="", npm_exit=0, ahead=True):
