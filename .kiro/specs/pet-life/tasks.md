@@ -1,6 +1,7 @@
 # Pet life: tasks
 
 **L1. Website slime wanders when idle** (R1, R4)
+- Status: done (run 20261204-175259)
 - Status: pending
 - Agent: frontend
 - Files: `src/pages/Home.tsx`, `src/room/useSlime.ts` if needed
