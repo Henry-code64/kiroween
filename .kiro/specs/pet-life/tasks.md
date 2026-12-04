@@ -9,6 +9,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **L2. Talk lines** (R3)
+- Status: done (run 20261204-175442)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/petTalk.ts` (new), `src/core/petTalk.test.ts` (new)
