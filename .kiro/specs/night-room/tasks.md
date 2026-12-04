@@ -51,6 +51,7 @@ T1 and T2 touch different files.
 - Check: `npm test` (including `rules.test.ts` and `guards.test.ts`) and `npm run build` pass.
 
 **T7. Night sky on the Shop page** (R3, R5)
+- Status: done (run 20261204-100817)
 - Status: pending
 - Agent: designer
 - Files: `src/styles/pages.css`
