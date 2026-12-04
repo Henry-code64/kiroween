@@ -3,6 +3,7 @@
 T1 and T2 touch different files.
 
 **T1. Night shade and lamp light on the room canvas** (R1, R2, R5)
+- Status: done (run 20261204-092810)
 - Status: pending
 - Agent: frontend
 - Files: `src/room/nightLight.ts` (new), `src/room/RoomCanvas.tsx`

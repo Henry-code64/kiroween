@@ -8,6 +8,7 @@ import type { SaveData } from '../core/save'
 import { roomDef } from '../core/room'
 import type { Mood } from '../core/slime'
 import { drawBackScenery, drawFrontWalls } from './roomScenery'
+import { drawNightLight, lampCentres } from './nightLight'
 import { CancelIcon, PlaceIcon, RotateIcon } from './EditIcons'
 import { catalogItem } from '../core/game'
 import { isOpaqueAt, spriteImage } from './roomSprites'
@@ -123,6 +124,8 @@ export function RoomCanvas({ game, editing = false, selectedId = null, onSelect,
     if (editing && !gridDrawn) drawGrid(ctx)
     if (!slimeDrawn) drawSlime(ctx, slime, drop, onSpriteLoad)
     drawFrontWalls(ctx, wallStyle)
+    const css = getComputedStyle(el)
+    drawNightLight(ctx, lampCentres(ops), css.getPropertyValue('--night').trim() || '#1B1230', css.getPropertyValue('--lamp').trim() || '#F6B25A')
     if (editing && selectedId) drawSelection(ctx, game, selectedId, getComputedStyle(el).getPropertyValue('--lamp').trim() || '#f5b04a')
   }, [ops, loaded, editing, selectedId, game, onSpriteLoad, wallStyle, floorStyle, k, slime, showSlime, drop])
 
