@@ -19,6 +19,17 @@
   background: var(--lamp);
   border-color: var(--lamp);
   color: var(--night);
+  box-shadow: inset 0 -2px 0 var(--ember), var(--shadow); /* Halloween: ember bottom edge */
+}
+
+.btn--primary:not(:disabled):active {
+  box-shadow: inset 0 -2px 0 var(--ember), 2px 2px 0 var(--shadow-hard);
+}
+
+@media (hover: hover) {
+  .btn--primary:not(:disabled):hover {
+    box-shadow: inset 0 -2px 0 var(--ember), 4px 6px 0 var(--shadow-hard);
+  }
 }
 
 .btn--secondary {
@@ -61,6 +72,24 @@
   background: var(--wall);
   border: var(--border);
   box-shadow: var(--shadow);
+  position: relative;
+}
+
+/* Halloween: pixel cobweb in the top-left corner, 15px, inside the padding. */
+.panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--wall-light);
+  box-shadow:
+    3px 0 0 var(--wall-light), 6px 0 0 var(--wall-light), 9px 0 0 var(--wall-light),
+    12px 0 0 var(--wall-light), 0 3px 0 var(--wall-light), 0 6px 0 var(--wall-light),
+    0 9px 0 var(--wall-light), 0 12px 0 var(--wall-light), 3px 3px 0 var(--wall-light),
+    6px 6px 0 var(--wall-light), 9px 3px 0 var(--wall-light), 3px 9px 0 var(--wall-light);
 }
 
 /* ---------- Tabs ---------- */
@@ -320,7 +349,33 @@
 }
 
 .nav__brand {
+  position: relative;
   font: 700 16px/1 var(--font-display);
+}
+
+/* Halloween: 18x21px pixel ghost beside the brand. The element is the ghost's
+   third column of the top row; the shadows draw the rest (eyes first, on top). */
+.nav__brand::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 10px);
+  left: calc(100% + 22px);
+  width: 3px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--bone);
+  box-shadow:
+    -3px 6px 0 var(--night), 6px 6px 0 var(--night),
+    3px 0 0 var(--bone),
+    -3px 3px 0 var(--bone), 0 3px 0 var(--bone), 3px 3px 0 var(--bone), 6px 3px 0 var(--bone),
+    -6px 6px 0 var(--bone), 0 6px 0 var(--bone), 3px 6px 0 var(--bone), 9px 6px 0 var(--bone),
+    -6px 9px 0 var(--bone), -3px 9px 0 var(--bone), 0 9px 0 var(--bone), 3px 9px 0 var(--bone),
+    6px 9px 0 var(--bone), 9px 9px 0 var(--bone),
+    -6px 12px 0 var(--bone), -3px 12px 0 var(--bone), 0 12px 0 var(--bone), 3px 12px 0 var(--bone),
+    6px 12px 0 var(--bone), 9px 12px 0 var(--bone),
+    -6px 15px 0 var(--bone), -3px 15px 0 var(--bone), 0 15px 0 var(--bone), 3px 15px 0 var(--bone),
+    6px 15px 0 var(--bone), 9px 15px 0 var(--bone),
+    -6px 18px 0 var(--bone), 0 18px 0 var(--bone), 3px 18px 0 var(--bone), 9px 18px 0 var(--bone);
 }
 
 @media (min-width: 480px) {

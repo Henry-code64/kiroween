@@ -17,6 +17,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **S3. Halloween look** (R3, R6)
+- Status: done (run 20261204-130722)
 - Status: pending
 - Agent: designer
 - Files: `src/styles/pages.css`, `src/styles/components.css`

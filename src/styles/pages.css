@@ -260,11 +260,36 @@
     /* bright stars: 3px plus 1.5px spread each side = 6px */
     9cqw 12cqh 1.5px var(--star-c), 36cqw 6cqh 1.5px var(--star-c), 62cqw 36cqh 1.5px var(--star-c),
     89cqw 50cqh 1.5px var(--star-c), 20cqw 46cqh 1.5px var(--star-c), 48cqw 56cqh 1.5px var(--star-c),
-    76cqw 80cqh 1.5px var(--star-c), 30cqw 90cqh 1.5px var(--star-c);
+    76cqw 80cqh 1.5px var(--star-c), 30cqw 90cqh 1.5px var(--star-c),
+    /* Halloween: 24px jack-o'-lantern, bottom-left (face, stem, then body) */
+    18px calc(100cqh - 27px) 0 var(--night), 27px calc(100cqh - 27px) 0 var(--night),
+    18px calc(100cqh - 21px) 0 var(--night), 21px calc(100cqh - 21px) 0 var(--night),
+    24px calc(100cqh - 21px) 0 var(--night), 27px calc(100cqh - 21px) 0 var(--night),
+    21px calc(100cqh - 36px) 0 var(--slime), 24px calc(100cqh - 36px) 0 var(--slime),
+    15px calc(100cqh - 33px) 0 var(--lamp), 18px calc(100cqh - 33px) 0 var(--lamp),
+    21px calc(100cqh - 33px) 0 var(--lamp), 24px calc(100cqh - 33px) 0 var(--lamp),
+    27px calc(100cqh - 33px) 0 var(--lamp), 30px calc(100cqh - 33px) 0 var(--lamp),
+    12px calc(100cqh - 30px) 0 var(--lamp), 15px calc(100cqh - 30px) 0 var(--lamp),
+    18px calc(100cqh - 30px) 0 var(--lamp), 21px calc(100cqh - 30px) 0 var(--lamp),
+    24px calc(100cqh - 30px) 0 var(--lamp), 27px calc(100cqh - 30px) 0 var(--lamp),
+    30px calc(100cqh - 30px) 0 var(--lamp), 33px calc(100cqh - 30px) 0 var(--lamp),
+    12px calc(100cqh - 27px) 0 var(--lamp), 15px calc(100cqh - 27px) 0 var(--lamp),
+    21px calc(100cqh - 27px) 0 var(--lamp), 24px calc(100cqh - 27px) 0 var(--lamp),
+    30px calc(100cqh - 27px) 0 var(--lamp), 33px calc(100cqh - 27px) 0 var(--lamp),
+    12px calc(100cqh - 24px) 0 var(--lamp), 15px calc(100cqh - 24px) 0 var(--lamp),
+    18px calc(100cqh - 24px) 0 var(--lamp), 21px calc(100cqh - 24px) 0 var(--lamp),
+    24px calc(100cqh - 24px) 0 var(--lamp), 27px calc(100cqh - 24px) 0 var(--lamp),
+    30px calc(100cqh - 24px) 0 var(--lamp), 33px calc(100cqh - 24px) 0 var(--lamp),
+    12px calc(100cqh - 21px) 0 var(--lamp), 15px calc(100cqh - 21px) 0 var(--lamp),
+    30px calc(100cqh - 21px) 0 var(--lamp), 33px calc(100cqh - 21px) 0 var(--lamp),
+    15px calc(100cqh - 18px) 0 var(--lamp), 18px calc(100cqh - 18px) 0 var(--lamp),
+    21px calc(100cqh - 18px) 0 var(--lamp), 24px calc(100cqh - 18px) 0 var(--lamp),
+    27px calc(100cqh - 18px) 0 var(--lamp), 30px calc(100cqh - 18px) 0 var(--lamp);
 }
 
 /* Moon: a 48px bone square. The 8px crater is the element; the 4px crater and
-   the moon are its shadows (craters first, so they paint on top). */
+   the moon are its shadows (craters first, so they paint on top). Three 15px
+   pixel bats fly to its left, drawn as further shadows in var(--shadow-hard). */
 .room-fit::after {
   content: '';
   position: absolute;
@@ -277,7 +302,25 @@
   background: var(--bone-dim);
   box-shadow:
     -18px 20px 0 -2px var(--bone-dim),
-    -8px 10px 0 20px var(--bone);
+    -8px 10px 0 20px var(--bone),
+    /* bat 1 */
+    -120px -12px 0 -2.5px var(--shadow-hard), -108px -12px 0 -2.5px var(--shadow-hard),
+    -120px -9px 0 -2.5px var(--shadow-hard), -117px -9px 0 -2.5px var(--shadow-hard),
+    -114px -9px 0 -2.5px var(--shadow-hard), -111px -9px 0 -2.5px var(--shadow-hard),
+    -108px -9px 0 -2.5px var(--shadow-hard), -117px -6px 0 -2.5px var(--shadow-hard),
+    -111px -6px 0 -2.5px var(--shadow-hard),
+    /* bat 2 */
+    -168px 24px 0 -2.5px var(--shadow-hard), -156px 24px 0 -2.5px var(--shadow-hard),
+    -168px 27px 0 -2.5px var(--shadow-hard), -165px 27px 0 -2.5px var(--shadow-hard),
+    -162px 27px 0 -2.5px var(--shadow-hard), -159px 27px 0 -2.5px var(--shadow-hard),
+    -156px 27px 0 -2.5px var(--shadow-hard), -165px 30px 0 -2.5px var(--shadow-hard),
+    -159px 30px 0 -2.5px var(--shadow-hard),
+    /* bat 3 */
+    -84px 48px 0 -2.5px var(--shadow-hard), -72px 48px 0 -2.5px var(--shadow-hard),
+    -84px 51px 0 -2.5px var(--shadow-hard), -81px 51px 0 -2.5px var(--shadow-hard),
+    -78px 51px 0 -2.5px var(--shadow-hard), -75px 51px 0 -2.5px var(--shadow-hard),
+    -72px 51px 0 -2.5px var(--shadow-hard), -81px 54px 0 -2.5px var(--shadow-hard),
+    -75px 54px 0 -2.5px var(--shadow-hard);
 }
 
 /* Phones: a short strip, so Start session stays on the first screen. */
