@@ -1,6 +1,7 @@
 # Focus music: tasks
 
 **M1. Music picker with four sounds** (R1, R2, R3)
+- Status: done (run 20261204-165129)
 - Status: pending
 - Agent: frontend
 - Files: `src/pages/focusMusic.ts`, `src/pages/TimerPanel.tsx`, `src/pages/demoScope.test.ts`
