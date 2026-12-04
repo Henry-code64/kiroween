@@ -16,6 +16,15 @@ npm run build    # type-check and build to dist/
 npm run preview  # serve the production build
 ```
 
+## Online saves (optional)
+
+The app works without this. To turn on email and password sign-in with [Supabase](https://supabase.com):
+
+1. Create a project and run `supabase/schema.sql` in its SQL Editor.
+2. Under Authentication, keep the Email provider on. Set Site URL and redirect URLs to your site address.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Never use the secret or `service_role` key.
+
+For a deployed site, set the same two variables in the host's settings and redeploy.
 ## Demo Mode
 
 For judges and the demo video. Open the site with `?demo` in the address, for example `http://localhost:5173/?demo`.
@@ -87,7 +96,7 @@ Then open <http://localhost:8000/pomodoro/> and allow camera access when asked. 
 
 ## Room art
 
-Furniture uses the COZY INTERIORS pixel-art pack at its large size (`src/assets/cozy/`). Its licence allows using the art in this game but not redistributing the files, so keep this repository private. Walls, floors and shop icons are drawn in code from the room art. The slime's parts come from `SLIME PIXEL/`; after changing that art, run `python3 scripts/make-slime-assets.py` (needs Pillow).
+Furniture uses the COZY INTERIORS pixel-art pack at its large size (`src/assets/cozy/`). Its licence (`src/assets/cozy/LICENSE.txt`) allows use in this game but not reselling or redistributing the files as an asset pack. The art is not covered by this repository's MIT licence. Walls, floors and shop icons are drawn in code from the room art. The slime's parts come from `SLIME PIXEL/`; after changing that art, run `python3 scripts/make-slime-assets.py` (needs Pillow).
 
 ## Layout
 
