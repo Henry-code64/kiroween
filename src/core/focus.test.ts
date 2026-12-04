@@ -38,6 +38,15 @@ describe('readFrame', () => {
     ]
     expect(readFrame(preds, seen)).toBe('looking away')
   })
+  it('adds up the study labels, so spread-out confidence still reads as focused', () => {
+    const preds = [
+      { className: 'study 1', probability: 0.35 },
+      { className: 'thinking ', probability: 0.3 },
+      { className: 'study left hand', probability: 0.2 },
+      { className: 'distracted', probability: 0.15 },
+    ]
+    expect(readFrame(preds, seen)).toBe('focused')
+  })
   it('ignores an unsure frame', () => {
     expect(readFrame([{ className: 'study 1', probability: CONFIDENCE_THRESHOLD - 0.01 }], seen)).toBeNull()
     expect(readFrame([], seen)).toBeNull()

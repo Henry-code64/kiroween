@@ -23,6 +23,8 @@ import { useRift } from './useRift'
 import { useAngryAlert } from './useAngryAlert'
 
 export interface HomeProps {
+  /** Called when the camera's focus reading or the angry mood changes, for the desktop slime. */
+  onFocusReport?: (focus: FocusReading, angry: boolean) => void
   timer: TimerController
   store: GameStore
   reward: SessionReward
@@ -33,7 +35,7 @@ export interface HomeProps {
   onConsent: (answer: Exclude<WebcamConsent, 'unknown'>) => void
 }
 
-export function Home({ timer, store, reward: { reaction, setReaction }, desktop, onLaunchDesktop, consentOpen, onConsentOpenChange, onConsent }: HomeProps) {
+export function Home({ timer, store, reward: { reaction, setReaction }, desktop, onLaunchDesktop, consentOpen, onConsentOpenChange, onConsent, onFocusReport }: HomeProps) {
   const { game, dispatch } = store
   // One DOM node that holds the webcam box, so the camera survives moving it around.
   const [webcamHost] = useState(() => document.createElement('div'))
@@ -75,6 +77,8 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
   }, [studying, focus])
   const mood = slimeMood({ reaction: reaction?.kind ?? null, studying, focus, distractedMs })
   const { shaking } = useAngryAlert(mood === 'angry', studying)
+  // The desktop slime follows the camera too.
+  useEffect(() => onFocusReport?.(focus, mood === 'angry'), [focus, mood, onFocusReport])
 
   const time = formatTime(timer.remainingSec)
   const { phase, paused } = timer.timer

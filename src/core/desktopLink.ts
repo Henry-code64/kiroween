@@ -147,6 +147,8 @@ export interface SnapshotExtras {
   /** The save's wallStyle and floorStyle. Missing means the fresh-save defaults. */
   wallStyle?: string
   floorStyle?: string
+  /** The website slime is angry about looking away while studying (the same rule as Home). */
+  angry?: boolean
   /** The save's placed items. Only the first 64 are sent. */
   placed?: readonly { id: string; x: number; y: number; rot: 0 | 1 | 2 | 3 }[]
 }
@@ -160,7 +162,7 @@ export function buildSnapshot(t: TimerState, extras: SnapshotExtras): Snapshot {
   return {
     timer: timerSnapshot(t),
     focus: extras.focus,
-    pet: { state: petStateForTimer(t), mood: 'ok', energy: 100, colour: 'green', outfit: [] },
+    pet: { state: extras.angry && t.phase === 'study' && !t.paused ? 'angry' : petStateForTimer(t), mood: 'ok', energy: 100, colour: 'green', outfit: [] },
     economy: { coins: 0, level: 1, expProgress: 0 },
     room: { wallStyle: extras.wallStyle || 'wall-sage', floorStyle: extras.floorStyle || 'floor-oak', placed: (extras.placed ?? []).slice(0, MAX_PLACED).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: p.rot })) },
     settings: { gentleMode: true, roamWhileStudying: false },

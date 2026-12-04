@@ -16,6 +16,7 @@ import {
 } from '../core/desktopLink'
 import type { ClientMessage, Snapshot } from '../core/desktopLink'
 import type { TimerState } from '../core/timer'
+import type { FocusReading } from '../core/slime'
 
 export type WebcamConsent = 'unknown' | 'granted' | 'declined'
 type Extras = import('../core/desktopLink').SnapshotExtras
@@ -97,7 +98,10 @@ type ConnectResult = 'connected' | 'denied' | 'none'
  * only sends the timer and pet state out (when it changes, at most 4 a second) and shows the state
  * of the connection. It does nothing at all unless the user presses the launch button.
  */
-export function useDesktopLink(timer: TimerState, webcam: WebcamConsent, wallStyle?: string, floorStyle?: string, placed?: Extras['placed']) {
+/** Website focus reading to the desktop's focus status. */
+const FOCUS_STATUS = { focused: 'focused', 'looking away': 'lookingAway', away: 'away' } as const
+
+export function useDesktopLink(timer: TimerState, webcam: WebcamConsent, wallStyle?: string, floorStyle?: string, placed?: Extras['placed'], focus: FocusReading = null, angry = false) {
   const [state, dispatch] = useReducer(
     linkReducer,
     undefined,
@@ -141,10 +145,10 @@ export function useDesktopLink(timer: TimerState, webcam: WebcamConsent, wallSty
 
   // The snapshot, rebuilt when the timer or the camera answer changes. Sent only when it changed.
   const snapshot = useMemo(
-    () => buildSnapshot(timer, { focus: { status: 'noCamera', updatedAtMs: connectedAt.current }, webcam, wallStyle, floorStyle, placed }),
+    () => buildSnapshot(timer, { focus: { status: focus ? FOCUS_STATUS[focus] : 'noCamera', updatedAtMs: connectedAt.current }, webcam, wallStyle, floorStyle, placed, angry }),
     // connectedAt is only read, it never needs to trigger a rebuild
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [timer, webcam, wallStyle, floorStyle, placed, state.status],
+    [timer, webcam, wallStyle, floorStyle, placed, focus, angry, state.status],
   )
   useEffect(() => {
     latest.current = snapshot

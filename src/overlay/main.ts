@@ -24,10 +24,10 @@ import type { BlinkState } from '../core/overlayAnim'
 import { overlayLook } from '../core/overlayLook'
 import { frameDt, loopDelay, slimeDrawRect } from '../core/overlayLoop'
 import { makeRng } from '../core/rng'
-import { nextTalkDelayMs, talkLine } from '../core/petTalk'
+import { nextTalkDelayMs, pokeLine, talkLine } from '../core/petTalk'
 import { SlimeActor } from './actor'
 
-const NOT_CONNECTED_BUBBLE = 'Open the website to study with me'
+const NOT_CONNECTED_BUBBLE = 'Boo! Ready to study?'
 const ROOM_BUBBLE = 'Edit room on the website'
 const ROOM_BUBBLE_MS = 6000
 const BUBBLE_MS = 3000
@@ -391,7 +391,9 @@ function slimeClicked(now: number): void {
     return
   }
   if (!actor.isReacting(now, 'dizzy')) actor.react('happy', now)
-  showBubble(connected ? timeLeftText() : NOT_CONNECTED_BUBBLE, BUBBLE_MS, 'slime')
+  // A session running: show its timer some of the time; otherwise a giggle or the clock.
+  const running = timerSnap !== null && timerSnap.phase !== 'idle'
+  showBubble(running && rng() < 0.4 ? timeLeftText() : pokeLine(new Date(), { state: actor.effectiveState(now), minutesLeft: minutesLeft() }, rng), BUBBLE_MS, 'slime')
 }
 
 window.addEventListener('pointerdown', (e) => {
