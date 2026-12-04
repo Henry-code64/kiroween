@@ -829,6 +829,23 @@
   width: 104px;
 }
 
+/* Text choices (focus music): wide enough for "Brown noise", no "min" unit. */
+.wheel--choice {
+  width: 176px;
+}
+
+.wheel--choice .wheel__band::after {
+  content: none;
+}
+
+.wheel--choice .wheel__item {
+  font-size: 18px;
+}
+
+.wheel--choice .wheel__item[aria-selected='true'] {
+  font-size: 22px;
+}
+
 /* ---------- Shop ---------- */
 .shop__head {
   display: flex;

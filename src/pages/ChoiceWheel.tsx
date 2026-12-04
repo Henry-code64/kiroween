@@ -32,7 +32,7 @@ export function ChoiceWheel({ options, value, label, onChange, idPrefix = 'choic
   }
 
   return (
-    <div className="wheel wheel--compact">
+    <div className="wheel wheel--choice">
       <div
         ref={listRef}
         className="wheel__list"
