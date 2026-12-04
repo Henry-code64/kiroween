@@ -1,6 +1,7 @@
 # Graveyard: tasks
 
 **Y1. Tombstone data** (R1–R3)
+- Status: done (run 20261204-191354)
 - Status: pending
 - Agent: frontend
 - Files: `src/core/save.ts`, `src/core/graveyard.ts` (new), `src/core/graveyard.test.ts` (new), `src/pages/useSessionReward.ts`, `src/pages/useGame.ts` if the store needs an action

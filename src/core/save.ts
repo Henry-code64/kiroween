@@ -2,6 +2,7 @@ import * as z from 'zod/mini'
 import { checkPlacement, isPlaceable, roomDef } from './room'
 import { accessoryDef } from './slime'
 import type { Placement } from './room'
+import { MAX_GRAVES, type Grave } from './graveyard'
 
 /**
  * Versioned save, stored as JSON under one localStorage key (the storage itself lives outside
@@ -26,6 +27,8 @@ export interface SaveData {
   floorStyle: string
   /** Owned accessories the slime wears, at most one per slot. */
   wornItems: string[]
+  /** Quit sessions shown as tombstones, newest last, at most MAX_GRAVES. Old saves have none. */
+  graves?: Grave[]
 }
 
 const count = z.int().check(z.minimum(0))
@@ -43,6 +46,7 @@ const schema = z.object({
   wallStyle: z.string(),
   floorStyle: z.string(),
   wornItems: z.array(z.string()),
+  graves: z.optional(z.array(z.object({ minutes: count, at: z.number() })).check(z.maxLength(MAX_GRAVES))),
 })
 
 /** The room a new player starts with. */
@@ -67,7 +71,13 @@ export function defaultSave(): SaveData {
     wallStyle: 'wall-sage',
     floorStyle: 'floor-oak',
     wornItems: [],
+    graves: [],
   }
+}
+
+/** Saves from before graves have none. */
+function withGraves(s: SaveData): SaveData {
+  return s.graves ? s : { ...s, graves: [] }
 }
 
 /** The rules a save must keep, beyond its shape. */
@@ -122,7 +132,7 @@ export function migrateV2orV3(data: unknown): SaveData | null {
   const version = (data as { version?: unknown }).version
   if (version !== 2 && version !== 3) return null
   const parsed = schema.safeParse({ wornItems: [], ...data, version: SAVE_VERSION })
-  return parsed.success && isConsistent(parsed.data) ? parsed.data : null
+  return parsed.success && isConsistent(parsed.data) ? withGraves(parsed.data) : null
 }
 
 /** The saved game, or null when the text is malformed, inconsistent or from an unknown version. */
@@ -132,7 +142,7 @@ export function readSave(raw: string): SaveData | null {
     const migrated = migrateV1(data) ?? migrateV2orV3(data)
     if (migrated) return migrated
     const parsed = schema.safeParse(data)
-    return parsed.success && isConsistent(parsed.data) ? parsed.data : null
+    return parsed.success && isConsistent(parsed.data) ? withGraves(parsed.data) : null
   } catch {
     return null
   }

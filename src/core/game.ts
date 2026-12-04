@@ -1,5 +1,6 @@
 import items from '../data/items.json'
 import { findSpot, isPlaceable, moveItem, moveItemTo, removeItem, roomDef, rotateItem } from './room'
+import { addGrave, removeOldestGrave } from './graveyard'
 import { isConsistent, type SaveData } from './save'
 import { accessoryDef, toggleWorn } from './slime'
 
@@ -71,6 +72,10 @@ export type GameAction =
   | { type: 'toggleWear'; id: string }
   /** Uses an owned wall or floor style. */
   | { type: 'useStyle'; id: string }
+  /** A session was quit early: add a tombstone (`at` is ms since the epoch). */
+  | { type: 'addGrave'; minutes: number; at: number }
+  /** A session finished: the oldest tombstone goes. */
+  | { type: 'removeOldestGrave' }
   /** Developer tools only (`?dev`): add coins without studying. */
   | { type: 'grantCoins'; amount: number }
   /**
@@ -124,6 +129,12 @@ export function gameReducer(state: SaveData, action: GameAction): SaveData {
       if (kind === 'floor') return { ...state, floorStyle: action.id }
       return state
     }
+    case 'addGrave':
+      return Number.isFinite(action.minutes) && action.minutes > 0 && Number.isFinite(action.at)
+        ? { ...state, graves: addGrave(state.graves ?? [], Math.floor(action.minutes), action.at) }
+        : state
+    case 'removeOldestGrave':
+      return state.graves?.length ? { ...state, graves: removeOldestGrave(state.graves) } : state
     case 'grantCoins': {
       const amount = Math.trunc(action.amount)
       return amount > 0 ? { ...state, coins: state.coins + amount } : state
