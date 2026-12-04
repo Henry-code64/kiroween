@@ -107,7 +107,7 @@ Related specs: the desktop companion is covered by `.kiro/specs/desktop-companio
 
 1. THE App SHALL classify one frame about every 200 milliseconds while the camera is on.
 2. THE App SHALL map the model labels `study 1`, `thinking`, `thinking 2`, `study left hand` and `think left hand` to `focused`, and the label `distracted` to `looking away`. A label that is not in either list SHALL give no reading.
-3. THE App SHALL accept a class only when its probability is at least 0.7. A weaker frame SHALL leave the shown Focus_State unchanged.
+3. THE App SHALL accept a class only when its probability is at least 0.5. A weaker frame SHALL leave the shown Focus_State unchanged.
 4. WHEN PoseNet finds no pose, or its pose score is below 0.2, THE App SHALL read the frame as `away`.
 5. THE App SHALL change the shown Focus_State only after the same new reading has been seen on 3 frames in a row, so that the display does not flicker.
 6. THE webcam box SHALL show the current state as "Focused", "Looking away" or "Away from desk". It SHALL show "Loading focus check..." while the model loads, and "Looking for you..." until the first stable reading.

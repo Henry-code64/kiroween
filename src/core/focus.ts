@@ -11,7 +11,7 @@ export interface Prediction {
 }
 
 /** A class must reach this probability to count. Weaker frames are ignored. */
-export const CONFIDENCE_THRESHOLD = 0.7
+export const CONFIDENCE_THRESHOLD = 0.5
 /** Below this PoseNet score (average keypoint confidence) nobody is in front of the camera. */
 export const AWAY_POSE_SCORE = 0.2
 /** A new state must be read this many frames in a row before it is shown (stops flicker). */
