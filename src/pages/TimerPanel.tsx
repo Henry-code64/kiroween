@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 import { formatTime, MAX_BREAK_MINUTES, MAX_MINUTES, MIN_BREAK_MINUTES, MIN_MINUTES } from '../core/timer'
@@ -31,10 +32,13 @@ export function TimerPanel({
   timer: { timer, dispatch, remainingSec },
   firstVisit = false,
   initialCustom,
+  webcam,
 }: {
   timer: TimerController
   firstVisit?: boolean
   initialCustom?: boolean
+  /** Webcam note and buttons, shown in the panel right under the start button. */
+  webcam?: ReactNode
 }) {
   const studyRef = useRef<HTMLDivElement>(null)
   const breakRef = useRef<HTMLDivElement>(null)
@@ -106,6 +110,7 @@ export function TimerPanel({
     dispatch({ type: 'stop' })
   }
   const startBlock = (
+    <>
     <div className="timer__start">
       {idle ? (
         <>
@@ -123,6 +128,8 @@ export function TimerPanel({
         </>
       )}
     </div>
+    {webcam}
+    </>
   )
   return (
     <Panel

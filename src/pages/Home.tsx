@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { REACTION_MS, slimeMood, trackDistraction } from '../core/slime'
 import { catalogItem } from '../core/game'
 import { distractionTickMs } from '../core/demo'
@@ -15,7 +16,7 @@ import { RoomCanvas } from '../room/RoomCanvas'
 import { WebcamPanel } from '../room/WebcamPanel'
 import type { WebcamConsent } from '../desktop/useDesktopLink'
 import { TimerPanel } from './TimerPanel'
-import { HeroBar, HeroStatus, WebcamSlot, isFirstVisit } from './HomeParts'
+import { HeroBar, HeroStatus, WebcamHost, WebcamSlot, isFirstVisit } from './HomeParts'
 import type { SessionReward } from './useSessionReward'
 import type { TimerController } from './useTimer'
 import { useRift } from './useRift'
@@ -34,6 +35,8 @@ export interface HomeProps {
 
 export function Home({ timer, store, reward: { reaction, setReaction }, desktop, onLaunchDesktop, consentOpen, onConsentOpenChange, onConsent }: HomeProps) {
   const { game, dispatch } = store
+  // One DOM node that holds the webcam box, so the camera survives moving it around.
+  const [webcamHost] = useState(() => document.createElement('div'))
   const { riftKey, clearRift } = useRift(timer.timer.phase)
   const [editing, setEditing] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -117,11 +120,15 @@ export function Home({ timer, store, reward: { reaction, setReaction }, desktop,
           {editing ? (
             <RoomEditor game={game} dispatch={dispatch} selectedId={selectedId} onSelect={select} message={message} onDone={toggleEditing} />
           ) : (
-            <TimerPanel timer={timer} firstVisit={isFirstVisit(game)} />
+            <TimerPanel timer={timer} firstVisit={isFirstVisit(game)} webcam={<WebcamHost host={webcamHost} />} />
           )}
-          <WebcamSlot>
-            <WebcamPanel open={consentOpen} timerActive={phase !== 'idle'} onOpenChange={onConsentOpenChange} onConsent={onConsent} onFocusChange={setFocus} />
-          </WebcamSlot>
+          {editing && <WebcamHost host={webcamHost} />}
+          {createPortal(
+            <WebcamSlot>
+              <WebcamPanel open={consentOpen} timerActive={phase !== 'idle'} onOpenChange={onConsentOpenChange} onConsent={onConsent} onFocusChange={setFocus} />
+            </WebcamSlot>,
+            webcamHost,
+          )}
         </div>
       </section>
     </main>

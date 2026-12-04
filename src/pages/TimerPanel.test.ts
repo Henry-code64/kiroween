@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -164,6 +166,69 @@ describe('TimerPanel running phases (R8)', () => {
 
   it('keeps the stop dialog in the markup', () => {
     expect(html({ phase: 'study', endsAtMs })).toContain('Stop without coins')
+  })
+})
+
+describe('TimerPanel webcam note and buttons sit inside the panel (P2)', () => {
+  const NOTE = 'The webcam is optional. It checks whether you are focused while you study. No video is sent or saved.'
+  const webcam = createElement(
+    'div',
+    { className: 'webcam-host' },
+    createElement('p', null, NOTE),
+    createElement('button', null, 'Set up webcam'),
+    createElement('button', null, 'Start without webcam'),
+  )
+  function withWebcam(over: Partial<TimerState> = {}, custom?: boolean): string {
+    const timer = { ...initTimer(25, 5), ...over }
+    const controller = { timer, dispatch: () => {}, nowMs: 0, remainingSec: 1500, finishCount: 0 } as TimerController
+    return renderToStaticMarkup(createElement(TimerPanel, { timer: controller, initialCustom: custom, webcam }))
+  }
+  const inPanel = (h: string) => h.slice(h.indexOf('<section'), h.lastIndexOf('</section>'))
+
+  for (const custom of [false, true]) {
+    it(`puts the note and both buttons inside the panel right after Start session (custom=${custom})`, () => {
+      const h = withWebcam({}, custom)
+      const panel = inPanel(h)
+      const start = panel.indexOf('Start session')
+      expect(start).toBeGreaterThan(-1)
+      for (const t of [NOTE, 'Set up webcam', 'Start without webcam']) {
+        expect(panel.indexOf(t), t).toBeGreaterThan(start)
+      }
+      // Nothing but the start button's own wrapper sits between Start session and the webcam block.
+      const between = panel.slice(start, panel.indexOf('webcam-host'))
+      expect(between).not.toContain('listbox')
+      expect(between).not.toContain('<h2')
+    })
+  }
+
+  it('keeps the webcam block still visible while a session runs', () => {
+    expect(inPanel(withWebcam({ phase: 'study', endsAtMs: 60_000 }))).toContain('Start without webcam')
+  })
+
+  it('renders fine with no webcam prop', () => {
+    expect(html()).toContain('Start session')
+  })
+})
+
+describe('Home wires the webcam into the timer panel (P2)', () => {
+  const read = (f: string) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
+  const home = read('./Home.tsx')
+
+  it('passes WebcamHost to TimerPanel as the webcam prop', () => {
+    expect(home).toMatch(/<TimerPanel[^>]*webcam=\{<WebcamHost host=\{webcamHost\} \/>\}/)
+  })
+
+  it('does not render a second WebcamHost outside the panel unless editing', () => {
+    expect(home.match(/<WebcamHost/g)).toHaveLength(2)
+    expect(home).toContain('{editing && <WebcamHost host={webcamHost} />}')
+  })
+
+  it('keeps the note wording and both button labels', () => {
+    const parts = read('./HomeParts.tsx')
+    expect(parts).toContain('The webcam is optional. It checks whether you are focused while you study. No video is sent or saved.')
+    const cam = read('../room/WebcamPanel.tsx')
+    expect(cam).toContain('Set up webcam')
+    expect(cam).toContain('Start without webcam')
   })
 })
 
