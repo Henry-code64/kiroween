@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 import { formatTime, MAX_BREAK_MINUTES, MAX_MINUTES, MIN_BREAK_MINUTES, MIN_MINUTES } from '../core/timer'
+import { ChoiceWheel } from './ChoiceWheel'
 import { MinutesWheel } from './MinutesWheel'
 import { MUSIC_CHOICES, playMusic } from './focusMusic'
 import type { MusicChoice } from './focusMusic'
@@ -235,14 +236,16 @@ export function TimerPanel({
           </div>
         )}
         {!showCustom && startBlock}
-        <label className="small">
-          Focus music{' '}
-          <select value={music} onChange={(e) => setMusic(e.target.value as MusicChoice)}>
-            {MUSIC_CHOICES.map((c) => (
-              <option key={c.value} value={c.value}>{c.label}</option>
-            ))}
-          </select>
-        </label>
+        <div className="timer__wheel">
+          <span className="timer__wheel-label" aria-hidden="true">Focus music</span>
+          <ChoiceWheel
+            options={MUSIC_CHOICES}
+            value={music}
+            label="Focus music"
+            idPrefix="music-wheel"
+            onChange={(v) => setMusic(v as MusicChoice)}
+          />
+        </div>
         <p className="small muted">
           {showCustom ? 'Scroll each wheel to set study and break minutes.' : statusLine(timer.phase, timer.paused, timer.breakPending, firstVisit)}
         </p>

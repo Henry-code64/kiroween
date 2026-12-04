@@ -9,6 +9,7 @@
 - Check: `npm test` and `npm run build` pass.
 
 **W1. Focus music as a scroll wheel** (R2, R6)
+- Status: done (run 20261204-170558)
 - Status: pending
 - Agent: frontend
 - Files: `src/pages/ChoiceWheel.tsx` (new), `src/pages/TimerPanel.tsx`
