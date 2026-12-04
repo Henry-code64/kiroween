@@ -7,6 +7,7 @@ import type { Placement, Rot } from './room'
 const at = (id: string, x: number, y: number, rot: Rot = 0): Placement => ({ id, x, y, rot })
 
 describe('room definitions', () => {
+  const HAS_ART = existsSync(new URL('../assets/cozy/props/', import.meta.url))
   it('every placeable item has all four facings and their shadows', () => {
     for (const [id, def] of Object.entries(ROOM_DEFS)) {
       if (def.kind === 'wall' || def.kind === 'floor') {
@@ -16,7 +17,8 @@ describe('room definitions', () => {
       for (const f of FACINGS) {
         const key = `${def.sprite}_${f}`
         expect(SPRITES[key], key).toBeDefined()
-        for (const file of [key, `${key}_shadow`]) expect(existsSync(new URL(`../assets/cozy/props/${file}.png`, import.meta.url)), file).toBe(true)
+        // The licensed PNGs are kept out of git; check them only where they are installed.
+        if (HAS_ART) for (const file of [key, `${key}_shadow`]) expect(existsSync(new URL(`../assets/cozy/props/${file}.png`, import.meta.url)), file).toBe(true)
       }
     }
   })
