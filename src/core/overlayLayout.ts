@@ -31,14 +31,15 @@ export const ROOM_MARGIN = 16
 export const SLIME_SIZE: Size = { w: 46 * SLIME_SCALE, h: 42 * SLIME_SCALE }
 
 /**
- * Part of the 320x180 room frame that holds art. The miniature canvas is cropped to this,
- * so the 16px margin is measured from the art and not from empty frame space.
+ * Part of the website's 256x192 room view (ROOM_VIEW in roomLayout.ts) that holds art: the walls,
+ * floor and floor edge. The miniature canvas is cropped to this, so the 16px margin is measured
+ * from the art and not from empty view space. Measured from the drawn room: x 16 to 240, y 8 to 178.
  */
-export const ROOM_ART: Rect = { x: 76, y: 12, w: 168, h: 156 }
-/** Doorway on the left wall, where the slime's feet stand (room pixels). */
-export const DOOR_FEET: Vec = { x: 92, y: 116 }
-/** Where the slime sleeps inside (room pixels, feet), next to the rest corner. */
-export const REST_FEET: Vec = { x: 125, y: 114 }
+export const ROOM_ART: Rect = { x: 16, y: 8, w: 224, h: 170 }
+/** Where the slime's feet stand as it walks in, on the floor near the left corner (room pixels, grid 1,6). */
+export const DOOR_FEET: Vec = { x: 58, y: 113 }
+/** Where the slime sleeps inside (room pixels, feet), near the middle of the floor (grid 4,5). */
+export const REST_FEET: Vec = { x: 114, y: 127 }
 
 export interface WorkSize {
   /** Work area width and height in CSS pixels. */

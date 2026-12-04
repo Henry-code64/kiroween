@@ -11,7 +11,11 @@ import { formatTrayTooltip } from '../core/trayTooltip'
 import { logicalSize, PIXEL_SCALE, REST_FEET, ROOM_ART, ROOM_SCALE, roomBoxCss, SLIME_ROOM_SCALE, SLIME_SCALE } from '../core/overlayLayout'
 import type { WorkSize } from '../core/overlayLayout'
 import type { Rect, Vec } from '../core/roam'
-import { drawRoom } from '../room/drawRoom'
+import { roomDef } from '../core/room'
+import { ROOM_VIEW, roomDrawList } from '../core/roomLayout'
+import type { Snapshot } from '../core/desktopLink'
+import { drawBackScenery, drawFrontWalls } from '../room/roomScenery'
+import { spriteImage } from '../room/roomSprites'
 import { drawArtSlime, drawBook, drawZ } from '../room/slimeCanvas'
 import { preloadSlime } from '../room/slimeArt'
 import { frameAt, initBlink, stepBlink } from '../core/overlayAnim'
@@ -71,6 +75,7 @@ let blink: BlinkState = initBlink(performance.now(), rng)
 let lastDraw: { feet: Vec; scale: number; hop: number } | null = null
 let connected = false
 let timerSnap: SnapshotTimer | null = null
+let roomSnap: Snapshot['room'] | null = null
 
 // ---------- layout and canvases ----------
 function layout(): void {
@@ -92,15 +97,43 @@ function layout(): void {
   roomCanvas.style.width = `${b.w}px`
   roomCanvas.style.height = `${b.h}px`
 
-  // The room is drawn once into a cropped copy (320x180 frame, art box only).
   roomBase = document.createElement('canvas')
   roomBase.width = roomCanvas.width
   roomBase.height = roomCanvas.height
-  const ctx = roomBase.getContext('2d')!
-  ctx.setTransform(ROOM_SCALE, 0, 0, ROOM_SCALE, -ROOM_ART.x * ROOM_SCALE, -ROOM_ART.y * ROOM_SCALE)
-  drawRoom(ctx, { doorway: true })
+  buildRoom()
   lastKey = ''
   lastRoomKey = ''
+}
+
+/** The website room (or the empty default) at scale 1 on one offscreen canvas, scaled once into roomBase. */
+function buildRoom(): void {
+  if (!roomBase) return
+  const off = document.createElement('canvas')
+  off.width = ROOM_VIEW.w
+  off.height = ROOM_VIEW.h
+  const ctx = off.getContext('2d')!
+  ctx.imageSmoothingEnabled = false
+  const wall = roomDef(roomSnap?.wallStyle ?? '')?.style ?? 'sage'
+  const floor = roomDef(roomSnap?.floorStyle ?? '')?.style ?? 'oak'
+  drawBackScenery(ctx, wall, floor)
+  // The snapshot has no rotation, so items face the first way.
+  const placed = (roomSnap?.placed ?? []).map((p) => ({ id: p.id, x: p.x, y: p.y, rot: 0 as const }))
+  for (const op of roomDrawList({ placedItems: placed })) {
+    const img = spriteImage(op.sprite, onRoomSprite)
+    if (img) ctx.drawImage(img, op.x, op.y)
+  }
+  drawFrontWalls(ctx, wall)
+  const base = roomBase.getContext('2d')!
+  base.setTransform(1, 0, 0, 1, 0, 0)
+  base.imageSmoothingEnabled = false
+  base.clearRect(0, 0, roomBase.width, roomBase.height)
+  base.drawImage(off, ROOM_ART.x, ROOM_ART.y, ROOM_ART.w, ROOM_ART.h, 0, 0, roomCanvas.width, roomCanvas.height)
+}
+
+function onRoomSprite(): void {
+  buildRoom()
+  lastRoomKey = ''
+  wake()
 }
 
 // ---------- drawing ----------
@@ -464,6 +497,11 @@ function handle(m: OverlayMessage): void {
       break
     case 'timer':
       timerSnap = m.timer
+      break
+    case 'room':
+      roomSnap = m.room
+      buildRoom()
+      lastRoomKey = ''
       break
     case 'bubble':
       showBubble(m.text, m.ms)
